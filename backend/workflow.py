@@ -20,6 +20,7 @@ from .normalization import (
     payment_records,
     unwrap_invoice,
 )
+from .payment_contract import payment_context, require_jinius_executor
 from .repository import (
     add_event,
     check_payment_limits,
@@ -42,6 +43,12 @@ class WorkflowService:
             invoice = ingest_invoice(db, raw)
             db.commit()
             return invoice_view(db, invoice, detail=True)
+
+    def payment_context(self, invoice_id):
+        # Read upstream billing and payment status; never initiate a bank instruction.
+        self.refresh(invoice_id)
+        with self.sessions() as db:
+            return payment_context(db, require_invoice(db, invoice_id), self.settings)
 
     def perform(self, action, invoice_id, request, key, actor):
         data = request.model_dump(mode="json")
@@ -114,6 +121,15 @@ class WorkflowService:
                         "source_not_rejectable", "Only an unapproved Jinius invoice can be rejected"
                     )
                 if action == "pay":
+                    if (
+                        normalize_invoice(invoice.raw)["buyer_key"] != self.settings.municipality_tin
+                        or invoice.contractor_key != self.settings.contractor_tin
+                    ):
+                        raise DomainError(
+                            "payment_parties_mismatch",
+                            "Payment parties must match the configured municipality and contractor",
+                            422,
+                        )
                     if invoice.state != "approved":
                         raise DomainError(
                             "approval_required", "A human approval is required before payment"
@@ -128,6 +144,8 @@ class WorkflowService:
                             422,
                         )
                     data["amount_cents"] = amount
+                    require_jinius_executor(self.settings.payment_executor)
+                    data["payment_executor"] = self.settings.payment_executor
             else:
                 normalized = normalize_invoice({**request.payload, "id": "validation-only"})
                 if normalized["contractor_key"] != self.settings.contractor_tin:
@@ -248,6 +266,8 @@ class WorkflowService:
                     db.commit()
                 return
             if action == "pay":
+                # Legacy operations predate executor snapshots and belong to Jinius.
+                require_jinius_executor(request.get("payment_executor", "jinius"))
                 receipt = self.jinius.pay(external_id, money(request["amount_cents"]))
                 accepted = True
                 candidate = (
@@ -408,6 +428,8 @@ class WorkflowService:
             else:
                 invoice = require_invoice(db, operation.invoice_id)
                 external_id, action = invoice.external_id, operation.action
+                if action == "pay":
+                    require_jinius_executor(operation.request.get("payment_executor", "jinius"))
         if action == "create":
             raw = self.jinius.get_invoice(external_id, "contractor")
             actual = normalize_invoice(raw)

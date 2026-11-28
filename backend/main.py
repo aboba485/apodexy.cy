@@ -42,6 +42,7 @@ from .models import (
     VerificationRun,
 )
 from .normalization import cents, normalize_invoice
+from .payment_contract import PaymentContextOut, payment_capabilities
 from .repository import add_event, ingest_invoice, require_invoice, require_version
 from .schemas import (
     AdoptSourceRequest,
@@ -216,6 +217,7 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
             state = db.get(SyncState, "jinius")
             return {
                 "mode": settings.mode,
+                "payments": payment_capabilities(settings),
                 "jinius": {
                     "last_success": iso(state.last_success) if state else None,
                     "last_error": state.last_error if state else None,
@@ -299,6 +301,16 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
     @app.post("/api/invoices/{invoice_id}/refresh", response_model=InvoiceDetail, tags=["invoices"])
     def refresh_invoice(invoice_id: str, _identity: Operator):
         return workflow.refresh(invoice_id)
+
+    @app.get(
+        "/api/invoices/{invoice_id}/payment-context",
+        response_model=PaymentContextOut,
+        tags=["payments"],
+        description="Refresh Jinius and return a read-only bank integration snapshot. "
+        "Does not reserve funds or authorize payment; bank/account readiness is not checked.",
+    )
+    def invoice_payment_context(invoice_id: str, _identity: Officer):
+        return workflow.payment_context(invoice_id)
 
     @app.get("/api/invoices/{invoice_id}/source", tags=["invoices"])
     def invoice_source(invoice_id: str, _identity: Operator):

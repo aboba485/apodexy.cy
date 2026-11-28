@@ -88,7 +88,7 @@ Exact paths and field names follow the API contract in `AGENTS.md`.
 1. **Payment path — two documents disagree.**
    - `claude/jinius-integration.md`: municipality pays via Jinius `POST /v3/invoices/{id}/payments` (mock 1bank).
    - `specs/ui-screens.md`: payment via BoC B2B API, then `markAsPaid` in Jinius with the BoC reference.
-   - **Pick one for the demo.** The BoC path shows the bank's API (good for scoring); the Jinius path is already set up and tested.
+   - **Research update, 28 Nov 2026:** Jinius already initiates payments through BoC/1bank. The current executor is Jinius; a direct BoC executor must be mutually exclusive. No record-only `markAsPaid` contract has been verified. See [integration research and BoC handoff](docs/jinius-boc-integration.md) before implementing the direct path.
 2. **Line granularity.** The Jinius e2e test uses one line `YL1508 × 10`. **Per-device verification needs one line per device** (10 lines, `quantity = 1`, `code` = device ID).
 3. **Repair date per line.** Jinius lines have no date; only the invoice has `deliveryDetails.period`. Proposal: use the period end as the repair cutoff.
 4. **Who receives Pay after financing**, and how the advance is marked as repaid.

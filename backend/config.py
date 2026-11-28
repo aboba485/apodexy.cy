@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     service_api_key: SecretStr = SecretStr("demo-service-key")
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:5173"]
     jinius_base_url: str = "https://api.integration.platform.cy"
+    # A direct BoC payment must never fall back to Jinius (which also moves money).
+    payment_executor: Literal["jinius", "boc"] = "jinius"
     jinius_contractor_client_id: str = ""
     jinius_contractor_client_secret: SecretStr = SecretStr("")
     jinius_municipality_client_id: str = ""
