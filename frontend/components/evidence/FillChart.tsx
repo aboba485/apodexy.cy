@@ -91,9 +91,19 @@ export function FillChart({ line }: { line: InvoiceLine }) {
             strokeWidth={1.5}
           />
         ))}
-        {/* The level is low right after a pickup, so the space to its upper right is always free. */}
+        {/*
+          The level is low right after a pickup, so the space to its upper right is free of the
+          fill line; the paper outline keeps the end-of-period line from running through the text.
+        */}
         {labelled.map((p) => (
-          <text key={p.ts} x={xOf(p.ts) + 7} y={PLOT_TOP + 9} className="fill-confirmed text-xs font-semibold">
+          <text
+            key={p.ts}
+            x={xOf(p.ts) + 7}
+            y={PLOT_TOP + 9}
+            className="fill-confirmed stroke-paper text-xs font-semibold"
+            strokeWidth={4}
+            paintOrder="stroke"
+          >
             {pickupLabel(p)}
           </text>
         ))}
