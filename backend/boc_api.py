@@ -22,6 +22,9 @@ class BocConnectionOut(BaseModel):
     connection_id: str
     subscription_id: str | None
     status: str
+    bank_status: str | None = None
+    oauth_error: str | None = None
+    profile: str = "default"
     selected_accounts: list[SelectedBankAccount]
     redirect_uri: str
     jinius_external_settlement: Literal["not_supported"]

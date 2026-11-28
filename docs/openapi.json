@@ -4396,6 +4396,33 @@
             "type": "string",
             "title": "Status"
           },
+          "bank_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Status"
+          },
+          "oauth_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Error"
+          },
+          "profile": {
+            "type": "string",
+            "title": "Profile",
+            "default": "default"
+          },
           "selected_accounts": {
             "items": {
               "$ref": "#/components/schemas/SelectedBankAccount"

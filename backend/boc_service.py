@@ -41,13 +41,14 @@ class BocService:
 
     @property
     def identity(self):
-        return fingerprint(
-            {
-                "client": self.settings.boc_client_id.get_secret_value(),
-                "url": self.settings.boc_base_url,
-                "redirect": self.settings.boc_redirect_uri,
-            }
-        )
+        scope = {
+            "client": self.settings.boc_client_id.get_secret_value(),
+            "url": self.settings.boc_base_url,
+            "redirect": self.settings.boc_redirect_uri,
+        }
+        if self.settings.boc_connection_profile:
+            scope["profile"] = self.settings.boc_connection_profile
+        return fingerprint(scope)
 
     def enabled(self):
         if self.client is None or self.settings.boc_mode != "sandbox":
@@ -56,12 +57,19 @@ class BocService:
     def connection(self):
         with self.sessions() as db:
             connection = db.get(BocConnection, self.identity)
+            operation = db.get(Operation, connection.operation_id) if connection else None
+            metadata = (
+                operation.response if operation and isinstance(operation.response, dict) else {}
+            )
             return {
                 "mode": self.settings.boc_mode,
                 "api_family": "psd2",
                 "connection_id": self.identity,
                 "subscription_id": connection.subscription_id if connection else None,
                 "status": connection.status if connection else "disconnected",
+                "bank_status": connection.data.get("status") if connection else None,
+                "oauth_error": metadata.get("oauth_error"),
+                "profile": self.settings.boc_connection_profile or "default",
                 "selected_accounts": (connection.data.get("selectedAccounts") or [])
                 if connection
                 else [],
@@ -87,6 +95,19 @@ class BocService:
             if existing and not (existing.status == "failed" and not existing.subscription_id):
                 # Never duplicate an unconfirmed subscription creation, even under a new key.
                 return self.connection()
+            if db.scalar(
+                select(BocPayment.operation_id)
+                .join(Payment, Payment.id == BocPayment.payment_id)
+                .where(
+                    BocPayment.connection_id != self.identity,
+                    Payment.status.in_(["sending", "submitted", "pending", "unknown"]),
+                )
+                .limit(1)
+            ):
+                raise DomainError(
+                    "boc_pending_payments",
+                    "Restore the original connection profile and reconcile its payments before creating another connection",
+                )
             operation = Operation(
                 actor="officer",
                 key=key,
@@ -185,6 +206,16 @@ class BocService:
             if purpose == "subscription":
                 if connection.status == "active":
                     raise DomainError("boc_already_active", "Subscription is already active")
+                setup = db.get(Operation, connection.operation_id)
+                if (
+                    connection.data.get("status") == "INPROGRESS"
+                    and isinstance(setup.response, dict)
+                    and setup.response.get("oauth_error") == "badstate"
+                ):
+                    raise DomainError(
+                        "boc_subscription_restart_required",
+                        "The bank returned badstate after saving consent. Use a fresh connection profile and subscription; do not repeat authorize on this INPROGRESS subscription",
+                    )
                 resource_id = connection.subscription_id
             else:
                 bank = db.get(BocPayment, operation_id)
@@ -276,10 +307,21 @@ class BocService:
                 raise DomainError("boc_consent_busy", "This consent is being processed")
             if error or not code:
                 db.get(BocConsent, consent.id).status = "failed"
+                if consent.purpose == "subscription":
+                    connection = db.get(BocConnection, self.identity)
+                    setup = db.get(Operation, connection.operation_id)
+                    setup.response = {
+                        **(setup.response if isinstance(setup.response, dict) else {}),
+                        "oauth_error": "badstate"
+                        if error == "badstate"
+                        else "authorization_failed",
+                    }
                 db.commit()
                 raise DomainError(
-                    "boc_authorization_failed",
-                    "Bank did not provide an authorization code; start a fresh consent",
+                    "boc_oauth_badstate" if error == "badstate" else "boc_authorization_failed",
+                    "Bank returned badstate without a code. Refresh subscription status; INPROGRESS does not mean ACTV. A fresh setup needs a new subscription and uninterrupted browser session"
+                    if error == "badstate"
+                    else "Bank did not provide an authorization code; start a fresh consent",
                     400,
                 )
             consent_id, purpose, operation_id = consent.id, consent.purpose, consent.operation_id

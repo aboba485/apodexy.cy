@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     boc_client_id: SecretStr = SecretStr("")
     boc_client_secret: SecretStr = SecretStr("")
     boc_redirect_uri: str = "https://localhost/"
+    # A fresh setup attempt keeps earlier subscriptions/consents intact.
+    boc_connection_profile: str = Field(default="", max_length=40, pattern=r"^[A-Za-z0-9._-]*$")
     boc_origin_user_id: str = "999999"
     boc_tpp_id: str = "singpaymentdata"
     boc_debtor_account_id: str = ""

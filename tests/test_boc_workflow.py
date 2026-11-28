@@ -13,7 +13,16 @@ from sqlalchemy import select
 from backend.config import Settings
 from backend.errors import UpstreamError
 from backend.main import create_app
-from backend.models import BocConsent, DemoDocument, Operation, Payment, now
+from backend.models import (
+    BocConnection,
+    BocConsent,
+    BocPayment,
+    DemoDocument,
+    Operation,
+    Payment,
+    now,
+)
+from backend.normalization import fingerprint
 from backend.worker import run_cycle
 
 from .conftest import CONTRACTOR, OFFICER, SERVICE, approve
@@ -558,3 +567,93 @@ def test_definitely_failed_subscription_creation_can_retry_with_new_key(bank_app
     )
     assert response.status_code == 200 and response.json()["status"] == "awaiting_authorization"
     assert len(attempts) == 2
+
+
+def test_badstate_preserves_bank_state_without_exchanging_or_reopening_consent(bank_app):
+    app, client, bank = bank_app
+    client.post(
+        "/api/boc/subscriptions",
+        headers=OFFICER | {"Idempotency-Key": "badstate-subscription"},
+        json={},
+    )
+    grant = authorize(client, "subscription")
+    state = parse_qs(urlsplit(grant["authorization_url"]).query)["state"][0]
+    response = client.post(
+        "/api/boc/consents/complete",
+        headers=OFFICER,
+        json={
+            "redirect_url": "https://localhost/?" + urlencode({"state": state, "error": "badstate"})
+        },
+    )
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "boc_oauth_badstate"
+    refreshed = client.get("/api/boc/connection?refresh=true", headers=OFFICER).json()
+    assert refreshed["status"] == "awaiting_authorization"
+    assert refreshed["bank_status"] == "INPROGRESS" and refreshed["oauth_error"] == "badstate"
+    assert len(refreshed["selected_accounts"]) == 2
+    assert not [call for call in bank.calls if call[0] in {"token", "activate"}]
+    response = client.post("/api/boc/authorize", headers=OFFICER, json={"purpose": "subscription"})
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "boc_subscription_restart_required"
+    with app.state.sessions() as db:
+        assert db.get(BocConsent, grant["consent_id"]).status == "failed"
+
+
+def test_new_connection_profile_preserves_previous_attempt_and_default_identity(
+    bank_app, monkeypatch
+):
+    app, client, bank = bank_app
+    settings = app.state.settings
+    expected = fingerprint(
+        {
+            "client": settings.boc_client_id.get_secret_value(),
+            "url": settings.boc_base_url,
+            "redirect": settings.boc_redirect_uri,
+        }
+    )
+    first = client.post(
+        "/api/boc/subscriptions",
+        headers=OFFICER | {"Idempotency-Key": "profile-subscription-1"},
+        json={},
+    ).json()
+    assert first["connection_id"] == expected and first["profile"] == "default"
+    grant = authorize(client, "subscription")
+    settings.boc_connection_profile = "retry-1"
+    monkeypatch.setattr(
+        bank, "create_subscription", lambda _: {"subscriptionId": "sub-retry", "status": "PENDING"}
+    )
+    response = client.post(
+        "/api/boc/subscriptions",
+        headers=OFFICER | {"Idempotency-Key": "profile-subscription-2"},
+        json={},
+    )
+    assert response.status_code == 200
+    second = response.json()
+    assert second["subscription_id"] == "sub-retry" and second["profile"] == "retry-1"
+    assert second["connection_id"] != expected
+    assert complete(client, grant).json()["error"]["code"] == "boc_invalid_state"
+    with app.state.sessions() as db:
+        assert len(db.scalars(select(BocConnection)).all()) == 2
+        assert db.get(BocConnection, expected).subscription_id == "sub-test"
+        assert db.get(BocConsent, grant["consent_id"]).status == "pending"
+
+
+@pytest.mark.parametrize("status", ["sending", "submitted", "pending", "unknown"])
+def test_new_profile_cannot_bypass_unresolved_bank_payments(bank_app, status):
+    app, client, bank = bank_app
+    connect(client)
+    invoice = approved(app, client)
+    operation = initiate(client, invoice).json()
+    with app.state.sessions() as db:
+        bank_payment = db.get(BocPayment, operation["id"])
+        db.get(Payment, bank_payment.payment_id).status = status
+        db.commit()
+    app.state.settings.boc_connection_profile = "retry-locked"
+    response = client.post(
+        "/api/boc/subscriptions",
+        headers=OFFICER | {"Idempotency-Key": "profile-subscription-locked"},
+        json={},
+    )
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "boc_pending_payments"
+    assert len([call for call in bank.calls if call[0] == "subscription"]) == 1
