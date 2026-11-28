@@ -1,13 +1,20 @@
 import { asApiError } from "./errors";
 import { httpApi } from "./httpApi";
-import { mockApi } from "./mock/mockApi";
 import { announceSessionEnded } from "./sessionEvents";
 import type { Api } from "./types";
 
-/** Mocks are the default; set NEXT_PUBLIC_USE_MOCKS=false to use the real backend. */
-export const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS !== "false";
-
-const backend: Api = USE_MOCKS ? mockApi : httpApi;
+/**
+ * The backend behind the app. The mock is loaded only when the build asks for it.
+ * next.config.ts compiles the resolved flag in as a constant ("true" or "false"), and the
+ * comparison is spelled out here so the bundler can see it and leave the mock, with its
+ * seed data and demo accounts, out of a build that does not use it.
+ */
+function loadBackend(): Promise<Api> {
+  if (process.env.NEXT_PUBLIC_USE_MOCKS === "true") {
+    return import("./mock/mockApi").then((module) => module.mockApi);
+  }
+  return Promise.resolve(httpApi);
+}
 
 /** A 401 from these is an answer ("nobody is signed in", "wrong password"), not an ended session. */
 const ANSWERS_WITH_401: ReadonlySet<keyof Api> = new Set<keyof Api>(["getSession", "signIn", "signOut"]);
@@ -18,9 +25,9 @@ const ANSWERS_WITH_401: ReadonlySet<keyof Api> = new Set<keyof Api>(["getSession
  * that needs a session tells the app the session has ended.
  */
 function guarded<K extends keyof Api>(name: K): Api[K] {
-  const method = backend[name] as (...args: unknown[]) => Promise<unknown>;
   const wrapped = async (...args: unknown[]) => {
     try {
+      const method = (await loadBackend())[name] as (...args: unknown[]) => Promise<unknown>;
       return await method(...args);
     } catch (e) {
       const error = asApiError(e);

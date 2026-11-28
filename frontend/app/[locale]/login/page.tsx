@@ -6,6 +6,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { LoginForm } from "@/components/LoginForm";
 import { Wordmark } from "@/components/Wordmark";
 import { Link } from "@/i18n/navigation";
+import { DEMO_MODE } from "@/lib/config";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("login");
@@ -40,7 +41,7 @@ export default async function LoginPage() {
           </Suspense>
         </div>
       </div>
-      <p className="mx-auto w-full max-w-[1440px] px-4 pb-5 text-xs text-paper/50 sm:px-8">{tc("demoBuild")}</p>
+      {DEMO_MODE && <p className="mx-auto w-full max-w-[1440px] px-4 pb-5 text-xs text-paper/50 sm:px-8">{tc("demoBuild")}</p>}
     </main>
   );
 }

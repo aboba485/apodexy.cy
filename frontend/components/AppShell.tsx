@@ -19,16 +19,16 @@ export function AppShell({ role, children }: { role: SessionRole; children: Reac
   );
 }
 
+/** The demo notice and the way back to the initial state. Not part of a build without demo mode. */
 export function SiteFooter() {
   const t = useTranslations("common");
+  if (!DEMO_MODE) return null;
   return (
     <footer className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 pb-5 text-xs text-silent sm:px-8">
       <span>{t("demoBuild")}</span>
-      {DEMO_MODE && (
-        <Link href="/demo/reset" className="text-silent/70 hover:text-ink">
-          {t("resetDemo")}
-        </Link>
-      )}
+      <Link href="/demo/reset" className="text-silent/70 hover:text-ink">
+        {t("resetDemo")}
+      </Link>
     </footer>
   );
 }

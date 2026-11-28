@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { api } from "@/lib/api";
 import type { CityServiceStatus, PublicPayment, PublicServiceTotal } from "@/lib/api/types";
 import { sensorsInUse } from "@/lib/cityStatus";
+import { DEMO_MODE } from "@/lib/config";
 import { currentMonth } from "@/lib/format";
 import { useFormat } from "@/lib/useFormat";
 import { usePolling } from "@/lib/usePolling";
@@ -283,7 +284,7 @@ export default function PublicPage() {
             </ol>
           </section>
 
-          <p className="text-xs text-silent">{tc("demoBuild")}</p>
+          {DEMO_MODE && <p className="text-xs text-silent">{tc("demoBuild")}</p>}
         </div>
       </main>
     </>

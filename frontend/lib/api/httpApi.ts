@@ -102,12 +102,15 @@ const idempotent = (key: string) => ({ "Idempotency-Key": key });
 
 const enc = encodeURIComponent;
 
+/** Demo helpers exist only on the mock: demo mode is never built against the real backend (lib/config.ts). */
+const mockOnly = () => Promise.reject(new ApiError("not_found", 404, "demo helpers exist only on the mock"));
+
 export const httpApi: Api = {
   // CONTRACT: auth paths.
   getSession: () => requestOrNull<Session>("/api/auth/session"),
   signIn: (input) => requestOrNull<Session>("/api/auth/sign-in", { method: "POST", body: input }),
   signOut: () => post<void>("/api/auth/sign-out"),
-  signInAsDemo: (role) => post<Session>("/api/demo/sign-in", { role }),
+  signInAsDemo: mockOnly,
   getWorkspace: () => request<Workspace>("/api/workspace"),
   listInvoices: () => request<InvoiceListItem[]>("/api/invoices"),
   getInvoice: (id) => request<Invoice>(`/api/invoices/${enc(id)}`),
@@ -120,5 +123,5 @@ export const httpApi: Api = {
   payInvoice: (id, key) => post<Invoice>(`/api/invoices/${enc(id)}/pay`, undefined, idempotent(key)),
   acceptFinancing: (offerId, key) => post<MyInvoice>(`/api/financing/${enc(offerId)}/accept`, undefined, idempotent(key)),
   getPublicSummary: (month) => request<PublicSummary>(`/api/public/summary?month=${enc(month)}`),
-  resetDemo: () => post<void>("/api/demo/reset"),
+  resetDemo: mockOnly,
 };
