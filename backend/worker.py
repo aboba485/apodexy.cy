@@ -1,4 +1,4 @@
-"""Optional polling process. Never executes financial writes or agent verdicts."""
+"""Poll invoices, recover evidence/analysis jobs. Never approve or pay invoices."""
 
 import argparse
 import logging
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Poll Jinius and collect requested sensor snapshots"
+        description="Poll Jinius and process sensor verification/Haiku analysis jobs"
     )
     parser.add_argument("--env-file", default=".env")
     args = parser.parse_args()
@@ -58,9 +58,17 @@ def main():
                     app.state.evidence.collect(run_id)
                 except Exception:
                     logger.warning("Evidence collection failed for run %s", run_id)
+            if app.state.settings.agent_auto_analyze:
+                app.state.analysis.enqueue_unverified()
+            for analysis_id in app.state.analysis.pending_ids():
+                if stopping.is_set():
+                    break
+                app.state.analysis.process(analysis_id)
             stopping.wait(app.state.settings.poll_seconds)
     finally:
         app.state.jinius.close()
+        if app.state.llm:
+            app.state.llm.close()
         app.state.engine.dispose()
 
 

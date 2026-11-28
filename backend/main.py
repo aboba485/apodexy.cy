@@ -8,10 +8,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
-from sqlalchemy import case, func, select, text, update
+from sqlalchemy import case, func, select, text
 from sqlalchemy.orm.exc import StaleDataError
 
+from .analysis import AnalysisService
 from .api_models import (
+    AnalysisOut,
     DevicePage,
     ErrorEnvelope,
     InvoiceDetail,
@@ -26,11 +28,13 @@ from .db import Base, make_database
 from .errors import DomainError, UpstreamError
 from .evidence import EvidenceService
 from .integrations import smart_nicosia
+from .integrations.anthropic import AnthropicClient
 from .integrations.demo import DemoJinius, DemoSensors
 from .integrations.jinius import JiniusClient
+from .mapping import apply_mapping
 from .models import (
+    AnalysisJob,
     Invoice,
-    InvoiceLine,
     Operation,
     Payment,
     SourceSnapshot,
@@ -38,9 +42,10 @@ from .models import (
     VerificationRun,
 )
 from .normalization import cents, normalize_invoice
-from .repository import add_event, current_lines, ingest_invoice, require_invoice, require_version
+from .repository import add_event, ingest_invoice, require_invoice, require_version
 from .schemas import (
     AdoptSourceRequest,
+    AnalyzeRequest,
     ApproveRequest,
     CreateInvoiceRequest,
     EvidenceRequest,
@@ -52,7 +57,7 @@ from .schemas import (
 )
 from .sensor_api import register_sensor_routes
 from .sync import SyncService
-from .views import invoice_view, iso, operation_view, run_view
+from .views import analysis_view, invoice_view, iso, operation_view, run_view
 from .workflow import WorkflowService
 
 
@@ -61,7 +66,7 @@ class Actor:
     role: str
 
 
-def create_app(settings: Settings | None = None, *, jinius=None, sensors=None):
+def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, llm=None):
     settings = settings or Settings()
     engine, sessions = make_database(settings.database_url)
     Base.metadata.create_all(engine)
@@ -70,19 +75,24 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None):
     workflow = WorkflowService(sessions, jinius, settings)
     evidence = EvidenceService(sessions, sensors, settings)
     sync = SyncService(sessions, jinius)
+    llm = llm or (AnthropicClient(settings) if settings.agent_llm_enabled else None)
+    analysis = AnalysisService(sessions, sensors, evidence, settings, llm)
 
     @asynccontextmanager
     async def lifespan(_app):
         yield
         jinius.close()
+        if llm:
+            llm.close()
         engine.dispose()
 
     app = FastAPI(
         title="Apodeixi data API",
-        version="0.1.0",
+        version="0.2.0",
         lifespan=lifespan,
         description="Jinius invoices, immutable sensor evidence, human decisions and partial payments. "
-        "No AI verifier is connected. Demo providers are explicitly synthetic.",
+        "Deterministic sensor verification with optional Claude Haiku mapping and summaries. "
+        "Demo providers are explicitly synthetic.",
         responses={code: {"model": ErrorEnvelope} for code in (401, 403, 404, 409, 422, 502)},
     )
     app.add_middleware(
@@ -94,6 +104,7 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None):
     app.state.settings, app.state.sessions, app.state.engine = settings, sessions, engine
     app.state.jinius, app.state.sensors = jinius, sensors
     app.state.workflow, app.state.evidence, app.state.sync = workflow, evidence, sync
+    app.state.analysis, app.state.llm = analysis, llm
 
     @app.exception_handler(DomainError)
     async def domain_error(_request, error):
@@ -195,7 +206,8 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None):
             "status": "ok",
             "mode": settings.mode,
             "smart_city_mode": settings.smart_city_mode,
-            "ai_verifier_connected": False,
+            "ai_verifier_connected": analysis.status()["connected"],
+            "verification_rules": "nicosia-mvp-1",
         }
 
     @app.get("/api/integrations/status", tags=["integrations"])
@@ -212,7 +224,7 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None):
                 "smart_city": {
                     "provider": "demo" if settings.smart_city_mode == "demo" else "smart_nicosia"
                 },
-                "ai": {"connected": False, "result_endpoint": "/api/verification-runs/{id}/result"},
+                "ai": analysis.status(),
             }
 
     @app.post("/api/sync/jinius", response_model=SyncOut, tags=["integrations"])
@@ -318,72 +330,9 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None):
     def map_device(invoice_id: str, line_id: str, request: MappingRequest, identity: Operator):
         if request.device_id not in {d["name"] for d in sensors.list_devices()}:
             raise DomainError("device_not_found", "Choose a device from the device catalog", 422)
-        with sessions() as db:
-            invoice = require_invoice(db, invoice_id)
-            require_version(invoice, request.version)
-            if invoice.state != "received" or invoice.pending_operation_id:
-                raise DomainError(
-                    "invoice_locked", "Mapping can only change before approval/rejection"
-                )
-            lines = current_lines(db, invoice)
-            if line_id not in {line.id for line in lines}:
-                raise DomainError("line_not_found", "Current invoice line not found", 404)
-            version = invoice.version + 1
-            changed = db.execute(
-                update(Invoice)
-                .where(
-                    Invoice.id == invoice.id,
-                    Invoice.revision == invoice.revision,
-                    Invoice.pending_operation_id.is_(None),
-                    Invoice.state == "received",
-                )
-                .values(
-                    version=version,
-                    revision=Invoice.revision + 1,
-                    latest_run_id=None,
-                    verified_cents=None,
-                    verification_status="pending",
-                    summary=None,
-                )
-            )
-            if changed.rowcount != 1:
-                raise DomainError("invoice_busy", "Invoice changed during mapping")
-            for run in db.scalars(
-                select(VerificationRun).where(
-                    VerificationRun.invoice_id == invoice.id,
-                    VerificationRun.status.in_(["queued", "collecting", "ready"]),
-                )
-            ):
-                run.status = "superseded"
-            for line in lines:
-                copied = {
-                    key: getattr(line, key)
-                    for key in (
-                        "position",
-                        "code",
-                        "description",
-                        "quantity",
-                        "unit",
-                        "unit_price",
-                        "amount_cents",
-                        "raw",
-                        "device_id",
-                    )
-                }
-                if line.id == line_id:
-                    copied["device_id"] = request.device_id
-                db.add(InvoiceLine(invoice_id=invoice.id, invoice_version=version, **copied))
-            add_event(
-                db,
-                invoice.id,
-                "device_mapped",
-                identity.role,
-                previous_line_id=line_id,
-                device_id=request.device_id,
-                version=version,
-            )
-            db.commit()
-            return invoice_view(db, invoice, detail=True)
+        return apply_mapping(
+            sessions, invoice_id, request.version, {line_id: request.device_id}, identity.role
+        )
 
     @app.post(
         "/api/invoices/{invoice_id}/evidence",
@@ -399,6 +348,37 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None):
             result = run_view(db, db.get(VerificationRun, run_id))
         tasks.add_task(evidence.collect, run_id)
         return result
+
+    @app.post(
+        "/api/invoices/{invoice_id}/analyze",
+        response_model=AnalysisOut,
+        status_code=202,
+        responses={200: {"model": AnalysisOut}},
+        tags=["analysis"],
+        description="Collect sensors, apply deterministic rules and optionally call Haiku. "
+        "Repeated requests reuse the current job; force=true explicitly requests a fresh analysis.",
+    )
+    def analyze_invoice(
+        invoice_id: str,
+        request: AnalyzeRequest,
+        tasks: BackgroundTasks,
+        identity: Operator,
+        response: Response,
+    ):
+        result = analysis.enqueue(invoice_id, request.version, identity.role, force=request.force)
+        if result["status"] in {"queued", "running"}:
+            tasks.add_task(analysis.process, result["id"])
+        else:
+            response.status_code = 200
+        return result
+
+    @app.get("/api/analyses/{analysis_id}", response_model=AnalysisOut, tags=["analysis"])
+    def get_analysis(analysis_id: str, _identity: Operator):
+        with sessions() as db:
+            job = db.get(AnalysisJob, analysis_id)
+            if job is None:
+                raise DomainError("analysis_not_found", "Analysis not found", 404)
+            return analysis_view(job)
 
     @app.get("/api/verification-runs", response_model=list[RunOut], tags=["agent interface"])
     def ready_runs(_identity: Service, status: str = "ready", limit: int = Query(20, ge=1, le=100)):

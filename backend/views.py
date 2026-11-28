@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
-from .models import Event, Evidence, InvoiceLine, Operation, Payment, VerificationRun
+from .models import AnalysisJob, Event, Evidence, InvoiceLine, Operation, Payment, VerificationRun
 from .normalization import money
 
 
@@ -32,6 +32,27 @@ def operation_view(operation: Operation):
         "error": operation.error,
         "created_at": iso(operation.created_at),
         "updated_at": iso(operation.updated_at),
+    }
+
+
+def analysis_view(job: AnalysisJob):
+    llm = {key: value for key, value in job.data.get("llm", {}).items() if key != "credential_tag"}
+    llm["calls"] = {
+        phase: {key: value for key, value in call.items() if key != "payload"}
+        for phase, call in llm.get("calls", {}).items()
+    }
+    return {
+        "id": job.id,
+        "invoice_id": job.invoice_id,
+        "version": job.invoice_version,
+        "run_id": job.run_id,
+        "status": job.status,
+        "error": job.error,
+        "created_at": iso(job.created_at),
+        "completed_at": iso(job.completed_at),
+        "report": job.data.get("report"),
+        "mapping": job.data.get("mapping", []),
+        "llm": llm,
     }
 
 
@@ -157,4 +178,10 @@ def invoice_view(db, invoice, *, detail=False):
             )
         ]
         result["verification"] = run_view(db, run) if run else None
+        analysis = db.scalar(
+            select(AnalysisJob)
+            .where(AnalysisJob.invoice_id == invoice.id)
+            .order_by(AnalysisJob.created_at.desc(), AnalysisJob.id.desc())
+        )
+        result["analysis"] = analysis_view(analysis) if analysis else None
     return result

@@ -33,6 +33,10 @@ class EvidenceRequest(StrictModel):
     version: int = Field(ge=1)
 
 
+class AnalyzeRequest(EvidenceRequest):
+    force: bool = False
+
+
 class LineVerdict(StrictModel):
     line_id: str
     verdict: Literal["confirmed", "not_confirmed", "no_data"]

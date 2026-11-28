@@ -114,6 +114,25 @@ class Evidence(Base):
     captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class AnalysisJob(Base):
+    """Durable bounded analysis, separate from immutable sensor snapshots."""
+
+    __tablename__ = "analysis_jobs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    invoice_id: Mapped[str] = mapped_column(ForeignKey("invoices.id"), index=True)
+    invoice_version: Mapped[int] = mapped_column(Integer)
+    active_invoice_id: Mapped[str | None] = mapped_column(String(36), unique=True)
+    run_id: Mapped[str | None] = mapped_column(ForeignKey("verification_runs.id"))
+    status: Mapped[str] = mapped_column(String(30), default="queued", index=True)
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    error: Mapped[str | None] = mapped_column(String(300))
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    lease_token: Mapped[str | None] = mapped_column(String(36))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class Event(Base):
     __tablename__ = "events"
 

@@ -14,7 +14,7 @@ from .views import run_view
 
 METRICS = {
     "Lighting": ["last_lamp_status", "state", "level"],
-    "Wastebin": ["pickup_time", "level_before_pickup", "level_after_pickup"],
+    "Wastebin": ["level", "pickup_time", "level_before_pickup", "level_after_pickup"],
     "Camera": ["connectionState"],
     "InfoPoints": ["health", "state"],
 }
@@ -70,7 +70,7 @@ class EvidenceService:
             db.commit()
             return run.id
 
-    def collect(self, run_id):
+    def collect(self, run_id, heartbeat=None):
         lease_token = str(uuid4())
         with self.sessions() as db:
             claimed = db.execute(
@@ -109,6 +109,8 @@ class EvidenceService:
             for line in lines:
                 if line.device_id not in cache:
                     cache[line.device_id] = self._snapshot(line.device_id, devices, start, end)
+                    if heartbeat:
+                        heartbeat()
                     with self.sessions() as db:
                         renewed = db.execute(
                             update(VerificationRun)
@@ -237,6 +239,10 @@ class EvidenceService:
                 return run_view(db, run)
             if run.status != "ready" or invoice.state != "received" or invoice.pending_operation_id:
                 raise DomainError("run_not_ready", "A current ready snapshot is required")
+            if invoice.source_conflict:
+                raise DomainError(
+                    "source_changed", "Resolve the changed source before verification"
+                )
             lines = {line.id: line for line in current_lines(db, invoice)}
             if len(result.lines) != len(lines) or {r.line_id for r in result.lines} != set(lines):
                 raise DomainError(
@@ -292,6 +298,20 @@ class EvidenceService:
                                 )
                 if verdict.verdict == "confirmed":
                     verified += line.amount_cents
+            # Both built-in and external agents are bound by the same deterministic rules.
+            from .verification import evaluate
+
+            expected, _ = evaluate(
+                invoice,
+                list(lines.values()),
+                list(evidence.values()),
+                self.settings.sensor_freshness_hours,
+            )
+            expected_verdicts = {item.line_id: item.verdict for item in expected.lines}
+            if any(item.verdict != expected_verdicts[item.line_id] for item in result.lines):
+                raise DomainError(
+                    "rule_mismatch", "Verdicts must match the deterministic sensor rules", 422
+                )
             # CAS makes an old agent response unable to overwrite a concurrent human decision.
             updated = db.execute(
                 update(Invoice)

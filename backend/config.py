@@ -26,6 +26,14 @@ class Settings(BaseSettings):
     poll_seconds: int = 15
     max_evidence_days: int = 93
     sensor_freshness_hours: int = 24
+    agent_auto_analyze: bool = False
+    agent_llm_enabled: bool = False
+    agent_max_lines: int = 50
+    anthropic_model: str = "claude-haiku-5-5"
+    anthropic_api_key: SecretStr = SecretStr("")
+    anthropic_auth_token: SecretStr = SecretStr("")
+    anthropic_timeout_seconds: int = 45
+    anthropic_max_tokens: int = 1600
 
     @model_validator(mode="after")
     def check_settings(self):
@@ -49,4 +57,25 @@ class Settings(BaseSettings):
                 raise ValueError("Live mode requires both Jinius credential pairs")
         if self.poll_seconds < 5 or self.max_evidence_days < 1:
             raise ValueError("poll_seconds must be >= 5 and max_evidence_days >= 1")
+        if not 1 <= self.sensor_freshness_hours <= 24:
+            raise ValueError("sensor_freshness_hours must be between 1 and 24")
+        if not 1 <= self.agent_max_lines <= 100:
+            raise ValueError("agent_max_lines must be between 1 and 100")
+        if (
+            not 5 <= self.anthropic_timeout_seconds <= 120
+            or not 256 <= self.anthropic_max_tokens <= 4096
+        ):
+            raise ValueError("Anthropic timeout must be 5..120 seconds and max_tokens 256..4096")
+        if (
+            self.anthropic_api_key.get_secret_value()
+            and self.anthropic_auth_token.get_secret_value()
+        ):
+            raise ValueError("Configure only one Anthropic credential")
+        if self.agent_llm_enabled and not (
+            self.anthropic_api_key.get_secret_value()
+            or self.anthropic_auth_token.get_secret_value()
+        ):
+            raise ValueError(
+                "agent_llm_enabled requires an Anthropic API key or supported bearer token"
+            )
         return self

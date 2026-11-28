@@ -90,6 +90,20 @@ class RunOut(BaseModel):
     evidence: list[EvidenceOut]
 
 
+class AnalysisOut(BaseModel):
+    id: str
+    invoice_id: str
+    version: int
+    run_id: str | None
+    status: Literal["queued", "running", "completed", "superseded", "failed"]
+    error: str | None
+    created_at: datetime
+    completed_at: datetime | None
+    report: dict[str, Any] | None
+    mapping: list[dict[str, Any]]
+    llm: dict[str, Any]
+
+
 class InvoiceSummary(BaseModel):
     id: str
     external_id: str
@@ -146,6 +160,7 @@ class InvoiceDetail(InvoiceSummary):
     payments: list[PaymentOut]
     events: list[EventOut]
     verification: RunOut | None
+    analysis: AnalysisOut | None = None
 
 
 class InvoicePage(BaseModel):
