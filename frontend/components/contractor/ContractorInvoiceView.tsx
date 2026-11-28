@@ -142,14 +142,14 @@ export function ContractorInvoiceView() {
         )}
 
         {invoice.status === "rejected" && (
-          <Notice title="Rejected by Nicosia Municipality">
+          <Notice title={`Rejected by ${invoice.customer.name}`}>
             <p className="text-ink">Reason: {invoice.rejection_reason}</p>
             {invoice.decided_at && <p className="mt-1 text-xs text-silent">{formatDateTime(invoice.decided_at)}</p>}
           </Notice>
         )}
 
         {invoice.status === "paid" && payment && (
-          <Notice title={`Paid by Nicosia Municipality: ${formatEUR(payment.amount)}`}>
+          <Notice title={`Paid by ${invoice.customer.name}: ${formatEUR(payment.amount)}`}>
             {formatDateTime(payment.paid_at)} · Reference {payment.reference}
             {payment.payee === "bank" && <p className="mt-1">The payment went to Bank of Cyprus to repay your advance.</p>}
           </Notice>

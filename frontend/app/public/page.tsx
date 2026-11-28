@@ -2,11 +2,12 @@
 
 import { Banknote, ChevronLeft, ChevronRight, FileText, Radio, type LucideIcon } from "lucide-react";
 import { useState } from "react";
-import { SiteHeader } from "@/components/AppShell";
+import { SiteHeader } from "@/components/SiteHeader";
 import { Dot } from "@/components/Dots";
 import { SERVICES } from "@/components/services";
 import { api } from "@/lib/api";
 import type { CityServiceStatus, NightState, PublicPayment, PublicServiceTotal, ServiceType } from "@/lib/api/types";
+import { sensorsInUse } from "@/lib/cityStatus";
 import { currentMonth, formatDay, formatEURRound, formatMonth, formatMonthName, plural } from "@/lib/format";
 import { usePolling } from "@/lib/usePolling";
 
@@ -79,12 +80,11 @@ function ServiceGrid({ status }: { status: CityServiceStatus }) {
 
 /** Hero: every connected device of the four services as a dot, on the night colour. */
 function CityStatus({ services }: { services: CityServiceStatus[] }) {
-  const sensors = services.reduce((sum, status) => sum + status.total, 0);
   return (
     <section className="bg-night text-paper">
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 lg:py-10">
         <h1 className="text-3xl font-extrabold tracking-tight lg:text-5xl">
-          {sensors} city sensors check the work Nicosia pays for.
+          {sensorsInUse(services)} city sensors check the work Nicosia pays for.
         </h1>
         <p className="mt-3 text-base text-paper/80">Nicosia pays contractors only for work these sensors confirm.</p>
         {/* Column widths follow the device counts, so the dots are equally dense in every grid. */}

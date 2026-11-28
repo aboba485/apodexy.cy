@@ -1,6 +1,7 @@
 import { Building2, Globe, HardHat } from "lucide-react";
 import Link from "next/link";
-import { SiteFooter, SiteHeader } from "@/components/AppShell";
+import { SiteFooter } from "@/components/AppShell";
+import { SiteHeader } from "@/components/SiteHeader";
 
 const VIEWS = [
   {

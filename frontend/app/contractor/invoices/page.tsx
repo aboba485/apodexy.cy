@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AmountChange } from "@/components/AmountChange";
 import { ErrorState, LoadingState } from "@/components/AppShell";
 import { AdvanceAvailableBadge, StatusBadge } from "@/components/badges";
-import { api, DEMO_CONTRACTOR_ID } from "@/lib/api";
+import { api } from "@/lib/api";
 import type { InvoiceListItem } from "@/lib/api/types";
 import { formatEUR, formatPeriod } from "@/lib/format";
 import { usePolling } from "@/lib/usePolling";
@@ -68,10 +68,11 @@ function AvailableToday({ amount }: { amount: number }) {
 export default function ContractorInvoicesPage() {
   const router = useRouter();
   // The clock is read with each fetch, not during render, so the page shell stays static.
-  const { data: result, error, loading } = usePolling("contractor-invoices", async () => ({
-    invoices: await api.listContractorInvoices(DEMO_CONTRACTOR_ID),
-    fetchedAt: Date.now(),
-  }));
+  const { data: result, error, loading } = usePolling("contractor-invoices", async () => {
+    // No login yet: the workspace says which contractor these screens belong to.
+    const { contractor } = await api.getWorkspace();
+    return { invoices: await api.listContractorInvoices(contractor.id), fetchedAt: Date.now() };
+  });
 
   if (loading) return <LoadingState />;
   if (!result) return <ErrorState message={error ?? "Could not load invoices."} />;

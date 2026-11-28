@@ -3,7 +3,7 @@
  * POST /api/financing/{offer_id}/accept is named in app-workflow.md.
  */
 
-import type { Api, Invoice, InvoiceListItem, PublicSummary } from "./types";
+import type { Api, Invoice, InvoiceListItem, PublicSummary, Workspace } from "./types";
 
 const BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
@@ -33,6 +33,7 @@ const post = <T>(path: string, body?: unknown) =>
 const enc = encodeURIComponent;
 
 export const httpApi: Api = {
+  getWorkspace: () => request<Workspace>("/api/workspace"),
   listInvoices: () => request<InvoiceListItem[]>("/api/invoices"),
   listContractorInvoices: (contractorId) =>
     request<InvoiceListItem[]>(`/api/invoices?contractor_id=${enc(contractorId)}`),

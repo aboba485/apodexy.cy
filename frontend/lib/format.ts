@@ -95,6 +95,15 @@ export function formatDateTime(value: DateInput): string {
   return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute}`;
 }
 
+/** How long ago, against a clock reading `now` (ms UTC): "just now", "2 min ago", "3 h ago", then the date. */
+export function formatAgo(value: DateInput, now: number): string {
+  const minutes = Math.max(0, Math.floor((now - toDate(value).getTime()) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `${hours} h ago` : formatDate(value);
+}
+
 /** 1–20 Nov 2026, or 15 Oct – 2 Nov 2026 across months. */
 export function formatPeriod(start: string, end: string): string {
   const a = parts(start, { day: "numeric", month: "short", year: "numeric" });

@@ -14,6 +14,8 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 ## Visual system
 - "Night proof" tokens: night #0F1B2D, ink #1A2333, lamp #F5B53F, paper #FFFFFF, limestone #EEF1F4, confirmed #1E7A5A, withheld #B5463C, silent #8B95A5. Public Sans, tabular figures, sentence case, no monospace.
 - Night header with role switcher and the "Smart Nicosia connected" chip.
+- Header chip: "Smart Nicosia connected · 425 sensors in use · synced 2 min ago". The count is the sum of city_status over the four services, the same number as the public hero; the sync time comes from synced_at. No literals in the header component.
+- Workspace names in the header (municipality, contractor) come from the workspace object of the API (getWorkspace), which also says which contractor the contractor screens belong to.
 - Motion: night-panel light-up on the officer card, seal on Approve.
 - Lamp colour: lit dots, advance amounts, "Advance available" badge.
 
@@ -50,9 +52,6 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Invoices are ordered by decision state, then newest first, so the four services interleave.
 
 ## Mock data
-- Illustrative service level for cameras and info screens: offline on at most one day of the period.
+- Cameras and info screens: an illustrative example SLA, not a real contract term: offline on at most one day of the period still counts as confirmed.
+- The demo contractor is the lighting one, so bin and camera cards exist on the officer side only.
 - Cameras: Nicosia Security Systems Ltd, contract NIC-CCTV-2026-002, €45 per camera per two-week period. CAM-2026-0011 (18–31 Oct) is paid; CAM-2026-0012 (1–14 Nov) awaits a decision with Stasikratous cam18 offline on 3 days.
-
-## Open questions
-- The header chip says "740 sensors" while the public hero counts 425 devices in the four services. Both are mock figures; the chip text is still a literal in AppShell.
-- Workspace names in the header (municipality, demo contractor) are literals in AppShell, not data.

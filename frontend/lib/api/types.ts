@@ -214,6 +214,18 @@ export interface CityServiceStatus {
   silent: number;
 }
 
+/** Whose workspace the app shows and the state of the city platform behind it. Shown in the header. */
+export interface Workspace {
+  /** The municipality the officer works for. */
+  municipality: Party;
+  /** The contractor the contractor screens belong to. */
+  contractor: Party;
+  /** Devices of each verified service on the city platform, in display order. */
+  city_status: CityServiceStatus[];
+  /** When the platform data was last synced, ISO 8601. */
+  synced_at: string;
+}
+
 export interface PublicSummary {
   /** YYYY-MM */
   month: string;
@@ -239,6 +251,8 @@ export interface RejectInput {
 }
 
 export interface Api {
+  /** Names for the header, the contractor of the contractor screens, platform status. */
+  getWorkspace(): Promise<Workspace>;
   /** Officer inbox: every invoice. */
   listInvoices(): Promise<InvoiceListItem[]>;
   /** Contractor: own invoices only. */

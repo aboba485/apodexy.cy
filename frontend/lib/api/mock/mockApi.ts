@@ -19,11 +19,14 @@ import type {
   PublicSummary,
   RejectInput,
   ServiceType,
+  Workspace,
 } from "../types";
 import {
   ADVANCE_RATE,
   BANK_NAME,
   CITY_STATUS,
+  CONTRACTOR_LIGHTING,
+  CUSTOMER,
   FEE_RATE,
   OFFICER_NAME,
   advanceReference,
@@ -33,6 +36,8 @@ import {
 
 const STORAGE_KEY = "apodeixi-mock-state-v1";
 const LATENCY_MS = 120;
+/** The mock city platform always synced two minutes ago. */
+const SYNC_AGE_MS = 2 * 60_000;
 
 type Overlay = Partial<
   Pick<
@@ -120,6 +125,17 @@ function fail(message: string): never {
 }
 
 export const mockApi: Api = {
+  async getWorkspace() {
+    const workspace: Workspace = {
+      municipality: CUSTOMER,
+      // The contractor screens have no login yet: they belong to the demo contractor.
+      contractor: CONTRACTOR_LIGHTING,
+      city_status: CITY_STATUS,
+      synced_at: new Date(Date.now() - SYNC_AGE_MS).toISOString(),
+    };
+    return delay(workspace);
+  },
+
   async listInvoices() {
     return delay(allInvoices().map(toListItem));
   },
