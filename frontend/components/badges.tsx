@@ -110,7 +110,7 @@ export function FinancedBadge() {
 export function AdvanceAvailableBadge({ amount }: { amount: string }) {
   return (
     <Badge className="bg-night text-paper">
-      Advance available: {amount}
+      Advance available: <span className="text-lamp">{amount}</span>
     </Badge>
   );
 }

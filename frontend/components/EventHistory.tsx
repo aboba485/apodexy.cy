@@ -42,7 +42,7 @@ export function EventHistory({ invoice }: { invoice: Invoice }) {
         <span>
           History <span className="font-normal text-silent">({invoice.events.length})</span>
         </span>
-        <ChevronDown className="h-4 w-4 text-silent group-open:rotate-180" aria-hidden />
+        <ChevronDown className="h-4 w-4 text-silent transition group-open:rotate-180" aria-hidden />
       </summary>
       <ol className="border-t border-ink/10 px-5 py-4">
         {invoice.events.map((event, i) => {

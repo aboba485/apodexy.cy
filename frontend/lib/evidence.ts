@@ -29,33 +29,10 @@ export function cutoffDate(cutoff: number): string {
   return toYmd(cutoff - 60_000);
 }
 
-/**
- * Nights that show whether the repair worked. A repair due by 20 Nov must show
- * from the night of 20 Nov on: that night and every later one.
- */
+/** Nights that start after the repair deadline: the ones that show whether the repair worked. */
 export function nightsAfterCutoff(nights: NightReading[], cutoff: number): NightReading[] {
   const deadline = cutoffDate(cutoff);
-  return nights.filter((n) => n.night >= deadline);
-}
-
-/** The date axis shared by every line of an invoice in the night panel and the lines table. */
-export interface NightAxis {
-  kind: EvidenceKind;
-  dates: string[];
-  /** The repair deadline as YYYY-MM-DD. */
-  deadline: string;
-  /** Index of the first night that must be lit; the deadline line is drawn before it. -1 = no line. */
-  firstAfter: number;
-}
-
-export function nightAxis(lines: InvoiceLine[]): NightAxis | null {
-  const dotted = lines.filter((l) => l.evidence.kind !== "bin" && l.evidence.nights.length > 0);
-  if (dotted.length === 0) return null;
-  const longest = dotted.reduce((a, b) => (b.evidence.nights.length > a.evidence.nights.length ? b : a)).evidence;
-  const dates = longest.nights.map((n) => n.night);
-  const deadline = cutoffDate(longest.cutoff);
-  const index = longest.kind === "light" ? dates.findIndex((d) => d >= deadline) : -1;
-  return { kind: longest.kind, dates, deadline, firstAfter: index > 0 ? index : -1 };
+  return nights.filter((n) => n.night > deadline);
 }
 
 const STATE_LABEL: Record<"light" | "screen", Record<NightReading["state"], string>> = {

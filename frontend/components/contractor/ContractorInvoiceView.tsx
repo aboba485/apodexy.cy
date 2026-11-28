@@ -6,12 +6,12 @@ import { useParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ErrorState, LoadingState } from "@/components/AppShell";
 import { StatusBadge } from "@/components/badges";
-import { LinesTable, PlainLinesTable, StripLegend } from "@/components/LinesTable";
+import { LinesTable, PlainLinesTable } from "@/components/LinesTable";
 import { NightPanel } from "@/components/NightPanel";
 import { TotalsBar } from "@/components/TotalsBar";
 import { api } from "@/lib/api";
 import type { FinancingOffer, Invoice } from "@/lib/api/types";
-import { amountsByVerdict, nightAxis } from "@/lib/evidence";
+import { amountsByVerdict } from "@/lib/evidence";
 import { formatDateTime, formatEUR, formatEURShort, formatPeriod } from "@/lib/format";
 import { usePolling } from "@/lib/usePolling";
 
@@ -105,7 +105,6 @@ export function ContractorInvoiceView() {
   const offer = invoice.financing;
   const payment = invoice.payment;
   const work = invoice.lines[0]?.description;
-  const axis = nightAxis(invoice.lines);
 
   return (
     <>
@@ -189,17 +188,13 @@ export function ContractorInvoiceView() {
           </div>
         )}
 
-        {/* Bins have no night dots: they keep the fill-level panel above the table. */}
-        {!awaiting && !axis && <NightPanel lines={invoice.lines} />}
-        {/* Lines: a compact strip of night dots per line on one shared axis, then one sentence per line */}
+        {/* Lines: the same night dots as the officer sees, then one sentence per line */}
+        {!awaiting && <NightPanel lines={invoice.lines} />}
         <div className="rounded-xl bg-paper">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 pb-2 pt-4">
-            <h2 className="text-base font-semibold text-ink">
-              Invoice lines <span className="font-normal text-silent">({invoice.lines.length})</span>
-            </h2>
-            {!awaiting && axis && <StripLegend axis={axis} />}
-          </div>
-          {awaiting ? <PlainLinesTable lines={invoice.lines} /> : <LinesTable lines={invoice.lines} strip />}
+          <h2 className="px-5 pb-1 pt-4 text-base font-semibold text-ink">
+            Invoice lines <span className="font-normal text-silent">({invoice.lines.length})</span>
+          </h2>
+          {awaiting ? <PlainLinesTable lines={invoice.lines} /> : <LinesTable lines={invoice.lines} />}
         </div>
       </div>
     </>
