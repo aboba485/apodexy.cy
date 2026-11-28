@@ -1,5 +1,6 @@
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
@@ -122,7 +123,10 @@ def test_worker_recovers_abandoned_read_job(client, app, invoice):
 def test_late_lighting_collection_extends_to_capture_and_preserves_old_runs(
     client, app, invoice, monkeypatch
 ):
-    captured = datetime(2026, 11, 28, 12, tzinfo=UTC)
+    # The demo source dates its invoice by the real clock (the period ends yesterday), so the
+    # capture time is the real clock too, frozen: a fixed date stops being "after the repair
+    # cutoff" as soon as that day has passed.
+    captured = datetime.now(UTC).replace(microsecond=0)
     monkeypatch.setattr("backend.evidence.now", lambda: captured)
     original = app.state.sensors.get_latest
 
@@ -143,7 +147,12 @@ def test_late_lighting_collection_extends_to_capture_and_preserves_old_runs(
         old_data = {e.id: deepcopy(e.data) for e in db.scalars(select(Evidence))}
         document = db.get(DemoDocument, invoice["external_id"])
         raw = deepcopy(document.raw)
-        raw["deliveryDetails"]["period"] = {"startDate": "2026-11-23", "endDate": "2026-11-24"}
+        # A period that ended days before the capture: the collection is late.
+        today = captured.astimezone(ZoneInfo("Asia/Nicosia")).date()
+        raw["deliveryDetails"]["period"] = {
+            "startDate": (today - timedelta(days=5)).isoformat(),
+            "endDate": (today - timedelta(days=4)).isoformat(),
+        }
         document.raw = raw
         db.commit()
     assert client.post("/api/sync/jinius", headers=OFFICER).status_code == 200

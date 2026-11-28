@@ -17,7 +17,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.12'
+          # 3.13, the version docs/openapi.json was generated with: the name of status 422 in the
+          # document comes from Python's http module and changed in 3.13 ("Unprocessable Content").
+          python-version: '3.13'
           cache: pip
       - uses: actions/setup-node@v7
         with:

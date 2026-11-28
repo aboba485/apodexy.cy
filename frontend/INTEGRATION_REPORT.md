@@ -348,3 +348,22 @@ copies under `frontend/`, `scripts/`, `tests/`, `backend/` that git lists, then
 
 Mock mode still works on this branch: the mock rules test passes 33/33 and the mock flow 70/70
 in English and in Greek.
+
+## After the report: two backend-side fixes for CI
+
+Made on 29 November at the owner's explicit request, after the pull request's CI failed in the
+backend's own checks. They are the only changes outside `frontend/` on this branch.
+
+- `tests/test_evidence_contract.py`: one test pinned its capture time to 28 Nov 2026 while the
+  demo source dates its invoice by the real clock, so it started failing when that day passed.
+  The capture time now follows the real clock (frozen for the test) and the "late" period is
+  set relative to it. No application code changed.
+- `.github/workflows/backend.yml`: CI Python 3.12 → 3.13. `docs/openapi.json` was generated
+  under 3.13, where status 422 is named "Unprocessable Content"; under 3.12 the app says
+  "Unprocessable Entity" and the comparison test fails. This check was already failing on
+  `codex/backend-agent`.
+
+With both, the backend's `make check` steps pass locally on Python 3.13: ruff, 247 tests, the
+OpenAPI export check and the smoke script. This replaces the "not run" note above for the
+backend test suite. A remaining edge in the demo source itself: its "fresh" reading is five
+minutes old, so in the first five minutes after midnight (Nicosia) it predates the repair cutoff.
