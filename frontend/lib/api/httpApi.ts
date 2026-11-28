@@ -1,0 +1,46 @@
+/**
+ * Real backend implementation. Paths are provisional (see types.ts): only
+ * POST /api/financing/{offer_id}/accept is named in app-workflow.md.
+ */
+
+import type { Api, Invoice, InvoiceListItem, PublicSummary } from "./types";
+
+const BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000").replace(/\/$/, "");
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${BASE_URL}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    let detail = "";
+    try {
+      const body = await response.json();
+      detail = typeof body?.detail === "string" ? body.detail : "";
+    } catch {
+      // Body is not JSON.
+    }
+    throw new Error(detail || `Request failed (${response.status})`);
+  }
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+const post = <T>(path: string, body?: unknown) =>
+  request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
+
+const enc = encodeURIComponent;
+
+export const httpApi: Api = {
+  listInvoices: () => request<InvoiceListItem[]>("/api/invoices"),
+  listContractorInvoices: (contractorId) =>
+    request<InvoiceListItem[]>(`/api/invoices?contractor_id=${enc(contractorId)}`),
+  getInvoice: (id) => request<Invoice>(`/api/invoices/${enc(id)}`),
+  approveInvoice: (id, input) => post<Invoice>(`/api/invoices/${enc(id)}/approve`, input),
+  rejectInvoice: (id, input) => post<Invoice>(`/api/invoices/${enc(id)}/reject`, input),
+  payInvoice: (id) => post<Invoice>(`/api/invoices/${enc(id)}/pay`),
+  acceptFinancing: (offerId) => post<Invoice>(`/api/financing/${enc(offerId)}/accept`),
+  getPublicSummary: (month) => request<PublicSummary>(`/api/public/summary?month=${enc(month)}`),
+  resetDemo: () => post<void>("/api/demo/reset"),
+};

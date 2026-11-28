@@ -1,0 +1,198 @@
+/**
+ * Apodeixi API contract (PROVISIONAL).
+ *
+ * AGENTS.md was not in the repo when the frontend was built, so these types are
+ * derived from app-workflow.md. Field names follow that document where it names
+ * them (amount, verified_amount, note, rejectionReason, financing). Everything
+ * else is an assumption to be aligned with the backend; this file and httpApi.ts
+ * are the only places that need to change.
+ *
+ * Conventions: invoice-level dates are ISO 8601 strings; sensor reading
+ * timestamps are integer milliseconds UTC (same as the Smart Nicosia client).
+ * Amounts are EUR as plain numbers.
+ */
+
+export type Verdict = "confirmed" | "not_confirmed" | "no_data";
+
+export type InvoiceStatus =
+  | "received"
+  | "verified"
+  | "approved"
+  | "financed"
+  | "paid"
+  | "rejected";
+
+export type VerificationStatus = "fully_verified" | "needs_review";
+
+export type FinancingStatus = "offered" | "accepted" | "paid" | "repaid";
+
+export type ServiceType = "lighting" | "waste" | "camera" | "info_screen";
+
+export type EvidenceKind = "light" | "bin";
+
+export interface Reading {
+  /** Milliseconds UTC. */
+  ts: number;
+  /** Lights: "True" / "False" (lamp status). Bins: fill level in percent. */
+  value: string | number | boolean;
+}
+
+export interface Evidence {
+  kind: EvidenceKind;
+  /** Window the readings cover, ms UTC. */
+  window_start: number;
+  window_end: number;
+  /** Repair cutoff (= end of the invoice period), ms UTC. */
+  cutoff: number;
+  readings: Reading[];
+  /** Latest data the device sent at verification time, even outside the window. */
+  last_data_ts: number | null;
+  latest_value: string | null;
+}
+
+export interface InvoiceLine {
+  id: string;
+  device_id: string;
+  description: string;
+  quantity: number;
+  unit_price: number;
+  amount: number;
+  verdict: Verdict;
+  evidence: Evidence;
+}
+
+export interface FinancingOffer {
+  id: string;
+  invoice_id: string;
+  status: FinancingStatus;
+  /** min(approved amount, verified amount). */
+  financed_amount: number;
+  advance_rate: number;
+  fee_rate: number;
+  advance_amount: number;
+  fee_amount: number;
+  /** "You receive today": advance minus fee. */
+  net_amount: number;
+  paid_at: string | null;
+  reference: string | null;
+}
+
+export type Payee = "contractor" | "bank";
+
+export interface Payment {
+  amount: number;
+  paid_at: string;
+  payee: Payee;
+  payee_name: string;
+  reference: string;
+}
+
+export type InvoiceEventType =
+  | "received"
+  | "verified"
+  | "approved"
+  | "rejected"
+  | "advance_paid"
+  | "paid";
+
+export interface InvoiceEvent {
+  ts: string;
+  type: InvoiceEventType;
+  actor: string;
+  amount: number | null;
+  note: string | null;
+}
+
+export interface Party {
+  id: string;
+  name: string;
+}
+
+export type VerdictCounts = Record<Verdict, number>;
+
+/** Invoice as shown in lists (no lines, no history). */
+export interface InvoiceListItem {
+  id: string;
+  number: string;
+  contractor: Party;
+  customer: Party;
+  contract_number: string;
+  service_type: ServiceType;
+  /** YYYY-MM-DD */
+  period_start: string;
+  /** YYYY-MM-DD */
+  period_end: string;
+  received_at: string;
+  amount: number;
+  verified_amount: number;
+  verification_status: VerificationStatus;
+  status: InvoiceStatus;
+  line_counts: VerdictCounts;
+  approved_amount: number | null;
+  note: string | null;
+  rejection_reason: string | null;
+  decided_by: string | null;
+  decided_at: string | null;
+  financing: FinancingOffer | null;
+  payment: Payment | null;
+}
+
+export interface Invoice extends InvoiceListItem {
+  /** Short LLM-written summary for the officer. */
+  summary: string;
+  lines: InvoiceLine[];
+  events: InvoiceEvent[];
+}
+
+export interface PublicServiceTotal {
+  service_type: ServiceType;
+  paid_amount: number;
+  jobs: number;
+  jobs_confirmed: number;
+}
+
+export interface PublicPayment {
+  invoice_id: string;
+  paid_at: string;
+  service_type: ServiceType;
+  contractor_name: string;
+  amount: number;
+  paid_amount: number;
+  jobs: number;
+  jobs_confirmed: number;
+}
+
+export interface PublicSummary {
+  /** YYYY-MM */
+  month: string;
+  invoiced_amount: number;
+  verified_amount: number;
+  paid_amount: number;
+  not_paid_amount: number;
+  services: PublicServiceTotal[];
+  payments: PublicPayment[];
+}
+
+export interface ApproveInput {
+  amount: number;
+  note?: string;
+}
+
+export interface RejectInput {
+  rejectionReason: string;
+}
+
+export interface Api {
+  /** Officer inbox: every invoice. */
+  listInvoices(): Promise<InvoiceListItem[]>;
+  /** Contractor: own invoices only. */
+  listContractorInvoices(contractorId: string): Promise<InvoiceListItem[]>;
+  getInvoice(id: string): Promise<Invoice>;
+  approveInvoice(id: string, input: ApproveInput): Promise<Invoice>;
+  rejectInvoice(id: string, input: RejectInput): Promise<Invoice>;
+  payInvoice(id: string): Promise<Invoice>;
+  acceptFinancing(offerId: string): Promise<Invoice>;
+  getPublicSummary(month: string): Promise<PublicSummary>;
+  /** Demo helper: restore the initial state. */
+  resetDemo(): Promise<void>;
+}
