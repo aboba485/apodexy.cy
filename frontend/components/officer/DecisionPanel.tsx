@@ -9,25 +9,25 @@ import { formatDateTime, formatEUR } from "@/lib/format";
 const BANK_NAME = "Bank of Cyprus";
 
 const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20";
+  "w-full rounded-md border border-ink/10 bg-paper px-3 py-2 text-sm text-ink outline-none placeholder:text-silent focus:border-night focus:ring-2 focus:ring-night/20";
 const primaryButton =
-  "inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-slate-300";
+  "inline-flex w-full items-center justify-center gap-2 rounded-md bg-night px-4 py-2.5 text-sm font-semibold text-paper hover:bg-night disabled:cursor-not-allowed disabled:bg-silent/50";
 const secondaryButton =
-  "inline-flex w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
+  "inline-flex w-full items-center justify-center rounded-md border border-ink/10 bg-paper px-4 py-2.5 text-sm font-semibold text-ink hover:bg-limestone disabled:opacity-50";
 const dangerButton =
-  "inline-flex w-full items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-300";
+  "inline-flex w-full items-center justify-center rounded-md bg-withheld px-4 py-2.5 text-sm font-semibold text-paper hover:bg-withheld disabled:cursor-not-allowed disabled:bg-silent/50";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-1.5 text-sm">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="text-right font-medium text-slate-900">{children}</dd>
+      <dt className="text-silent">{label}</dt>
+      <dd className="text-right font-semibold text-ink">{children}</dd>
     </div>
   );
 }
 
 function PanelTitle({ children }: { children: ReactNode }) {
-  return <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{children}</h2>;
+  return <h2 className="text-xs font-semibold text-silent">{children}</h2>;
 }
 
 interface Props {
@@ -61,25 +61,25 @@ export function DecisionPanel({ invoice, onChange }: Props) {
     body = (
       <>
         <PanelTitle>{financed ? "Financed by BoC" : "Approved, awaiting payment"}</PanelTitle>
-        <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-slate-900">{formatEUR(amount)}</p>
+        <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-ink">{formatEUR(amount)}</p>
         {financed && (
-          <p className="mt-3 flex gap-2 rounded-lg bg-indigo-50 p-3 text-sm text-indigo-900">
+          <p className="mt-3 flex gap-2 rounded-md bg-limestone p-3 text-sm text-ink">
             <Landmark className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             The contractor received an advance from Bank of Cyprus. This payment repays the bank.
           </p>
         )}
-        <dl className="mt-3 divide-y divide-slate-100">
+        <dl className="mt-3 divide-y divide-ink/10">
           <Row label="Payee">{financed ? BANK_NAME : invoice.contractor.name}</Row>
           {invoice.amount - amount > 0 && <Row label="Withheld">{formatEUR(invoice.amount - amount)}</Row>}
           {invoice.decided_at && <Row label="Approved">{formatDateTime(invoice.decided_at)}</Row>}
         </dl>
-        {invoice.note && <p className="mt-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">Note: {invoice.note}</p>}
+        {invoice.note && <p className="mt-2 rounded-md bg-limestone p-3 text-sm text-ink">Note: {invoice.note}</p>}
         <button type="button" disabled={busy} onClick={() => run(() => api.payInvoice(invoice.id))} className={`mt-4 ${primaryButton}`}>
           <Banknote className="h-4 w-4" aria-hidden />
           {busy ? "Paying…" : `Pay ${formatEUR(amount)}`}
         </button>
         {!financed && (
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-xs text-silent">
             Until you pay, the contractor can take an early advance from Bank of Cyprus.
           </p>
         )}
@@ -90,17 +90,17 @@ export function DecisionPanel({ invoice, onChange }: Props) {
     body = (
       <>
         <PanelTitle>Paid</PanelTitle>
-        <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-emerald-700">{formatEUR(p.amount)}</p>
-        <dl className="mt-3 divide-y divide-slate-100">
+        <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-confirmed">{formatEUR(p.amount)}</p>
+        <dl className="mt-3 divide-y divide-ink/10">
           <Row label="Date">{formatDateTime(p.paid_at)}</Row>
           <Row label="Payee">{p.payee_name}</Row>
           <Row label="Payment reference">
-            <span className="font-mono text-[13px]">{p.reference}</span>
+            <span className=" text-xs">{p.reference}</span>
           </Row>
           {invoice.amount - p.amount > 0 && <Row label="Not paid">{formatEUR(invoice.amount - p.amount)}</Row>}
         </dl>
         {p.payee === "bank" && (
-          <p className="mt-3 text-xs text-slate-500">This payment repaid the Bank of Cyprus advance.</p>
+          <p className="mt-3 text-xs text-silent">This payment repaid the Bank of Cyprus advance.</p>
         )}
       </>
     );
@@ -108,8 +108,8 @@ export function DecisionPanel({ invoice, onChange }: Props) {
     body = (
       <>
         <PanelTitle>Rejected</PanelTitle>
-        <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-800">{invoice.rejection_reason}</p>
-        <dl className="mt-3 divide-y divide-slate-100">
+        <p className="mt-3 rounded-md bg-limestone p-3 text-sm text-ink">{invoice.rejection_reason}</p>
+        <dl className="mt-3 divide-y divide-ink/10">
           {invoice.decided_by && <Row label="Rejected by">{invoice.decided_by}</Row>}
           {invoice.decided_at && <Row label="Date">{formatDateTime(invoice.decided_at)}</Row>}
         </dl>
@@ -118,10 +118,10 @@ export function DecisionPanel({ invoice, onChange }: Props) {
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="rounded-xl border border-ink/10 bg-paper p-5">
       {body}
       {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="mt-3 rounded-md bg-withheld/10 px-3 py-2 text-sm text-withheld">
           {error}
         </p>
       )}
@@ -153,7 +153,7 @@ function AwaitingDecision({
     return (
       <>
         <PanelTitle>Reject invoice</PanelTitle>
-        <label htmlFor="reason" className="mt-3 block text-sm font-medium text-slate-900">
+        <label htmlFor="reason" className="mt-3 block text-sm font-semibold text-ink">
           Reason for rejection
         </label>
         <textarea
@@ -185,11 +185,11 @@ function AwaitingDecision({
   return (
     <>
       <PanelTitle>Your decision</PanelTitle>
-      <label htmlFor="amount" className="mt-3 block text-sm font-medium text-slate-900">
+      <label htmlFor="amount" className="mt-3 block text-sm font-semibold text-ink">
         Amount to pay
       </label>
       <div className="relative mt-1.5">
-        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-lg text-slate-500">€</span>
+        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-base text-silent">€</span>
         <input
           id="amount"
           inputMode="decimal"
@@ -200,7 +200,7 @@ function AwaitingDecision({
         />
       </div>
       {amountValid ? (
-        <p className="mt-2 text-sm text-slate-700" aria-live="polite">
+        <p className="mt-2 text-sm text-ink" aria-live="polite">
           Contractor receives <span className="font-semibold">{formatEUR(amount)}</span>
           {invoice.amount - amount > 0 && (
             <>
@@ -210,16 +210,16 @@ function AwaitingDecision({
           )}
         </p>
       ) : (
-        <p className="mt-2 text-sm text-red-700" aria-live="polite">
+        <p className="mt-2 text-sm text-withheld" aria-live="polite">
           Enter an amount up to {formatEUR(invoice.amount)}.
         </p>
       )}
-      <p className="mt-1 text-xs text-slate-500">Confirmed by sensors: {formatEUR(invoice.verified_amount)}</p>
+      <p className="mt-1 text-xs text-silent">Confirmed by sensors: {formatEUR(invoice.verified_amount)}</p>
 
       {differs && (
         <div className="mt-3">
-          <label htmlFor="note" className="block text-sm font-medium text-slate-900">
-            Note <span className="font-normal text-slate-500">(required: the amount differs from the confirmed amount)</span>
+          <label htmlFor="note" className="block text-sm font-semibold text-ink">
+            Note <span className="font-normal text-silent">(required: the amount differs from the confirmed amount)</span>
           </label>
           <textarea
             id="note"
@@ -245,7 +245,7 @@ function AwaitingDecision({
           Reject
         </button>
       </div>
-      <p className="mt-3 text-xs text-slate-500">Approving does not pay. Payment is a separate step.</p>
+      <p className="mt-3 text-xs text-silent">Approving does not pay. Payment is a separate step.</p>
     </>
   );
 }

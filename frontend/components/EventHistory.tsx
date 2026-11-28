@@ -38,24 +38,24 @@ function describe(event: InvoiceEvent, invoice: Invoice): { title: string; detai
 export function EventHistory({ invoice }: { invoice: Invoice }) {
   return (
     <details className="group">
-      <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-sm font-medium text-slate-900 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
         <span>
-          Event history <span className="font-normal text-slate-500">({invoice.events.length})</span>
+          Event history <span className="font-normal text-silent">({invoice.events.length})</span>
         </span>
-        <ChevronDown className="h-4 w-4 text-slate-500 transition group-open:rotate-180" aria-hidden />
+        <ChevronDown className="h-4 w-4 text-silent transition group-open:rotate-180" aria-hidden />
       </summary>
-      <ol className="border-t border-slate-100 px-5 py-4">
+      <ol className="border-t border-ink/10 px-5 py-4">
         {invoice.events.map((event, i) => {
           const { title, detail } = describe(event, invoice);
           const last = i === invoice.events.length - 1;
           return (
             <li key={`${event.ts}-${event.type}`} className="relative flex gap-3 pb-4 last:pb-0">
-              {!last && <span className="absolute left-[5px] top-4 h-full w-px bg-slate-200" aria-hidden />}
-              <span className="relative mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full border-2 border-teal-600 bg-white" aria-hidden />
+              {!last && <span className="absolute left-[5px] top-4 h-full w-px bg-ink/10" aria-hidden />}
+              <span className="relative mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full border-2 border-night bg-paper" aria-hidden />
               <div className="min-w-0">
-                <p className="text-sm font-medium text-slate-900">{title}</p>
-                {detail && <p className="text-sm text-slate-600">{detail}</p>}
-                <p className="text-xs text-slate-400">{formatDateTime(event.ts)}</p>
+                <p className="text-sm font-semibold text-ink">{title}</p>
+                {detail && <p className="text-sm text-ink/70">{detail}</p>}
+                <p className="text-xs text-silent">{formatDateTime(event.ts)}</p>
               </div>
             </li>
           );

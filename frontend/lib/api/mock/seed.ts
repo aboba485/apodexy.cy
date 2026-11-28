@@ -26,7 +26,14 @@ export const CONTRACTOR_WASTE: Party = {
   id: "ctr-waste",
   name: "Nicosia Waste Services Ltd",
 };
+export const CONTRACTOR_SIGNAGE: Party = {
+  id: "ctr-signage",
+  name: "Ledra Digital Displays Ltd",
+};
 export const CUSTOMER: Party = { id: "nicosia", name: "Nicosia Municipality" };
+
+/** Last night's state of the 240 connected street lights (static, for the public page). */
+export const STREET_LIGHTS = { connected: 240, lit: 214, dark: 3, silent: 23 };
 export const BANK_NAME = "Bank of Cyprus";
 export const OFFICER_NAME = "Eleni Georgiou, Finance Officer";
 export const AGENT_NAME = "Apodeixi agent";
@@ -202,6 +209,33 @@ function binEvidence(
   };
 }
 
+interface ScreenSpec {
+  device: string;
+  /** Days of the period on which the screen was offline. */
+  offlineDays?: number[];
+}
+
+/** Info screens: one entry per day of the period (lit = online, dark = offline). */
+function screenEvidence(spec: ScreenSpec, periodStart: string, periodEnd: string): Evidence {
+  const [ey, em, ed] = parseYmd(addDays(periodEnd, 1));
+  const offline = new Set(spec.offlineDays ?? []);
+  const nights: NightReading[] = dayRange(periodStart, periodEnd).map((night, i) => ({
+    night,
+    state: offline.has(i + 1) ? "dark" : "lit",
+  }));
+  const down = offline.size > 0 && offline.has(nights.length);
+  return {
+    kind: "screen",
+    cutoff: nic(ey, em, ed),
+    nights,
+    readings: [],
+    pickups: [],
+    last_data_ts: nic(ey, em, ed, 8, 5),
+    latest_value: `state = ${down ? "UNREACHABLE" : "HEALTHY"}`,
+    platform_state: down ? "Offline" : "Healthy",
+  };
+}
+
 // ---------------------------------------------------------------- invoices
 
 function countVerdicts(lines: InvoiceLine[]): VerdictCounts {
@@ -361,6 +395,87 @@ function binLines(
   }));
 }
 
+function screenLines(
+  invoiceNumber: string,
+  specs: ScreenSpec[],
+  periodStart: string,
+  periodEnd: string,
+): InvoiceLine[] {
+  return specs.map((spec, i) => ({
+    id: `${invoiceNumber.toLowerCase()}-${i + 1}`,
+    device_id: spec.device,
+    description: "Info screen maintenance",
+    quantity: 1,
+    unit_price: 45,
+    amount: 45,
+    // Illustrative service level: the screen may be offline on at most one day of the period.
+    verdict: (spec.offlineDays?.length ?? 0) > 1 ? "not_confirmed" : "confirmed",
+    evidence: screenEvidence(spec, periodStart, periodEnd),
+  }));
+}
+
+const BINS = [
+  "YW1394", "YW118", "YW1201", "YW1207", "YW1215", "YW1222",
+  "YW1230", "YW1238", "YW1244", "YW1251", "YW1259", "YW1266",
+];
+
+const SCREENS = [
+  "Eleftheria Square 1", "Ledra Street 2", "Makariou Avenue 3",
+  "Old Town Hall 4", "Stasikratous 5", "Solomou Square 6",
+];
+
+interface WeekSpec {
+  number: string;
+  /** First day of the week-long period, in November 2026. */
+  firstDay: number;
+  receivedDay: number;
+  approvedDay: number;
+  paidDay: number;
+  /** Bin with no collection that week. */
+  missed?: string;
+  /** Collections taken from real sensor data: device -> [day, hour, level before, level after]. */
+  fixed?: Record<string, [number, number, number, number]>;
+}
+
+/** A paid weekly waste-collection invoice for November 2026. */
+function wasteInvoice(week: WeekSpec): Invoice {
+  const rnd = prng(week.number);
+  const specs: BinSpec[] = BINS.map((device) => {
+    if (device === week.missed) return { device, pickup: null };
+    const [day, hour, before, after] = week.fixed?.[device] ?? [
+      week.firstDay + 1 + Math.floor(rnd() * 5),
+      6 + Math.floor(rnd() * 5),
+      64 + Math.floor(rnd() * 29),
+      5 + Math.floor(rnd() * 5),
+    ];
+    return { device, pickup: { at: nic(2026, 11, day, hour, 14), before, after } };
+  });
+  const lastDay = week.firstDay + 6;
+  const done = specs.filter((spec) => spec.pickup).length;
+  return makeInvoice({
+    number: week.number,
+    contractor: CONTRACTOR_WASTE,
+    contractNumber: "NIC-WASTE-2026-003",
+    serviceType: "waste",
+    periodStart: ymd(2026, 11, week.firstDay),
+    periodEnd: ymd(2026, 11, lastDay),
+    receivedAt: nic(2026, 11, week.receivedDay, 8, 30),
+    lines: binLines(
+      week.number,
+      specs,
+      nic(2026, 11, week.firstDay - 1),
+      nic(2026, 11, lastDay + 2),
+      nic(2026, 11, lastDay + 1),
+    ),
+    summary: week.missed
+      ? `${done} of ${specs.length} collections are confirmed by sensors. Bin ${week.missed} shows no collection in the period: its fill level kept rising.`
+      : `All ${specs.length} collections are confirmed by sensors.`,
+    history: {
+      paid: { approvedAt: nic(2026, 11, week.approvedDay, 15, 0), paidAt: nic(2026, 11, week.paidDay, 9, 30) },
+    },
+  });
+}
+
 const confirmed = (device: string, lostNight?: boolean): LightSpec => ({
   device,
   verdict: "confirmed",
@@ -493,47 +608,101 @@ export function buildSeed(): Invoice[] {
     history: { paid: { approvedAt: nic(2026, 10, 20, 10, 0), paidAt: nic(2026, 10, 22, 11, 30) } },
   });
 
-  // --- WS-2026-0114: paid in November (waste, second contractor).
-  const pickups: [string, number, number, number, number][] = [
-    // device, day of November, hour, level before, level after
-    ["YW1394", 4, 9, 81, 8],
-    ["YW118", 3, 7, 77, 6],
-    ["YW1201", 3, 8, 69, 9],
-    ["YW1207", 4, 7, 88, 7],
-    ["YW1215", 2, 10, 73, 8],
-    ["YW1222", 5, 6, 92, 5],
-    ["YW1230", 5, 8, 64, 9],
-    ["YW1238", 2, 7, 79, 7],
-    ["YW1244", 6, 9, 85, 6],
-    ["YW1251", 6, 7, 71, 8],
-    ["YW1259", 3, 11, 83, 9],
-  ];
-  const wasteSpecs: BinSpec[] = [
-    ...pickups.map(([device, day, hour, before, after]) => ({
-      device,
-      pickup: { at: nic(2026, 11, day, hour, 14), before, after },
-    })),
-    { device: "YW1266", pickup: null },
-  ];
-  const paidWaste = makeInvoice({
-    number: "WS-2026-0114",
-    contractor: CONTRACTOR_WASTE,
-    contractNumber: "NIC-WASTE-2026-003",
-    serviceType: "waste",
-    periodStart: ymd(2026, 11, 1),
-    periodEnd: ymd(2026, 11, 7),
-    receivedAt: nic(2026, 11, 10, 8, 30),
-    lines: binLines(
-      "WS-2026-0114",
-      wasteSpecs,
-      nic(2026, 10, 31),
-      nic(2026, 11, 9),
-      nic(2026, 11, 8),
+  // --- INV-2026-0040: paid in November (lights).
+  const paidLightsLate = makeInvoice({
+    number: "INV-2026-0040",
+    contractor: CONTRACTOR_LIGHTING,
+    contractNumber: "NIC-LIGHT-2026-001",
+    serviceType: "lighting",
+    periodStart: ymd(2026, 11, 11),
+    periodEnd: ymd(2026, 11, 17),
+    receivedAt: nic(2026, 11, 20, 10, 40),
+    lines: lightLines(
+      "INV-2026-0040",
+      ["YL1160", "YL1163", "YL1167", "YL1171", "YL1182", "YL1186", "YL1189"].map((d) => confirmed(d)),
+      ymd(2026, 11, 17),
+      ymd(2026, 11, 20),
     ),
-    summary:
-      "11 of 12 collections are confirmed by sensors. Bin YW1266 shows no collection in the period: its fill level kept rising.",
-    history: { paid: { approvedAt: nic(2026, 11, 10, 15, 0), paidAt: nic(2026, 11, 12, 9, 30) } },
+    summary: "All 7 repairs are confirmed by sensors. Every lamp is lit at night after the repair.",
+    history: { paid: { approvedAt: nic(2026, 11, 20, 15, 20), paidAt: nic(2026, 11, 24, 10, 15) } },
   });
 
-  return [demo, fullyVerified, rejected, paidLights, paidWaste, paidOctober];
+  // --- Waste collection, second contractor: three paid weeks in November.
+  // YW1394 follows the real sensor: emptied on 4 Nov (81% to 8%) and 18 Nov (73% to 8%).
+  const wasteWeek1 = wasteInvoice({
+    number: "WS-2026-0114",
+    firstDay: 1,
+    receivedDay: 10,
+    approvedDay: 10,
+    paidDay: 12,
+    missed: "YW1266",
+    fixed: { YW1394: [4, 9, 81, 8] },
+  });
+  const wasteWeek2 = wasteInvoice({
+    number: "WS-2026-0121",
+    firstDay: 8,
+    receivedDay: 16,
+    approvedDay: 17,
+    paidDay: 18,
+  });
+  const wasteWeek3 = wasteInvoice({
+    number: "WS-2026-0128",
+    firstDay: 15,
+    receivedDay: 23,
+    approvedDay: 24,
+    paidDay: 25,
+    missed: "YW1230",
+    fixed: { YW1394: [18, 10, 73, 8] },
+  });
+
+  // --- Info screens, third contractor: two paid invoices in November.
+  const screensOctober = makeInvoice({
+    number: "IS-2026-0006",
+    contractor: CONTRACTOR_SIGNAGE,
+    contractNumber: "NIC-INFO-2026-002",
+    serviceType: "info_screen",
+    periodStart: ymd(2026, 10, 16),
+    periodEnd: ymd(2026, 10, 31),
+    receivedAt: nic(2026, 11, 3, 9, 20),
+    lines: screenLines(
+      "IS-2026-0006",
+      SCREENS.map((device, i) => (i === 2 ? { device, offlineDays: [9] } : { device })),
+      ymd(2026, 10, 16),
+      ymd(2026, 10, 31),
+    ),
+    summary: "All 6 screens met the service level. Makariou Avenue 3 was offline on one day, within the allowance.",
+    history: { paid: { approvedAt: nic(2026, 11, 4, 11, 0), paidAt: nic(2026, 11, 6, 10, 30) } },
+  });
+  const screensNovember = makeInvoice({
+    number: "IS-2026-0007",
+    contractor: CONTRACTOR_SIGNAGE,
+    contractNumber: "NIC-INFO-2026-002",
+    serviceType: "info_screen",
+    periodStart: ymd(2026, 11, 1),
+    periodEnd: ymd(2026, 11, 15),
+    receivedAt: nic(2026, 11, 17, 9, 5),
+    lines: screenLines(
+      "IS-2026-0007",
+      SCREENS.map((device, i) => (i === 4 ? { device, offlineDays: [6, 7, 8, 9, 10, 11] } : { device })),
+      ymd(2026, 11, 1),
+      ymd(2026, 11, 15),
+    ),
+    summary:
+      "5 of 6 screens met the service level. Stasikratous 5 was offline on 6 of 15 days, so its maintenance is not confirmed.",
+    history: { paid: { approvedAt: nic(2026, 11, 18, 14, 0), paidAt: nic(2026, 11, 20, 9, 45) } },
+  });
+
+  return [
+    demo,
+    fullyVerified,
+    rejected,
+    paidLights,
+    paidLightsLate,
+    wasteWeek1,
+    wasteWeek2,
+    wasteWeek3,
+    screensOctober,
+    screensNovember,
+    paidOctober,
+  ];
 }

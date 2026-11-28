@@ -25,6 +25,7 @@ import {
   BANK_NAME,
   FEE_RATE,
   OFFICER_NAME,
+  STREET_LIGHTS,
   advanceReference,
   buildSeed,
   paymentReference,
@@ -265,9 +266,9 @@ export const mockApi: Api = {
   },
 
   async getPublicSummary(month) {
-    const paid = allInvoices().filter(
-      (inv) => inv.status === "paid" && inv.payment && inv.payment.paid_at.slice(0, 7) === month,
-    );
+    const everyPaid = allInvoices().filter((inv) => inv.status === "paid" && inv.payment);
+    const months = [...new Set(everyPaid.map((inv) => (inv.payment ? inv.payment.paid_at.slice(0, 7) : "")))].sort();
+    const paid = everyPaid.filter((inv) => inv.payment && inv.payment.paid_at.slice(0, 7) === month);
     const order: ServiceType[] = ["lighting", "waste", "camera", "info_screen"];
     const services: PublicServiceTotal[] = order.map((service_type) => ({
       service_type,
@@ -308,6 +309,8 @@ export const mockApi: Api = {
     payments.sort((a, b) => b.paid_at.localeCompare(a.paid_at));
     const summary: PublicSummary = {
       month,
+      months,
+      street_lights: STREET_LIGHTS,
       invoiced_amount: invoiced,
       verified_amount: verified,
       paid_amount: paidTotal,

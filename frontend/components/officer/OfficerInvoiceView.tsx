@@ -3,7 +3,7 @@
 import { ArrowLeft, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Card, ErrorState, LoadingState } from "@/components/AppShell";
+import { Panel, ErrorState, LoadingState } from "@/components/AppShell";
 import { FinancedBadge, StatusBadge, VerificationBadge } from "@/components/badges";
 import { EventHistory } from "@/components/EventHistory";
 import { LinesTable } from "@/components/LinesTable";
@@ -17,8 +17,8 @@ import { DecisionPanel } from "./DecisionPanel";
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="text-sm font-medium text-slate-900">{value}</dd>
+      <dt className="text-xs text-silent">{label}</dt>
+      <dd className="text-sm font-semibold text-ink">{value}</dd>
     </div>
   );
 }
@@ -28,7 +28,7 @@ export function OfficerInvoiceView() {
   const { data: invoice, error, loading, setData } = usePolling(`invoice-${id}`, () => api.getInvoice(id));
 
   const back = (
-    <Link href="/officer/invoices" className="inline-flex items-center gap-1 text-sm font-medium text-teal-800 hover:underline">
+    <Link href="/officer/invoices" className="inline-flex items-center gap-1 text-sm font-semibold text-ink hover:underline">
       <ArrowLeft className="h-4 w-4" aria-hidden /> Inbox
     </Link>
   );
@@ -52,14 +52,18 @@ export function OfficerInvoiceView() {
       <div className="mt-4 grid items-start gap-5 lg:grid-cols-3">
         <div className="grid min-w-0 gap-5 lg:col-span-2">
           {/* 1. Header */}
-          <Card className="p-5">
+          <Panel className="p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm text-slate-500">{invoice.contractor.name}</p>
-                <h1 className="font-mono text-2xl font-semibold tracking-tight text-slate-900">{invoice.number}</h1>
+                <p className="text-sm text-silent">{invoice.contractor.name}</p>
+                <h1 className=" text-xl font-semibold tracking-tight text-ink">{invoice.number}</h1>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <VerificationBadge status={invoice.verification_status} />
+                <VerificationBadge
+                  status={invoice.status}
+                  verification={invoice.verification_status}
+                  counts={invoice.line_counts}
+                />
                 <StatusBadge status={invoice.status} />
                 {invoice.status === "financed" && <FinancedBadge />}
               </div>
@@ -69,47 +73,47 @@ export function OfficerInvoiceView() {
               <Meta label="Contract" value={invoice.contract_number} />
               <Meta label="Received" value={formatDate(invoice.received_at)} />
             </dl>
-          </Card>
+          </Panel>
 
           {/* 2. Confirmed amount */}
-          <Card className="p-5">
-            <p className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
-              Confirmed <span className="tabular-nums text-emerald-700">{formatEUR(invoice.verified_amount)}</span>{" "}
-              <span className="text-slate-400">of</span> <span className="tabular-nums">{formatEUR(invoice.amount)}</span>
+          <Panel className="p-5">
+            <p className="text-3xl font-semibold tracking-tight text-ink sm:text-3xl">
+              Confirmed <span className="tabular-nums text-confirmed">{formatEUR(invoice.verified_amount)}</span>{" "}
+              <span className="text-silent">of</span> <span className="tabular-nums">{formatEUR(invoice.amount)}</span>
             </p>
             <div className="mt-4">
               <TotalsBar confirmed={totals.confirmed} notConfirmed={totals.not_confirmed} noData={totals.no_data} />
             </div>
-            <p className="mt-3 text-sm text-slate-600">
-              <span className="font-medium text-slate-900">{counts.confirmed}</span> confirmed ·{" "}
-              <span className="font-medium text-slate-900">{counts.not_confirmed}</span> not confirmed ·{" "}
-              <span className="font-medium text-slate-900">{counts.no_data}</span> no data
+            <p className="mt-3 text-sm text-ink/70">
+              <span className="font-semibold text-ink">{counts.confirmed}</span> confirmed ·{" "}
+              <span className="font-semibold text-ink">{counts.not_confirmed}</span> not confirmed ·{" "}
+              <span className="font-semibold text-ink">{counts.no_data}</span> no data
             </p>
-          </Card>
+          </Panel>
 
           {/* 3. Agent summary */}
-          <Card className="p-5">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <Sparkles className="h-4 w-4 text-teal-700" aria-hidden /> Agent summary
+          <Panel className="p-5">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <Sparkles className="h-4 w-4 text-ink" aria-hidden /> Agent summary
             </h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-slate-800">{invoice.summary}</p>
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-2 text-[15px] leading-relaxed text-ink">{invoice.summary}</p>
+            <p className="mt-3 text-xs text-silent">
               AI-written summary. Verdicts come from fixed rules on sensor data.
             </p>
-          </Card>
+          </Panel>
 
           {/* 4. Lines with evidence */}
-          <Card className="overflow-hidden">
-            <h2 className="px-5 pb-2 pt-4 text-sm font-semibold text-slate-900">
-              Invoice lines <span className="font-normal text-slate-500">({invoice.lines.length})</span>
+          <Panel className="overflow-hidden">
+            <h2 className="px-5 pb-2 pt-4 text-sm font-semibold text-ink">
+              Invoice lines <span className="font-normal text-silent">({invoice.lines.length})</span>
             </h2>
             <LinesTable lines={invoice.lines} />
-          </Card>
+          </Panel>
 
           {/* 5. Event history */}
-          <Card>
+          <Panel>
             <EventHistory invoice={invoice} />
-          </Card>
+          </Panel>
         </div>
 
         {/* Decision panel: sticky on desktop, below the content on mobile */}

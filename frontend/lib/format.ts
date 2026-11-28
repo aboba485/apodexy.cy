@@ -32,6 +32,10 @@ export const formatEUR = (amount: number) => eurFull.format(amount);
 /** €680 (public page). */
 export const formatEURRound = (amount: number) => eurRound.format(amount);
 
+/** €680 or €639.20: cents only when there are any. For headlines and button labels. */
+export const formatEURShort = (amount: number) =>
+  Number.isInteger(amount) ? eurRound.format(amount) : eurFull.format(amount);
+
 function parts(value: DateInput, options: Intl.DateTimeFormatOptions): Record<string, string> {
   const out: Record<string, string> = {};
   const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, ...options });
@@ -95,6 +99,25 @@ export function formatPeriod(start: string, end: string): string {
 export function formatMonth(month: string): string {
   const fmt = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   return fmt.format(new Date(`${month}-15T12:00:00Z`));
+}
+
+/** "2026-11" -> "November" */
+export function formatMonthName(month: string): string {
+  const fmt = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
+  return fmt.format(new Date(`${month}-15T12:00:00Z`));
+}
+
+/** Day of the month, e.g. "21". */
+export function formatDayNumber(value: DateInput): string {
+  return parts(value, { day: "numeric" }).day;
+}
+
+/** Midnight at the start of a calendar day (YYYY-MM-DD) in Nicosia, as ms UTC. */
+export function startOfDayMs(day: string): number {
+  const [y, m, d] = day.split("-").map(Number);
+  const guess = Date.UTC(y, m - 1, d, -2); // right in winter time
+  const hour = Number(parts(guess, { hour: "2-digit", hourCycle: "h23" }).hour);
+  return guess - hour * 3_600_000; // one hour earlier in summer time
 }
 
 /** Current month as YYYY-MM (Nicosia time). */

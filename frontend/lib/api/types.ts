@@ -28,13 +28,15 @@ export type FinancingStatus = "offered" | "accepted" | "paid" | "repaid";
 
 export type ServiceType = "lighting" | "waste" | "camera" | "info_screen";
 
-export type EvidenceKind = "light" | "bin";
+/** light: one entry per night. bin: fill-level series. screen: one entry per day of the period. */
+export type EvidenceKind = "light" | "bin" | "screen";
 
 export type NightState = "lit" | "dark" | "no_data";
 
 /**
  * What a street light did during one night. Lights are off by day by design,
  * so only the night tells whether a repair worked.
+ * Info screens reuse the shape with one entry per day: lit = online, dark = offline.
  */
 export interface NightReading {
   /** YYYY-MM-DD: the evening the night starts on. */
@@ -63,7 +65,7 @@ export interface Evidence {
   kind: EvidenceKind;
   /** Repair cutoff (= end of the invoice period), ms UTC. */
   cutoff: number;
-  /** Lights: one entry per night, oldest first. Empty for bins. */
+  /** Lights: one entry per night. Info screens: one entry per day. Oldest first. Empty for bins. */
   nights: NightReading[];
   /** Bins: fill-level series, oldest first. Empty for lights. */
   readings: Reading[];
@@ -189,9 +191,20 @@ export interface PublicPayment {
   jobs_confirmed: number;
 }
 
+/** Last night's state of the connected street lights, for the public page. */
+export interface StreetLightCount {
+  connected: number;
+  lit: number;
+  dark: number;
+  silent: number;
+}
+
 export interface PublicSummary {
   /** YYYY-MM */
   month: string;
+  /** Months that have published payments, oldest first (YYYY-MM). */
+  months: string[];
+  street_lights: StreetLightCount;
   invoiced_amount: number;
   verified_amount: number;
   paid_amount: number;

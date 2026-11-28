@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AmountChange } from "@/components/AmountChange";
-import { Card, ErrorState, LoadingState } from "@/components/AppShell";
+import { Panel, ErrorState, LoadingState } from "@/components/AppShell";
 import { FinancedBadge, StatusBadge, VerificationBadge } from "@/components/badges";
 import { api } from "@/lib/api";
 import type { InvoiceListItem } from "@/lib/api/types";
@@ -22,9 +22,9 @@ function rank(inv: InvoiceListItem): number {
 
 function Counter({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
-    <div className="flex items-baseline gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-      <span className={`text-2xl font-semibold tabular-nums ${tone}`}>{value}</span>
-      <span className="text-sm text-slate-600">{label}</span>
+    <div className="flex items-baseline gap-2 rounded-xl border border-ink/10 bg-paper px-4 py-3">
+      <span className={`text-xl font-semibold tabular-nums ${tone}`}>{value}</span>
+      <span className="text-sm text-ink/70">{label}</span>
     </div>
   );
 }
@@ -45,13 +45,13 @@ export default function OfficerInboxPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Invoices</h1>
-      <p className="mt-1 text-sm text-slate-600">Every invoice is checked against city sensors before it reaches you.</p>
+      <h1 className="text-xl font-semibold tracking-tight text-ink">Invoices</h1>
+      <p className="mt-1 text-sm text-ink/70">Every invoice is checked against city sensors before it reaches you.</p>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        <Counter label="Needs attention" value={needsAttention} tone="text-orange-700" />
-        <Counter label="Fully verified" value={fullyVerified} tone="text-emerald-700" />
-        <Counter label="Approved, awaiting payment" value={toPay} tone="text-sky-700" />
+        <Counter label="Needs attention" value={needsAttention} tone="text-withheld" />
+        <Counter label="Fully verified" value={fullyVerified} tone="text-confirmed" />
+        <Counter label="Approved, awaiting payment" value={toPay} tone="text-ink" />
       </div>
 
       {error && (
@@ -60,34 +60,34 @@ export default function OfficerInboxPage() {
         </div>
       )}
 
-      <Card className="mt-5 overflow-hidden">
+      <Panel className="mt-5 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
-                <th className="py-2.5 pl-5 pr-3 font-medium">Contractor</th>
-                <th className="px-3 py-2.5 font-medium">Invoice no.</th>
-                <th className="px-3 py-2.5 font-medium">Work period</th>
-                <th className="px-3 py-2.5 text-right font-medium">Invoiced → confirmed</th>
-                <th className="px-3 py-2.5 font-medium">Verification</th>
-                <th className="py-2.5 pl-3 pr-5 font-medium">Status</th>
+              <tr className="border-b border-ink/10 bg-limestone text-left text-xs font-semibold text-silent">
+                <th className="py-2.5 pl-5 pr-3 font-semibold">Contractor</th>
+                <th className="px-3 py-2.5 font-semibold">Invoice no.</th>
+                <th className="px-3 py-2.5 font-semibold">Work period</th>
+                <th className="px-3 py-2.5 text-right font-semibold">Invoiced → confirmed</th>
+                <th className="px-3 py-2.5 font-semibold">Verification</th>
+                <th className="py-2.5 pl-3 pr-5 font-semibold">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-ink/10">
               {invoices.map((inv) => {
                 const closed = rank(inv) === 3;
                 return (
                   <tr
                     key={inv.id}
                     onClick={() => router.push(`/officer/invoices/${inv.id}`)}
-                    className={`cursor-pointer hover:bg-teal-50/50 ${closed ? "text-slate-500" : "text-slate-900"}`}
+                    className={`cursor-pointer hover:bg-limestone ${closed ? "text-silent" : "text-ink"}`}
                   >
-                    <td className="py-3.5 pl-5 pr-3 font-medium">{inv.contractor.name}</td>
+                    <td className="py-3.5 pl-5 pr-3 font-semibold">{inv.contractor.name}</td>
                     <td className="px-3 py-3.5">
                       <Link
                         href={`/officer/invoices/${inv.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="whitespace-nowrap font-mono text-[13px] font-medium text-teal-800 hover:underline"
+                        className="whitespace-nowrap text-xs font-semibold text-ink hover:underline"
                       >
                         {inv.number}
                       </Link>
@@ -97,7 +97,7 @@ export default function OfficerInboxPage() {
                       <AmountChange amount={inv.amount} verified={inv.verified_amount} />
                     </td>
                     <td className="px-3 py-3.5">
-                      <VerificationBadge status={inv.verification_status} />
+                      <VerificationBadge status={inv.status} verification={inv.verification_status} counts={inv.line_counts} />
                     </td>
                     <td className="py-3.5 pl-3 pr-5">
                       <span className="flex flex-wrap items-center gap-1.5">
@@ -111,7 +111,7 @@ export default function OfficerInboxPage() {
             </tbody>
           </table>
         </div>
-      </Card>
+      </Panel>
     </>
   );
 }

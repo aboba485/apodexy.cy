@@ -1,143 +1,116 @@
-import {
-  AlertTriangle,
-  Banknote,
-  CheckCircle2,
-  CircleCheckBig,
-  CircleDashed,
-  Clock,
-  HelpCircle,
-  Landmark,
-  ShieldCheck,
-  XCircle,
-} from "lucide-react";
-import type { ComponentType, ReactNode } from "react";
-import type { InvoiceStatus, Verdict, VerificationStatus } from "@/lib/api/types";
+import { Check, Minus, X } from "lucide-react";
+import type { ReactNode } from "react";
+import type { InvoiceStatus, Verdict, VerdictCounts, VerificationStatus } from "@/lib/api/types";
 
-type Icon = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-
-function Pill({
-  icon: IconComponent,
-  className,
-  title,
-  children,
-}: {
-  icon: Icon;
-  className: string;
-  title?: string;
-  children: ReactNode;
-}) {
+function Badge({ className, title, children }: { className: string; title?: string; children: ReactNode }) {
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold ${className}`}
     >
-      <IconComponent className="h-3.5 w-3.5 shrink-0" aria-hidden />
       {children}
     </span>
   );
 }
 
-const VERDICTS: Record<Verdict, { label: string; icon: Icon; className: string }> = {
-  confirmed: {
-    label: "Confirmed",
-    icon: CheckCircle2,
-    className: "bg-emerald-50 text-emerald-800 ring-emerald-600/25",
-  },
-  not_confirmed: {
-    label: "Not confirmed",
-    icon: XCircle,
-    className: "bg-red-50 text-red-800 ring-red-600/25",
-  },
-  no_data: {
-    label: "No data",
-    icon: HelpCircle,
-    className: "bg-slate-100 text-slate-700 ring-slate-500/25",
-  },
+const VERDICTS: Record<Verdict, { label: string; className: string; chip: string; glyph: typeof Check }> = {
+  confirmed: { label: "Confirmed", className: "bg-confirmed/10 text-confirmed", chip: "bg-confirmed", glyph: Check },
+  not_confirmed: { label: "Not confirmed", className: "bg-withheld/10 text-withheld", chip: "bg-withheld", glyph: X },
+  no_data: { label: "No data", className: "bg-silent/15 text-ink/70", chip: "bg-silent", glyph: Minus },
 };
+
+/** Round icon for a verdict: readable on both paper and night. Icon shape, not colour alone. */
+export function VerdictIcon({ verdict, size = 16 }: { verdict: Verdict; size?: number }) {
+  const v = VERDICTS[verdict];
+  return (
+    <span
+      role="img"
+      aria-label={v.label}
+      title={v.label}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full text-paper ${v.chip}`}
+      style={{ width: size, height: size }}
+    >
+      <v.glyph strokeWidth={3.5} style={{ width: size * 0.62, height: size * 0.62 }} aria-hidden />
+    </span>
+  );
+}
 
 export function VerdictBadge({ verdict }: { verdict: Verdict }) {
   const v = VERDICTS[verdict];
   return (
-    <Pill icon={v.icon} className={v.className} title={`verdict: ${verdict}`}>
+    <Badge className={v.className} title={`verdict: ${verdict}`}>
+      <v.glyph className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
       {v.label}
-    </Pill>
+    </Badge>
   );
 }
 
-const STATUSES: Record<InvoiceStatus, { label: string; icon: Icon; className: string }> = {
-  received: {
-    label: "Awaiting decision",
-    icon: Clock,
-    className: "bg-amber-50 text-amber-900 ring-amber-600/25",
-  },
-  verified: {
-    label: "Awaiting decision",
-    icon: Clock,
-    className: "bg-amber-50 text-amber-900 ring-amber-600/25",
-  },
-  approved: {
-    label: "Approved",
-    icon: CircleCheckBig,
-    className: "bg-sky-50 text-sky-800 ring-sky-600/25",
-  },
-  financed: {
-    label: "Advance paid",
-    icon: Landmark,
-    className: "bg-indigo-50 text-indigo-800 ring-indigo-600/25",
-  },
-  paid: {
-    label: "Paid",
-    icon: Banknote,
-    className: "bg-emerald-50 text-emerald-800 ring-emerald-600/25",
-  },
-  rejected: {
-    label: "Rejected",
-    icon: XCircle,
-    className: "bg-slate-100 text-slate-700 ring-slate-500/25",
-  },
+const STATUSES: Record<InvoiceStatus, { label: string; className: string }> = {
+  received: { label: "Awaiting decision", className: "bg-night text-paper" },
+  verified: { label: "Awaiting decision", className: "bg-night text-paper" },
+  approved: { label: "Approved", className: "bg-confirmed/10 text-confirmed" },
+  financed: { label: "Advance paid", className: "bg-ink/10 text-ink" },
+  paid: { label: "Paid", className: "bg-confirmed text-paper" },
+  rejected: { label: "Rejected", className: "bg-silent/15 text-ink/70" },
 };
 
 export function StatusBadge({ status }: { status: InvoiceStatus }) {
   const s = STATUSES[status];
   return (
-    <Pill icon={s.icon} className={s.className} title={`status: ${status}`}>
+    <Badge className={s.className} title={`status: ${status}`}>
       {s.label}
-    </Pill>
+    </Badge>
   );
 }
 
-export function VerificationBadge({ status }: { status: VerificationStatus }) {
-  return status === "fully_verified" ? (
-    <Pill
-      icon={ShieldCheck}
-      className="bg-emerald-50 text-emerald-800 ring-emerald-600/25"
-      title={`verification: ${status}`}
-    >
-      Fully verified
-    </Pill>
-  ) : (
-    <Pill
-      icon={AlertTriangle}
-      className="bg-orange-50 text-orange-900 ring-orange-600/25"
-      title={`verification: ${status}`}
-    >
-      Needs review
-    </Pill>
+function isOpen(status: InvoiceStatus): boolean {
+  return status === "received" || status === "verified";
+}
+
+/**
+ * Result of the sensor check. "Needs review" is a call to action, so it shows only
+ * while the invoice awaits a decision; a closed invoice gets a neutral result instead.
+ */
+export function VerificationBadge({
+  status,
+  verification,
+  counts,
+}: {
+  status: InvoiceStatus;
+  verification: VerificationStatus;
+  counts: VerdictCounts;
+}) {
+  const total = counts.confirmed + counts.not_confirmed + counts.no_data;
+  const title = `verification: ${verification}`;
+  if (verification === "fully_verified") {
+    return (
+      <Badge className="bg-confirmed/10 text-confirmed" title={title}>
+        {isOpen(status) ? "Fully verified" : "All confirmed"}
+      </Badge>
+    );
+  }
+  if (isOpen(status)) {
+    return (
+      <Badge className="bg-withheld/10 text-withheld" title={title}>
+        Needs review
+      </Badge>
+    );
+  }
+  return (
+    <Badge className="bg-silent/15 text-ink/70" title={title}>
+      {counts.confirmed} of {total} confirmed
+    </Badge>
   );
 }
 
 export function FinancedBadge() {
-  return (
-    <Pill icon={Landmark} className="bg-indigo-600 text-white ring-indigo-700">
-      Financed by BoC
-    </Pill>
-  );
+  return <Badge className="bg-night text-paper">Financed by BoC</Badge>;
 }
 
 export function AdvanceAvailableBadge({ amount }: { amount: string }) {
   return (
-    <Pill icon={CircleDashed} className="bg-indigo-50 text-indigo-800 ring-indigo-600/30">
-      Advance available: {amount}
-    </Pill>
+    <Badge className="bg-night text-paper">
+      Advance available: <span className="text-lamp">{amount}</span>
+    </Badge>
   );
 }

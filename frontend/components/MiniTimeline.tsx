@@ -34,7 +34,7 @@ function Tooltip({ tip }: { tip: Tip | null }) {
   return (
     <span
       role="tooltip"
-      className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white shadow-lg"
+      className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-night px-2 py-1 text-xs font-semibold text-paper"
       style={{ left: tip.x, top: tip.y - 6 }}
     >
       {tip.text}
@@ -195,33 +195,33 @@ export function MiniTimeline(props: Props) {
 export function TimelineLegend({ kind }: { kind: "light" | "bin" }) {
   if (kind === "bin") {
     return (
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-silent">
         <span className="flex items-center gap-1.5">
-          <span className="h-0.5 w-4 bg-slate-500" aria-hidden /> Fill level
+          <span className="h-0.5 w-4 bg-silent" aria-hidden /> Fill level
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden /> Collection
+          <span className="h-2 w-2 rounded-full bg-confirmed" aria-hidden /> Collection
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-3 w-0.5 bg-slate-400" aria-hidden /> End of work period
+          <span className="h-3 w-0.5 bg-silent" aria-hidden /> End of work period
         </span>
       </p>
     );
   }
   return (
-    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-      <span className="font-medium text-slate-600">One cell per night:</span>
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-silent">
+      <span className="font-semibold text-ink/70">One cell per night:</span>
       <span className="flex items-center gap-1.5">
-        <span className="h-2.5 w-2.5 rounded-sm" style={{ background: GREEN }} aria-hidden /> Lit
+        <span className="h-2.5 w-2.5 rounded-md" style={{ background: GREEN }} aria-hidden /> Lit
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="h-2.5 w-2.5 rounded-sm" style={{ background: RED }} aria-hidden /> Dark
+        <span className="h-2.5 w-2.5 rounded-md" style={{ background: RED }} aria-hidden /> Dark
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="h-2.5 w-2.5 rounded-sm" style={{ background: GREY }} aria-hidden /> No data
+        <span className="h-2.5 w-2.5 rounded-md" style={{ background: GREY }} aria-hidden /> No data
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="h-3 w-0.5 bg-slate-900" aria-hidden /> Repair deadline
+        <span className="h-3 w-0.5 bg-night" aria-hidden /> Repair deadline
       </span>
     </p>
   );

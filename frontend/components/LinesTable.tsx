@@ -10,18 +10,18 @@ export function PlainLinesTable({ lines }: { lines: InvoiceLine[] }) {
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-slate-200 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
-            <th className="py-2 pl-5 pr-3 font-medium">Device</th>
-            <th className="px-3 py-2 font-medium">Work</th>
-            <th className="py-2 pl-3 pr-5 text-right font-medium">Amount</th>
+          <tr className="border-b border-ink/10 text-left text-xs font-semibold text-silent">
+            <th className="py-2 pl-5 pr-3 font-semibold">Device</th>
+            <th className="px-3 py-2 font-semibold">Work</th>
+            <th className="py-2 pl-3 pr-5 text-right font-semibold">Amount</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-ink/10">
           {lines.map((line) => (
             <tr key={line.id}>
-              <td className="py-2.5 pl-5 pr-3 font-mono text-[13px] font-medium text-slate-900">{line.device_id}</td>
-              <td className="px-3 py-2.5 text-slate-600">{line.description}</td>
-              <td className="py-2.5 pl-3 pr-5 text-right tabular-nums text-slate-900">{formatEUR(line.amount)}</td>
+              <td className="py-2.5 pl-5 pr-3 text-xs font-semibold text-ink">{line.device_id}</td>
+              <td className="px-3 py-2.5 text-ink/70">{line.description}</td>
+              <td className="py-2.5 pl-3 pr-5 text-right tabular-nums text-ink">{formatEUR(line.amount)}</td>
             </tr>
           ))}
         </tbody>
@@ -39,24 +39,24 @@ export function LinesTable({ lines }: { lines: InvoiceLine[] }) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
-            <tr className="border-b border-slate-200 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
-              <th className="py-2 pl-5 pr-3 font-medium">Device</th>
-              <th className="px-3 py-2 font-medium">Work</th>
-              <th className="px-3 py-2 text-right font-medium">Amount</th>
-              <th className="px-3 py-2 font-medium">Sensor check</th>
-              <th className="py-2 pl-3 pr-5 font-medium">Evidence</th>
+            <tr className="border-b border-ink/10 text-left text-xs font-semibold text-silent">
+              <th className="py-2 pl-5 pr-3 font-semibold">Device</th>
+              <th className="px-3 py-2 font-semibold">Work</th>
+              <th className="px-3 py-2 text-right font-semibold">Amount</th>
+              <th className="px-3 py-2 font-semibold">Sensor check</th>
+              <th className="py-2 pl-3 pr-5 font-semibold">Evidence</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-ink/10">
             {sorted.map((line) => (
-              <tr key={line.id} className={line.verdict === "confirmed" ? "" : "bg-slate-50/70"}>
-                <td className="py-3 pl-5 pr-3 align-top font-mono text-[13px] font-medium text-slate-900">
+              <tr key={line.id} className={line.verdict === "confirmed" ? "" : "bg-limestone"}>
+                <td className="py-3 pl-5 pr-3 align-top text-xs font-semibold text-ink">
                   {line.device_id}
                 </td>
-                <td className="whitespace-nowrap px-3 py-3 align-top text-slate-600">{line.description}</td>
+                <td className="whitespace-nowrap px-3 py-3 align-top text-ink/70">{line.description}</td>
                 <td
                   className={`px-3 py-3 text-right align-top tabular-nums ${
-                    line.verdict === "confirmed" ? "text-slate-900" : "text-slate-400 line-through"
+                    line.verdict === "confirmed" ? "text-ink" : "text-silent line-through"
                   }`}
                 >
                   {formatEUR(line.amount)}
@@ -65,7 +65,7 @@ export function LinesTable({ lines }: { lines: InvoiceLine[] }) {
                   <VerdictBadge verdict={line.verdict} />
                 </td>
                 <td className="py-3 pl-3 pr-5 align-top">
-                  {line.evidence.kind === "light" ? (
+                  {line.evidence.kind !== "bin" ? (
                     <MiniTimeline kind="light" nights={line.evidence.nights} cutoff={line.evidence.cutoff} />
                   ) : (
                     <MiniTimeline
@@ -75,7 +75,7 @@ export function LinesTable({ lines }: { lines: InvoiceLine[] }) {
                       cutoff={line.evidence.cutoff}
                     />
                   )}
-                  <p className="mt-1 text-xs text-slate-600" title={rawEvidence(line)}>
+                  <p className="mt-1 text-xs text-ink/70" title={rawEvidence(line)}>
                     {describeEvidence(line)}
                   </p>
                 </td>
@@ -84,8 +84,8 @@ export function LinesTable({ lines }: { lines: InvoiceLine[] }) {
           </tbody>
         </table>
       </div>
-      <div className="border-t border-slate-100 px-5 py-3">
-        <TimelineLegend kind={kind} />
+      <div className="border-t border-ink/10 px-5 py-3">
+        <TimelineLegend kind={kind === "bin" ? "bin" : "light"} />
       </div>
     </div>
   );
