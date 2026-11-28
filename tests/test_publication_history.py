@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from backend.config import Settings
+from backend.errors import UpstreamError
 from backend.main import create_app
 from backend.models import (
     DemoDocument,
@@ -243,3 +244,41 @@ def test_completed_payment_is_not_evidence_of_remittance_delivery(client, invoic
     assert capabilities["remittance_delivery_tracking"] == "unavailable"
     events = client.get(f"/api/invoices/{invoice['id']}", headers=OFFICER).json()["events"]
     assert all("remittance" not in event["kind"] for event in events)
+
+
+def test_reconciliation_cannot_publish_payment_in_a_different_currency(
+    client, app, invoice, monkeypatch
+):
+    invoice = verify(client, invoice)
+    approve(client, invoice)
+    original = app.state.jinius.pay
+    receipts = []
+
+    def lose_response(*args):
+        receipts.append(original(*args))
+        raise UpstreamError("Response lost", ambiguous=True)
+
+    monkeypatch.setattr(app.state.jinius, "pay", lose_response)
+    operation = client.post(
+        f"/api/invoices/{invoice['id']}/pay",
+        headers=OFFICER | {"Idempotency-Key": "currency-reconcile-001"},
+        json={"version": 1},
+    ).json()
+    assert operation["status"] == "unknown"
+    with app.state.sessions() as db:
+        document = db.get(DemoDocument, invoice["external_id"])
+        raw = deepcopy(document.raw)
+        raw["payments"][0]["currency"] = "USD"
+        document.raw = raw
+        db.commit()
+    response = client.post(
+        f"/api/operations/{operation['id']}/reconcile",
+        headers=OFFICER,
+        json={"external_payment_id": receipts[0]["id"]},
+    )
+    assert response.status_code == 502
+    assert response.json()["error"]["code"] == "payment_currency_mismatch"
+    assert client.get("/api/public/invoices").json()["total"] == 0
+    view = client.get(f"/api/invoices/{invoice['id']}", headers=OFFICER).json()
+    assert view["paid_amount"] == "0.00" and view["reserved_amount"] == "680.00"
+    assert view["pending_operation_id"] == operation["id"]

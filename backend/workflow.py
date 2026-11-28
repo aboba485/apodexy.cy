@@ -480,6 +480,12 @@ class WorkflowService:
                         "payment_not_confirmed", "No matching payment ID and amount on this invoice"
                     )
                 observed = matches[0]
+                if observed["raw"].get("currency", payment.currency) != payment.currency:
+                    raise DomainError(
+                        "payment_currency_mismatch",
+                        "Provider payment currency does not match the reserved payment",
+                        502,
+                    )
                 imported = db.scalar(select(Payment).where(Payment.external_id == match_id))
                 if imported and imported.id != payment.id:
                     if (
