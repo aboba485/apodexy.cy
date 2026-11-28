@@ -1,0 +1,95 @@
+# Apodeixi — application workflow (for the backend developer)
+
+Status: draft, 28 Nov 2026. All amounts and percentages in examples are **illustrative**.
+Related docs: `claude/jinius-handoff.md` (Jinius details), `prompts/smart-nicosia-client.md` (sensor API client), `specs/ui-screens.md` (screens).
+
+## 1. What the app does
+- **The municipality pays a contractor only for work confirmed by Smart Nicosia city sensors.**
+- The contractor invoices in Jinius → our agent checks every line against sensor data → an officer approves the verified amount in one click → payment goes out → the spending is published.
+- **Bank feature:** after approval, the contractor can take an early advance from BoC on the verified amount ("Get paid today").
+
+## 2. Actors and systems
+| Who / what | Role | Where they act |
+|---|---|---|
+| **Contractor** | issues invoices, sees results, takes the advance | Jinius + our contractor screens |
+| **Officer** (municipality) | approves / rejects / pays | our officer screens only (never Jinius) |
+| **Public** | sees spending | our public page, no login |
+| **Jinius** | e-invoicing: invoice in, approve / reject, payment status | API, polled (no webhooks) |
+| **Smart Nicosia (Nokia IOC)** | sensor evidence, read-only | open API, no login |
+| **BoC** | payments, advance disbursement | sandbox API |
+| **LLM** | maps lines to devices when unclear, writes the officer summary | **never decides a verdict** |
+
+## 3. End-to-end flow (happy path)
+Numbers match the communication diagram.
+
+1. **Contractor issues an invoice in Jinius** (`POST /v3/invoices`, contractor token). Status `WaitingApproval`.
+2. **Backend imports it:** polls `GET /v3/invoices/payable?status=WaitingApproval&modifiedAfterDate=…` (municipality token). New invoice → our status `received`.
+3. **Agent verifies each line against sensors** (section 5). Result: verdict per line, `verified_amount`, invoice status `fully_verified` or `needs_review`, short LLM summary.
+4. **Officer sees the verdict and amount** on the invoice card.
+5. **Officer decides:**
+   - **Approve:** amount defaults to `verified_amount`; editable, but a `note` is required if it differs. Backend → Jinius `approve` → creates a `FinancingOffer` for the contractor.
+   - **Reject:** `rejectionReason` required. Backend → Jinius `reject`. Only before approval.
+6. **(Optional) Contractor clicks "Get paid today":** `POST /api/financing/{offer_id}/accept` → BoC pays the advance → offer `accepted` → `paid`.
+7. **Officer clicks "Pay"** (a separate step from Approve, so the contractor has time to take the advance). Recipient: the contractor, or **BoC if the invoice was financed** (repays the advance).
+8. **Jinius records the payment;** the contractor sees it in Jinius and on our screens.
+9. **Contractor screens show live status** at every step.
+10. **Public page publishes** the paid invoice: what was billed, what was verified, what was paid.
+
+**Demo case:** 10 street-light repairs × €85 = €850 → 8 confirmed, 1 lamp still off, 1 no data → **€680 of €850, `needs_review`** → approve €680 → advance → pay.
+
+## 4. States
+
+### Invoice
+```
+received → verified (fully_verified | needs_review) → approved → [financed] → paid
+                                                    ↘ rejected
+```
+- `rejected` is only reachable before `approved`.
+- `financed` means the contractor took the advance; payment then goes to BoC.
+
+### FinancingOffer
+```
+offered → accepted → paid (advance disbursed) → repaid (municipality paid)
+```
+- Created at approval. Illustrative terms: advance **95%** of the financed amount, fee **1%**.
+- **Financed amount (proposal, not final):** the lower of the approved and the verified amount. The bank finances only what is proven.
+- **Proposal:** the fee is deducted from the advance, so the contractor sees one number: "You receive today: €639.20" (95% × €680 − €6.80).
+
+## 5. Verification rules (deterministic)
+- **The same input always gives the same verdict.** Rules decide, the LLM only maps lines to devices (if the device ID is missing) and writes the summary.
+- **Per-line verdict:** `confirmed` / `not_confirmed` / `no_data`. `verified_amount` = sum of `confirmed` lines × `unit_price` from the invoice. **The agent never invents prices.**
+- **Freshness first:** if a device has no data or its latest data is older than 24 h → `no_data`, **never** `not_confirmed`. Example: YL1508 has been silent since 19 Feb 2026; its `last_lamp_status=False` is stale.
+- **Do not use alarms as evidence:** the API returns only the last 20 per device, and ~99% are "Lost connection".
+
+| Contract type | Device type | `confirmed` when (thresholds illustrative) | Scope |
+|---|---|---|---|
+| Light repair | `Lighting` | device fresh and readings after the repair window show `last_lamp_status = True` | **MVP, main demo** |
+| Bin collection | `Wastebin` | `pickup_time` inside the invoice period and level drops (e.g. 73% → 8%) | **MVP, second example** |
+| Camera maintenance | `Camera` | share of `CONNECTED` readings over the period ≥ SLA (e.g. 99%) | stretch |
+| Info-screen maintenance | `InfoPoints` | share of `HEALTHY` readings over the period ≥ SLA | stretch |
+
+- **History limit:** `getTelemetryRange` returns at most 1000 records; the client must split the time window (see the client prompt).
+
+## 6. What the frontend needs from the backend
+Exact paths and field names follow the API contract in `AGENTS.md`.
+
+| Screen | Reads | Actions |
+|---|---|---|
+| Contractor: my invoices | list of the contractor's invoices: number, contract, period, `amount`, `verified_amount`, status, financing summary | — |
+| Contractor: invoice | `Invoice` with lines + verdicts, approved amount + `note`, `financing` | accept financing |
+| Officer: inbox | all invoices with `amount → verified_amount`, verification status, invoice status, financed flag | — |
+| Officer: invoice card | `Invoice`, lines with **evidence** (repair window, latest value, last data time), LLM summary, event history, decision state | approve (`amount`, `note`), reject (`rejectionReason`), pay |
+| Public | paid invoices: contractor, type of work, billed / verified / paid | — |
+
+- **Evidence per line** should include the raw data behind the verdict (timestamps + values), so the frontend can draw a small before/after timeline.
+- **Event history** per invoice: received → verified → approved / rejected (who, amount, note) → advance → paid. The unpaid part stays in history with its reason.
+
+## 7. Conflicts and open questions (need a decision)
+1. **Payment path — two documents disagree.**
+   - `claude/jinius-integration.md`: municipality pays via Jinius `POST /v3/invoices/{id}/payments` (mock 1bank).
+   - `specs/ui-screens.md`: payment via BoC B2B API, then `markAsPaid` in Jinius with the BoC reference.
+   - **Pick one for the demo.** The BoC path shows the bank's API (good for scoring); the Jinius path is already set up and tested.
+2. **Line granularity.** The Jinius e2e test uses one line `YL1508 × 10`. **Per-device verification needs one line per device** (10 lines, `quantity = 1`, `code` = device ID).
+3. **Repair date per line.** Jinius lines have no date; only the invoice has `deliveryDetails.period`. Proposal: use the period end as the repair cutoff.
+4. **Who receives Pay after financing**, and how the advance is marked as repaid.
+5. **Polling interval** for Jinius (no webhooks). Proposal: every 10–15 s during the demo.
