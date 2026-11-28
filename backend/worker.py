@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Poll Jinius and process sensor verification/Haiku analysis jobs"
+        description="Poll Jinius and process sensor verification/OpenAI analysis jobs"
     )
     parser.add_argument("--env-file", default=".env")
     args = parser.parse_args()

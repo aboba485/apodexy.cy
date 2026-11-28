@@ -9,7 +9,7 @@ from pydantic import SecretStr
 from sqlalchemy import select
 
 from backend.config import Settings
-from backend.integrations.anthropic import ModelError, ModelResponse
+from backend.integrations.llm import ModelError, ModelResponse
 from backend.main import create_app
 from backend.models import AnalysisJob, Invoice, now
 from backend.repository import ingest_invoice
@@ -17,7 +17,7 @@ from backend.repository import ingest_invoice
 from .conftest import CONTRACTOR, OFFICER, SERVICE, approve, prepare_result
 
 
-class FakeHaiku:
+class FakeOpenAI:
     def __init__(self, error=None):
         self.error, self.calls = error, []
         self.mapping_output = None
@@ -38,7 +38,7 @@ class FakeHaiku:
                 "evidence_line_ids": [line["line_id"] for line in report["lines"]],
             },
             {
-                "model": "claude-haiku-5-5",
+                "model": "gpt-6-luna",
                 "request_id": "stub-summary",
                 "usage": {"input_tokens": 100, "output_tokens": 40},
             },
@@ -62,7 +62,7 @@ class FakeHaiku:
                 ]
             },
             {
-                "model": "claude-haiku-5-5",
+                "model": "gpt-6-luna",
                 "request_id": "stub-mapping",
                 "usage": {"input_tokens": 100, "output_tokens": 40},
             },
@@ -130,7 +130,7 @@ def ai_client(tmp_path, model):
     config = Settings(
         database_url=f"sqlite:///{tmp_path / 'agent.db'}",
         agent_llm_enabled=True,
-        anthropic_api_key=SecretStr("fake-api-key"),
+        openai_api_key=SecretStr("fake-api-key"),
         _env_file=None,
     )
     return create_app(config, llm=model)
@@ -142,13 +142,13 @@ def imported(client):
     return client.get(f"/api/invoices/{invoice_id}", headers=OFFICER).json()
 
 
-def test_haiku_summary_does_not_change_verdict_or_money(tmp_path):
-    model = FakeHaiku()
+def test_openai_summary_does_not_change_verdict_or_money(tmp_path):
+    model = FakeOpenAI()
     app = ai_client(tmp_path, model)
     with TestClient(app) as client:
         invoice = imported(client)
         job = analyze(client, invoice)
-        assert job["llm"]["status"] == "succeeded" and job["llm"]["summary_source"] == "haiku"
+        assert job["llm"]["status"] == "succeeded" and job["llm"]["summary_source"] == "openai"
         assert job["report"]["verified_amount"] == "680.00"
         assert len(model.calls) == 1 and model.calls[0][0] == "summary"
         payload = model.calls[0][1]
@@ -163,8 +163,8 @@ def test_haiku_summary_does_not_change_verdict_or_money(tmp_path):
 
 
 def test_rate_limit_falls_back_without_retry_or_fake_connected_status(tmp_path):
-    model = FakeHaiku(
-        ModelError("rate_limited", "Claude API rate limit reached (429); no automatic retry")
+    model = FakeOpenAI(
+        ModelError("rate_limited", "OpenAI API rate limit reached (429); no automatic retry")
     )
     app = ai_client(tmp_path, model)
     with TestClient(app) as client:
@@ -178,7 +178,7 @@ def test_rate_limit_falls_back_without_retry_or_fake_connected_status(tmp_path):
 
 
 def test_exact_source_anchored_mapping_increments_version(tmp_path):
-    model = FakeHaiku()
+    model = FakeOpenAI()
     app = ai_client(tmp_path, model)
     with TestClient(app) as client:
         invoice = imported(client)
@@ -191,13 +191,13 @@ def test_exact_source_anchored_mapping_increments_version(tmp_path):
         invoice = client.get(f"/api/invoices/{invoice['id']}", headers=OFFICER).json()
         job = analyze(client, invoice)
         assert job["version"] == invoice["version"] + 1
-        assert job["mapping"][0]["applied"] is True and job["mapping"][0]["mapped_by"] == "haiku"
+        assert job["mapping"][0]["applied"] is True and job["mapping"][0]["mapped_by"] == "openai"
         assert job["report"]["verified_amount"] == "680.00"
         assert [call[0] for call in model.calls] == ["mapping", "summary"]
 
 
 def test_unanchored_model_guess_is_only_an_officer_suggestion(tmp_path):
-    model = FakeHaiku()
+    model = FakeOpenAI()
     app = ai_client(tmp_path, model)
     with TestClient(app) as client:
         invoice = imported(client)
@@ -219,7 +219,7 @@ def test_unanchored_model_guess_is_only_an_officer_suggestion(tmp_path):
 
 
 def test_late_model_response_cannot_overwrite_changed_invoice(tmp_path):
-    model = FakeHaiku()
+    model = FakeOpenAI()
     app = ai_client(tmp_path, model)
     with TestClient(app) as client:
         invoice = imported(client)
@@ -241,7 +241,7 @@ def test_late_model_response_cannot_overwrite_changed_invoice(tmp_path):
 
 
 def test_abandoned_model_call_recovers_without_second_charge(tmp_path):
-    model = FakeHaiku()
+    model = FakeOpenAI()
     app = ai_client(tmp_path, model)
     with TestClient(app) as client:
         invoice = imported(client)
@@ -282,7 +282,7 @@ def test_duplicate_active_requests_and_finished_jobs_do_not_reexecute(client, ap
 
 
 def test_two_workers_cannot_call_the_model_for_the_same_job(tmp_path):
-    model = FakeHaiku()
+    model = FakeOpenAI()
     app = ai_client(tmp_path, model)
     entered, release = Event(), Event()
 
@@ -310,7 +310,7 @@ def test_two_workers_cannot_call_the_model_for_the_same_job(tmp_path):
 
 
 def test_crash_after_model_response_reuses_the_saved_result(tmp_path, monkeypatch):
-    model = FakeHaiku()
+    model = FakeOpenAI()
     app = ai_client(tmp_path, model)
     with TestClient(app) as client:
         invoice = imported(client)
@@ -332,11 +332,11 @@ def test_crash_after_model_response_reuses_the_saved_result(tmp_path, monkeypatc
         app.state.analysis.process(job["id"])
         assert len(model.calls) == 1
         result = client.get(f"/api/analyses/{job['id']}", headers=OFFICER).json()
-        assert result["status"] == "completed" and result["llm"]["summary_source"] == "haiku"
+        assert result["status"] == "completed" and result["llm"]["summary_source"] == "openai"
 
 
 def test_failed_mapping_uses_source_id_and_skips_a_second_model_request(tmp_path):
-    model = FakeHaiku(ModelError("authentication_failed", "Claude API rejected this credential"))
+    model = FakeOpenAI(ModelError("authentication_failed", "OpenAI API rejected this credential"))
     app = ai_client(tmp_path, model)
     with TestClient(app) as client:
         invoice = imported(client)
@@ -352,3 +352,57 @@ def test_failed_mapping_uses_source_id_and_skips_a_second_model_request(tmp_path
         assert job["llm"]["status"] == "failed"
         assert job["mapping"][0]["mapped_by"] == "source_id"
         assert [call[0] for call in model.calls] == ["mapping"]
+
+
+def test_legacy_provider_jobs_are_superseded_without_calling_openai(tmp_path):
+    model = FakeOpenAI()
+    app = ai_client(tmp_path, model)
+    with TestClient(app) as client:
+        invoice = imported(client)
+        job = app.state.analysis.enqueue(invoice["id"], 1, "officer")
+        with app.state.sessions() as db:
+            record = db.get(AnalysisJob, job["id"])
+            data = deepcopy(record.data)
+            data["llm"].update(provider="anthropic", model="legacy-model")
+            record.data = data
+            db.commit()
+        app.state.analysis.process(job["id"])
+        legacy = client.get(f"/api/analyses/{job['id']}", headers=OFFICER).json()
+        assert legacy["status"] == "superseded" and legacy["error"] == "analysis_config_changed"
+        assert model.calls == []
+        replacement = analyze(client, invoice)
+        assert replacement["id"] != job["id"] and replacement["llm"]["provider"] == "openai"
+        assert replacement["report"]["verified_amount"] == "680.00"
+
+
+def test_completed_legacy_result_is_not_reused_for_openai(tmp_path):
+    model = FakeOpenAI()
+    app = ai_client(tmp_path, model)
+    with TestClient(app) as client:
+        invoice = imported(client)
+        first = analyze(client, invoice)
+        with app.state.sessions() as db:
+            record = db.get(AnalysisJob, first["id"])
+            data = deepcopy(record.data)
+            data["llm"]["provider"] = "anthropic"
+            record.data = data
+            db.commit()
+        second = analyze(client, invoice)
+        assert second["id"] != first["id"] and len(model.calls) == 2
+        assert second["llm"]["provider"] == "openai"
+        with app.state.sessions() as db:
+            assert db.get(AnalysisJob, first["id"]).data["llm"]["provider"] == "anthropic"
+
+
+def test_model_configuration_change_during_response_cannot_commit(tmp_path):
+    model = FakeOpenAI()
+    app = ai_client(tmp_path, model)
+    with TestClient(app) as client:
+        invoice = imported(client)
+        model.before_summary = lambda: setattr(app.state.settings, "openai_model", "gpt-6.2-sol")
+        job = app.state.analysis.enqueue(invoice["id"], 1, "officer")
+        app.state.analysis.process(job["id"])
+        result = client.get(f"/api/analyses/{job['id']}", headers=OFFICER).json()
+        assert result["status"] == "superseded" and result["error"] == "analysis_config_changed"
+        view = client.get(f"/api/invoices/{invoice['id']}", headers=OFFICER).json()
+        assert view["verified_amount"] is None

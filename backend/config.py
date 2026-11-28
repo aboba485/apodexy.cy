@@ -2,12 +2,14 @@
 
 from typing import Literal
 
-from pydantic import SecretStr, model_validator
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="APODEIXI_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="APODEIXI_", env_file=".env", extra="ignore", populate_by_name=True
+    )
 
     mode: Literal["demo", "live"] = "demo"
     smart_city_mode: Literal["demo", "live"] | None = None
@@ -29,11 +31,14 @@ class Settings(BaseSettings):
     agent_auto_analyze: bool = False
     agent_llm_enabled: bool = False
     agent_max_lines: int = 50
-    anthropic_model: str = "claude-haiku-5-5"
-    anthropic_api_key: SecretStr = SecretStr("")
-    anthropic_auth_token: SecretStr = SecretStr("")
-    anthropic_timeout_seconds: int = 45
-    anthropic_max_tokens: int = 1600
+    openai_model: str = Field(default="gpt-6-luna", min_length=1, max_length=200)
+    openai_api_key: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices("APODEIXI_OPENAI_API_KEY", "OPENAI_API_KEY"),
+    )
+    openai_timeout_seconds: int = 45
+    openai_max_output_tokens: int = 2048
+    openai_reasoning_effort: Literal["none", "low", "medium", "high", "xhigh", "max"] = "low"
 
     @model_validator(mode="after")
     def check_settings(self):
@@ -62,20 +67,12 @@ class Settings(BaseSettings):
         if not 1 <= self.agent_max_lines <= 100:
             raise ValueError("agent_max_lines must be between 1 and 100")
         if (
-            not 5 <= self.anthropic_timeout_seconds <= 120
-            or not 256 <= self.anthropic_max_tokens <= 4096
-        ):
-            raise ValueError("Anthropic timeout must be 5..120 seconds and max_tokens 256..4096")
-        if (
-            self.anthropic_api_key.get_secret_value()
-            and self.anthropic_auth_token.get_secret_value()
-        ):
-            raise ValueError("Configure only one Anthropic credential")
-        if self.agent_llm_enabled and not (
-            self.anthropic_api_key.get_secret_value()
-            or self.anthropic_auth_token.get_secret_value()
+            not 5 <= self.openai_timeout_seconds <= 120
+            or not 256 <= self.openai_max_output_tokens <= 4096
         ):
             raise ValueError(
-                "agent_llm_enabled requires an Anthropic API key or supported bearer token"
+                "OpenAI timeout must be 5..120 seconds and max_output_tokens 256..4096"
             )
+        if self.agent_llm_enabled and not self.openai_api_key.get_secret_value().strip():
+            raise ValueError("agent_llm_enabled requires APODEIXI_OPENAI_API_KEY or OPENAI_API_KEY")
         return self

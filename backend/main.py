@@ -28,9 +28,9 @@ from .db import Base, make_database
 from .errors import DomainError, UpstreamError
 from .evidence import EvidenceService
 from .integrations import smart_nicosia
-from .integrations.anthropic import AnthropicClient
 from .integrations.demo import DemoJinius, DemoSensors
 from .integrations.jinius import JiniusClient
+from .integrations.openai import OpenAIClient
 from .mapping import apply_mapping
 from .models import (
     AnalysisJob,
@@ -75,7 +75,7 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
     workflow = WorkflowService(sessions, jinius, settings)
     evidence = EvidenceService(sessions, sensors, settings)
     sync = SyncService(sessions, jinius)
-    llm = llm or (AnthropicClient(settings) if settings.agent_llm_enabled else None)
+    llm = llm or (OpenAIClient(settings) if settings.agent_llm_enabled else None)
     analysis = AnalysisService(sessions, sensors, evidence, settings, llm)
 
     @asynccontextmanager
@@ -91,7 +91,7 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
         version="0.2.0",
         lifespan=lifespan,
         description="Jinius invoices, immutable sensor evidence, human decisions and partial payments. "
-        "Deterministic sensor verification with optional Claude Haiku mapping and summaries. "
+        "Deterministic sensor verification with optional OpenAI mapping and summaries. "
         "Demo providers are explicitly synthetic.",
         responses={code: {"model": ErrorEnvelope} for code in (401, 403, 404, 409, 422, 502)},
     )
@@ -355,7 +355,7 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
         status_code=202,
         responses={200: {"model": AnalysisOut}},
         tags=["analysis"],
-        description="Collect sensors, apply deterministic rules and optionally call Haiku. "
+        description="Collect sensors, apply deterministic rules and optionally call OpenAI. "
         "Repeated requests reuse the current job; force=true explicitly requests a fresh analysis.",
     )
     def analyze_invoice(

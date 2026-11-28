@@ -39,7 +39,7 @@
 | `GET /api/devices/{device_id}/pickups` | все закрытые роли | События вывоза бака, уровни до/после, `start_date`, `end_date` |
 | `PATCH /api/invoices/{id}/lines/{line_id}/device` | officer/service | `{version, device_id}`; обновить mapping |
 | `POST /api/invoices/{id}/evidence` | officer/service | `{version}`; поставить сбор снимка в очередь, HTTP 202 |
-| `POST /api/invoices/{id}/analyze` | officer/service | `{version, force?: false}`; собрать данные, проверить и получить объяснение Haiku, HTTP 202 |
+| `POST /api/invoices/{id}/analyze` | officer/service | `{version, force?: false}`; собрать данные, проверить и получить объяснение OpenAI, HTTP 202 |
 | `GET /api/analyses/{analysis_id}` | officer/service | Задание, отчёт, проценты, mapping и состояние LLM |
 | `GET /api/verification-runs/{run_id}` | officer/service | Состояние и данные снимка |
 | `GET /api/verification-runs?status=ready` | service | Готовые снимки для внешнего агента |
@@ -71,7 +71,7 @@
 - `verification`: снимок с сырыми показаниями, историей, временами и свежестью
   каждого выбранного показателя.
 - `analysis`: последнее задание с `report`, причинами/процентами, предложениями
-  mapping и состоянием Haiku. Версия задания может быть исторической — сверяйте
+  mapping и состоянием OpenAI. Версия задания может быть исторической — сверяйте
   её с текущей `invoice.version` и `run_id` с `latest_run_id`.
 - `payments`: собственный статус каждого платежа, сумма, provider ID/reference.
 - `events`: действия, роль исполнителя, время, сумма/заметка и связанные ID.
@@ -113,7 +113,7 @@
 
 `verified_amount=null` — результата проверки нет. `"0.00"` — результат есть,
 подтверждённая сумма нулевая. `/evidence` сохраняет только данные. `/analyze`
-также выполняет правила и завершает проверку; отсутствие или ошибка Haiku
+также выполняет правила и завершает проверку; отсутствие или ошибка OpenAI
 не мешает получить результат правил.
 
 ## Последовательность frontend
@@ -166,7 +166,7 @@
 Backend дополнительно пересчитывает verdict по своим правилам и отклоняет
 несовпадение с кодом `rule_mismatch`. Внешний агент не может подтвердить
 выключенную лампу даже при корректных ID доказательств. Описание алгоритма,
-отчёта и входов Haiku: [`verification-agent.md`](verification-agent.md).
+отчёта и входов OpenAI: [`verification-agent.md`](verification-agent.md).
 
 ## Неизвестный исход и исправления
 

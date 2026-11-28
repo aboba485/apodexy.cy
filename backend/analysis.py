@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 
 from .errors import DomainError, UpstreamError
-from .integrations.anthropic import ModelError
+from .integrations.llm import ModelError
 from .integrations.smart_nicosia import SmartNicosiaError
 from .mapping import apply_mapping
 from .models import AnalysisJob, Evidence, Invoice, VerificationRun, now
@@ -40,18 +40,26 @@ class AnalysisService:
         self.settings, self.llm = settings, llm
 
     def _llm_state(self):
-        credential = (
-            self.settings.anthropic_api_key.get_secret_value()
-            or self.settings.anthropic_auth_token.get_secret_value()
-        )
+        credential = self.settings.openai_api_key.get_secret_value()
         return {
+            "provider": "openai",
             "enabled": self.settings.agent_llm_enabled,
-            "model": self.settings.anthropic_model if self.settings.agent_llm_enabled else None,
+            "model": self.settings.openai_model if self.settings.agent_llm_enabled else None,
+            "reasoning_effort": self.settings.openai_reasoning_effort
+            if self.settings.agent_llm_enabled
+            else None,
             "credential_tag": hashlib.sha256(credential.encode()).hexdigest(),
             "status": "pending" if self.settings.agent_llm_enabled else "disabled",
             "summary_source": "rules",
             "calls": {},
         }
+
+    def _same_llm_config(self, state):
+        current = self._llm_state()
+        return all(
+            state.get(key) == current[key]
+            for key in ("provider", "enabled", "model", "reasoning_effort", "credential_tag")
+        )
 
     def enqueue(self, invoice_id, version, actor, *, force=False):
         try:
@@ -76,7 +84,9 @@ class AnalysisService:
                     select(AnalysisJob).where(AnalysisJob.active_invoice_id == invoice_id)
                 )
                 if active:
-                    if active.invoice_version == version:
+                    if active.invoice_version == version and self._same_llm_config(
+                        active.data.get("llm", {})
+                    ):
                         return analysis_view(active)
                     active.status, active.active_invoice_id = "superseded", None
                     active.lease_token, active.lease_until = None, None
@@ -89,7 +99,13 @@ class AnalysisService:
                     )
                     .order_by(AnalysisJob.created_at.desc(), AnalysisJob.id.desc())
                 )
-                if previous and not force and previous.run_id == invoice.latest_run_id:
+                if (
+                    previous
+                    and not force
+                    and previous.run_id == invoice.latest_run_id
+                    and previous.status in {"completed", "failed"}
+                    and self._same_llm_config(previous.data.get("llm", {}))
+                ):
                     return analysis_view(previous)
                 job = AnalysisJob(
                     invoice_id=invoice_id,
@@ -110,7 +126,11 @@ class AnalysisService:
                 active = db.scalar(
                     select(AnalysisJob).where(AnalysisJob.active_invoice_id == invoice_id)
                 )
-                if active and active.invoice_version == version:
+                if (
+                    active
+                    and active.invoice_version == version
+                    and self._same_llm_config(active.data.get("llm", {}))
+                ):
                     return analysis_view(active)
             raise DomainError(
                 "invoice_busy", "Another analysis request changed this invoice"
@@ -137,6 +157,11 @@ class AnalysisService:
     def _context(self, job_id):
         with self.sessions() as db:
             job = db.get(AnalysisJob, job_id)
+            if not self._same_llm_config(job.data.get("llm", {})):
+                raise DomainError(
+                    "analysis_config_changed",
+                    "Provider or model configuration changed; request a new analysis",
+                )
             invoice = require_invoice(db, job.invoice_id)
             require_version(invoice, job.invoice_version)
             if (
@@ -155,11 +180,7 @@ class AnalysisService:
         state = data["llm"]
         if not state["enabled"] or self.llm is None:
             return None
-        current = self._llm_state()
-        if (
-            current["credential_tag"] != state["credential_tag"]
-            or current["model"] != state["model"]
-        ):
+        if not self._same_llm_config(state):
             state["status"] = "failed"
             self._save(job_id, token, data=data)
             return None
@@ -189,6 +210,7 @@ class AnalysisService:
             state["status"] = "succeeded"
         except ModelError as error:
             state["calls"][phase].update(status="failed", error=error.code, message=str(error))
+            state["calls"][phase].update(error.details)
             state["status"] = (
                 "partial"
                 if any(c["status"] == "succeeded" for c in state["calls"].values())
@@ -227,7 +249,7 @@ class AnalysisService:
             job_id, token, data, "mapping", self.llm.map_lines if self.llm else None, payload
         )
         by_id = {line.id: line for line in unresolved}
-        source = "haiku" if output else "source_id"
+        source = "openai" if output else "source_id"
         proposals = (
             output["mappings"]
             if output
@@ -353,8 +375,8 @@ class AnalysisService:
                     if output["evidence_line_ids"] and set(output["evidence_line_ids"]).issubset(
                         allowed
                     ):
-                        result.summary += "\n\nКомментарий Haiku: " + output["summary"]
-                        data["llm"]["summary_source"] = "haiku"
+                        result.summary += "\n\nКомментарий ИИ: " + output["summary"]
+                        data["llm"]["summary_source"] = "openai"
                     else:
                         data["llm"]["calls"]["summary"].update(
                             status="failed",
@@ -394,6 +416,7 @@ class AnalysisService:
                 "invoice_locked",
                 "invoice_busy",
                 "analysis_lease_lost",
+                "analysis_config_changed",
             }
             self._finish_error(job_id, token, "superseded" if superseded else "failed", code)
         except Exception:
@@ -462,7 +485,7 @@ class AnalysisService:
             (
                 job
                 for job in recent
-                if job.data.get("llm", {}).get("credential_tag") == state["credential_tag"]
+                if self._same_llm_config(job.data.get("llm", {}))
                 and job.data.get("llm", {}).get("model") == state["model"]
                 and job.data.get("llm", {}).get("calls")
             ),
@@ -472,11 +495,24 @@ class AnalysisService:
         latest_call = calls[-1] if calls else {}
         return {
             "enabled": state["enabled"],
-            "provider": "anthropic",
+            "provider": "openai",
             "model": state["model"],
             "connected": bool(state["enabled"] and latest_call.get("status") == "succeeded"),
             "status": last.data["llm"]["status"] if last else state["status"],
             "last_error": latest_call.get("error"),
+            "last_error_details": {
+                key: latest_call[key]
+                for key in (
+                    "http_status",
+                    "provider_type",
+                    "provider_code",
+                    "request_id",
+                    "retry_after_seconds",
+                )
+                if key in latest_call
+            }
+            if latest_call.get("error")
+            else None,
             "auto_analyze": self.settings.agent_auto_analyze,
             "analyze_endpoint": "/api/invoices/{id}/analyze",
             "result_endpoint": "/api/verification-runs/{id}/result",
