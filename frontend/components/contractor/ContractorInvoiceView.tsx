@@ -9,14 +9,15 @@ import { ConfirmStep } from "@/components/ConfirmStep";
 import { EvidenceView } from "@/components/evidence/EvidenceView";
 import { ConfirmedOf, LinesHeading } from "@/components/InvoiceParts";
 import { LinesTable, PlainLinesTable } from "@/components/LinesTable";
-import { ErrorState, LoadingState } from "@/components/states";
+import { ApiProblem, LoadingState } from "@/components/states";
 import { TotalsBar } from "@/components/TotalsBar";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
-import type { FinancingOffer, Invoice } from "@/lib/api/types";
+import type { FinancingOffer, MyInvoice } from "@/lib/api/types";
 import { amountsByVerdict } from "@/lib/evidence";
 import { add } from "@/lib/money";
 import { useAttemptKey } from "@/lib/useAttemptKey";
+import { useErrorText } from "@/lib/useErrorText";
 import { useFormat } from "@/lib/useFormat";
 import { usePartyName } from "@/lib/usePartyName";
 import { usePolling } from "@/lib/usePolling";
@@ -34,14 +35,15 @@ function Notice({ title, children }: { title: string; children?: ReactNode }) {
  * "Get paid today": the bank's advance on the confirmed amount. The hero of this screen.
  * Taking it is a second, explicit step that shows the fee and what follows later.
  */
-function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted: (invoice: Invoice) => void }) {
+function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted: (invoice: MyInvoice) => void }) {
   const t = useTranslations("advance");
   const tc = useTranslations("common");
   const f = useFormat();
+  const text = useErrorText();
   const keyFor = useAttemptKey();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const bank = tc("bank");
   // Today's payment plus the remainder the bank passes on later: the invoice less the fee.
   const total = add(offer.net_amount, offer.remainder_amount);
@@ -52,7 +54,7 @@ function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted
     try {
       onAccepted(await api.acceptFinancing(offer.id, keyFor(`accept:${offer.id}`)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : tc("somethingWrong"));
+      setError(e);
       setBusy(false);
     }
   }
@@ -112,9 +114,9 @@ function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted
           <p className="mt-4 border-t border-paper/15 pt-3 text-xs text-paper/75">{t("note")}</p>
         </>
       )}
-      {error && (
+      {error !== null && (
         <p role="alert" className="mt-3 rounded-md bg-paper px-3 py-2 text-sm font-semibold text-ink">
-          {error}
+          {text(error)}
         </p>
       )}
     </section>
@@ -128,7 +130,8 @@ export function ContractorInvoiceView() {
   const nameOf = usePartyName();
   const f = useFormat();
   const { id } = useParams<{ id: string }>();
-  const { data: invoice, error, loading, setData } = usePolling(`invoice-${id}`, () => api.getInvoice(id));
+  // The contractor's own invoice: the session decides whose, and somebody else's is "not found".
+  const { data: invoice, error, loading, setData } = usePolling(`my-invoice-${id}`, () => api.getMyInvoice(id));
 
   const back = (
     <Link
@@ -144,14 +147,13 @@ export function ContractorInvoiceView() {
     return (
       <div className="grid gap-4">
         {back}
-        <ErrorState message={error ?? tc("invoiceNotFound")} />
+        {error && <ApiProblem error={error} notFound={tc("invoiceNotFound")} />}
       </div>
     );
   }
 
-  const awaiting = invoice.status === "received" || invoice.status === "verified";
-  const decided = !awaiting && invoice.status !== "rejected";
-  const approved = invoice.approved_amount ?? invoice.verified_amount;
+  // Until the officer decides, the API withholds the sensor result: there is nothing to show yet.
+  const published = invoice.result === "published" ? invoice : null;
   const offer = invoice.financing;
   const payment = invoice.payment;
   const bank = tc("bank");
@@ -160,6 +162,11 @@ export function ContractorInvoiceView() {
   return (
     <>
       {back}
+      {error && (
+        <div className="mt-3">
+          <ApiProblem error={error} />
+        </div>
+      )}
 
       {/* Header */}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
@@ -189,7 +196,7 @@ export function ContractorInvoiceView() {
         )}
 
         {/* Awaiting decision: no verdicts, no advance */}
-        {awaiting && <Notice title={t("awaitingTitle")}>{t("awaitingText")}</Notice>}
+        {!published && <Notice title={t("awaitingTitle")}>{t("awaitingText")}</Notice>}
 
         {invoice.status === "rejected" && (
           <Notice title={t("rejectedTitle", { customer })}>
@@ -235,31 +242,31 @@ export function ContractorInvoiceView() {
         )}
 
         {/* Result of the sensor check */}
-        {decided && (
+        {published && published.status !== "rejected" && (
           <div>
             <div className="grid items-end gap-x-6 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
-              <ConfirmedOf confirmed={invoice.verified_amount} total={invoice.amount} />
+              <ConfirmedOf confirmed={published.verified_amount} total={published.amount} />
               <div className="pb-1">
-                <TotalsBar amounts={amountsByVerdict(invoice.lines)} />
+                <TotalsBar amounts={amountsByVerdict(published.lines)} />
               </div>
             </div>
-            {approved !== invoice.verified_amount && (
+            {published.approved_amount !== null && published.approved_amount !== published.verified_amount && (
               <p className="mt-3 rounded-md bg-paper p-3 text-sm text-ink">
                 {t.rich("municipalityApproved", {
-                  amount: f.eur(approved),
+                  amount: f.eur(published.approved_amount),
                   strong: (chunks) => <span className="font-semibold">{chunks}</span>,
                 })}
-                {invoice.note && <> {t("officerNote", { note: invoice.note })}</>}
+                {published.note && <> {t("officerNote", { note: published.note })}</>}
               </p>
             )}
           </div>
         )}
 
         {/* The same sensor evidence as the officer sees, then one sentence per line */}
-        {!awaiting && <EvidenceView lines={invoice.lines} />}
+        {published && <EvidenceView lines={published.lines} />}
         <div className="rounded-xl bg-paper">
           <LinesHeading count={invoice.lines.length} />
-          {awaiting ? <PlainLinesTable lines={invoice.lines} /> : <LinesTable lines={invoice.lines} />}
+          {published ? <LinesTable lines={published.lines} /> : <PlainLinesTable lines={invoice.lines} />}
         </div>
       </div>
     </>

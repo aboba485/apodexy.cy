@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { AmountChange } from "@/components/AmountChange";
-import { ErrorState, LoadingState } from "@/components/states";
+import { ApiProblem, LoadingState } from "@/components/states";
 import { FinancedBadge, StatusBadge, VerificationBadge } from "@/components/badges";
 import { LineGlyphs } from "@/components/Dots";
 import { ServiceIcon } from "@/components/services";
@@ -65,7 +65,6 @@ function MonthStrip({ invoices, month }: { invoices: InvoiceListItem[]; month: s
 
 export function InvoiceInbox() {
   const t = useTranslations("inbox");
-  const tc = useTranslations("common");
   const f = useFormat();
   const router = useRouter();
   // The clock is read with each fetch, not during render, so the page shell stays static.
@@ -75,7 +74,7 @@ export function InvoiceInbox() {
   }));
 
   if (loading) return <LoadingState />;
-  if (!result) return <ErrorState message={error ?? tc("couldNotLoad")} />;
+  if (!result) return error ? <ApiProblem error={error} /> : null;
   const data = result.invoices;
 
   const invoices = [...data].sort((a, b) => rank(a) - rank(b) || b.received_at.localeCompare(a.received_at));
@@ -97,7 +96,7 @@ export function InvoiceInbox() {
 
       {error && (
         <div className="mt-4">
-          <ErrorState message={tc("couldNotRefresh", { error })} />
+          <ApiProblem error={error} />
         </div>
       )}
 

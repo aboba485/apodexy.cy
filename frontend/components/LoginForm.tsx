@@ -1,13 +1,16 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
 import type { Session, SessionRole } from "@/lib/api/types";
 import { DEMO_MODE } from "@/lib/config";
 import { afterSignIn, useSession } from "@/lib/session";
+import { useErrorText } from "@/lib/useErrorText";
 
-type State = "idle" | "busy" | "invalid" | "failed";
+/** "invalid": wrong email or password. Otherwise the failure itself, shown in the reader's words. */
+type Problem = "invalid" | { failure: unknown } | null;
 
 const inputClass =
   "mt-1.5 w-full rounded-md border border-ink/20 bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-night focus:ring-2 focus:ring-night/20";
@@ -15,43 +18,49 @@ const inputClass =
 /** Email and password, plus the demo-account shortcuts in demo mode. */
 export function LoginForm() {
   const t = useTranslations("login");
-  const tc = useTranslations("common");
+  const text = useErrorText();
   const { signIn, signInAsDemo } = useSession();
   const router = useRouter();
+  const params = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [state, setState] = useState<State>("idle");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<Problem>(null);
+  // The backend stopped recognising the session and the guard sent the user here.
+  const sessionEnded = params.get("reason") === "expired";
 
-  /** Back to the page that asked for a sign-in, read from ?next= when the user is let in. */
+  /** Back to the page that asked for a sign-in (?next=), if the role may see it. */
   function enter(session: Session) {
-    const next = new URLSearchParams(window.location.search).get("next");
-    router.replace(afterSignIn(next, session.role));
+    router.replace(afterSignIn(params.get("next"), session.role));
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function attempt(signInNow: () => Promise<Session | null>) {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const session = await signInNow();
+      if (session) return enter(session);
+      setProblem("invalid");
+    } catch (failure) {
+      setProblem({ failure });
+    }
+    setBusy(false);
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setState("busy");
-    try {
-      const session = await signIn({ email, password });
-      if (session) enter(session);
-      else setState("invalid");
-    } catch {
-      setState("failed");
-    }
+    void attempt(() => signIn({ email, password }));
   }
 
-  async function demo(role: SessionRole) {
-    setState("busy");
-    try {
-      enter(await signInAsDemo(role));
-    } catch {
-      setState("failed");
-    }
-  }
+  const demo = (role: SessionRole) => void attempt(() => signInAsDemo(role));
 
-  const busy = state === "busy";
   return (
     <>
+      {sessionEnded && problem === null && (
+        <p role="status" className="mt-5 rounded-md border border-paper/25 px-3 py-2 text-sm font-semibold text-paper">
+          {t("sessionEnded")}
+        </p>
+      )}
       <form onSubmit={submit} className="mt-6 rounded-xl bg-paper p-5 text-ink shadow-order" noValidate>
         <label htmlFor="email" className="block text-sm font-semibold">
           {t("email")}
@@ -77,9 +86,9 @@ export function LoginForm() {
           onChange={(e) => setPassword(e.target.value)}
           className={inputClass}
         />
-        {(state === "invalid" || state === "failed") && (
+        {problem !== null && (
           <p role="alert" className="mt-4 rounded-md bg-withheld/10 px-3 py-2 text-sm text-withheld">
-            {state === "invalid" ? t("invalid") : tc("somethingWrong")}
+            {problem === "invalid" ? t("invalid") : text(problem.failure)}
           </p>
         )}
         <button

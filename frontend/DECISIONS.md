@@ -76,6 +76,17 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Bin chart: the "73% → 8%" label sits to the upper right of the collection point, where the level is always low, so it never crosses the line. Text stays at 13 px.
 - Data shape: Evidence carries nights (lights), days (cameras, info screens) and readings + pickups (bins); the unused ones are empty.
 
+## Data layer
+- Ownership: contractor screens call getMyInvoices() and getMyInvoice(id). The session decides whose invoices these are; the client never sends a contractor id. Another contractor's invoice is "not found" (404), also in the mock. Officer calls need an officer session (401 without one, 403 with the wrong role).
+- Before the officer decides, a contractor's invoice comes without the sensor result, in the data itself and not only in the UI: MyInvoice has result "withheld" (no verdicts, evidence, confirmed amount, verdict counts, summary or verification event) or "published".
+- Errors: every failure is an ApiError { status, code, messageKey } (lib/api/errors.ts). Codes: bad_request 400, unauthenticated 401, forbidden 403, not_found 404, conflict 409, invalid 422, server 5xx, network (no response), unknown. The UI shows messages errors.<code> through useErrorText; raw details are logged once by the api facade (lib/api/index.ts) and never shown. Invoice pages show "Invoice not found." for 403 and 404.
+- A 401 on any call that needs a session ends the session: the facade announces it, SessionProvider clears the session, and the guard opens /login?next=<page>&reason=expired with "Your session has ended. Sign in again." A 401 from getSession, signIn or signOut is an answer, not an ended session.
+- An unreachable backend is never a sign-out. Polled screens keep their data and show "Server not reachable. Retrying…"; on a first load the session check keeps retrying every 5 s (status "unreachable") and the guard shows the same notice instead of redirecting.
+- One polling hook (lib/usePolling.ts): requests carry a sequence number and only the newest may write, so stale answers are dropped; a mutation result set with setData outranks polls in flight; a hidden tab loads once but does not poll, and refetches at once when shown.
+- httpApi: headers are merged (defaults, Accept-Language of the page, CSRF, then the caller's); Content-Type only with a body; credentials are included; statuses map to ApiError codes; the backend's own error text ({ error: { code, message } } or { detail }) goes to the log only. A marked hook (csrfHeaders) waits for the contract.
+- The mock validates what it reads from localStorage: a wrong shape or unknown invoice ids reset it to the seed with a console warning.
+- Events in the history have ids; lists are keyed by them.
+
 ## Money
 - Inside the frontend every amount is integer cents: the branded type Cents in lib/money.ts with add, sub, min, pct and share. No float arithmetic or float comparison on money anywhere. lib/format.ts divides by 100 once, for display.
 - The boundary is the data layer: the mock seed is written in cents; httpApi passes every response through lib/api/wire.ts (decodeMoney), the one place that knows the backend's money format. Assumed until the contract says otherwise: integer cents, or a decimal string ("680.00").

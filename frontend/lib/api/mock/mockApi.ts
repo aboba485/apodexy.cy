@@ -5,20 +5,28 @@
  * (approve / reject / advance / pay) are stored. They are kept in localStorage
  * so that a second browser tab sees them on its next poll, exactly as it would
  * with the real backend.
+ *
+ * Like the real backend, the mock checks who is asking: officer calls need an
+ * officer session, a contractor sees only their own invoices, and failures are
+ * ApiErrors with the status the backend would use.
  */
 
 import { add, min, pct, sub, ZERO, type Cents } from "../../money";
+import { ApiError } from "../errors";
 import type {
   Api,
   FinancingOffer,
   Invoice,
   InvoiceEvent,
   InvoiceListItem,
+  MyInvoice,
+  MyInvoiceListItem,
   PublicPayment,
   PublicServiceTotal,
   PublicSummary,
   ServiceType,
   Session,
+  SessionRole,
   Workspace,
 } from "../types";
 import {
@@ -32,6 +40,7 @@ import {
   buildSeed,
   paymentReference,
   remainderReference,
+  type MockAccount,
 } from "./seed";
 
 /** v2: amounts are integer cents. Older stored state is ignored. */
@@ -77,13 +86,36 @@ function seed(): Invoice[] {
   return seedCache;
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Stored state is trusted only if it has the shape this version writes. */
+function isState(value: unknown): value is State {
+  if (!isRecord(value) || !isRecord(value.invoices) || !isRecord(value.keys)) return false;
+  const known = new Set(seed().map((inv) => inv.id));
+  return (
+    Object.entries(value.invoices).every(([id, overlay]) => known.has(id) && isRecord(overlay)) &&
+    Object.values(value.keys).every((id) => typeof id === "string" && known.has(id))
+  );
+}
+
 function readState(): State {
+  let raw: string | null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as State) : EMPTY;
+    raw = window.localStorage.getItem(STORAGE_KEY);
   } catch {
     return memoryFallback;
   }
+  if (raw === null) return EMPTY;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (isState(parsed)) return parsed;
+  } catch {
+    // Not JSON: handled below.
+  }
+  console.warn("[mock] Stored demo state has an unexpected shape. Resetting to the seed.");
+  window.localStorage.removeItem(STORAGE_KEY);
+  return EMPTY;
 }
 
 function writeState(state: State): void {
@@ -113,10 +145,18 @@ function writeSessionAccount(id: string | null): void {
   }
 }
 
-function toSession(account: (typeof MOCK_ACCOUNTS)[number]): Session {
+function toSession(account: MockAccount): Session {
   const { password: _password, role, organisation, ...user } = account;
   void _password;
   return { user, role, organisation };
+}
+
+/** The signed-in account with the given role. 401 without a session, 403 with the wrong role. */
+function requireRole(role: SessionRole): MockAccount {
+  const account = MOCK_ACCOUNTS.find((a) => a.id === readSessionAccount());
+  if (!account) throw new ApiError("unauthenticated", 401, "No session");
+  if (account.role !== role) throw new ApiError("forbidden", 403, `Needs the ${role} role`);
+  return account;
 }
 
 function applyOverlay(invoice: Invoice, overlay: Overlay | undefined): Invoice {
@@ -132,7 +172,14 @@ function allInvoices(): Invoice[] {
 
 function findInvoice(id: string): Invoice {
   const invoice = allInvoices().find((inv) => inv.id === id);
-  if (!invoice) throw new Error(`Invoice ${id} not found`);
+  if (!invoice) throw new ApiError("not_found", 404, `Invoice ${id} not found`);
+  return invoice;
+}
+
+/** An invoice of the signed-in contractor. Somebody else's invoice does not exist for them: 404. */
+function findOwnInvoice(id: string, account: MockAccount): Invoice {
+  const invoice = allInvoices().find((inv) => inv.id === id && inv.contractor.id === account.organisation.id);
+  if (!invoice) throw new ApiError("not_found", 404, `Invoice ${id} not found for ${account.organisation.id}`);
   return invoice;
 }
 
@@ -159,12 +206,42 @@ function toListItem(invoice: Invoice): InvoiceListItem {
   return item;
 }
 
-function delay<T>(value: T): Promise<T> {
-  return new Promise((resolve) => setTimeout(() => resolve(value), LATENCY_MS));
+const awaitsDecision = (invoice: Invoice) => invoice.status === "received" || invoice.status === "verified";
+
+/**
+ * A contractor's view of their invoice. Until the officer decides, the sensor result is
+ * withheld in the data itself: no verdicts, no evidence, no amounts confirmed, no summary.
+ */
+function toMine(invoice: Invoice): MyInvoice {
+  if (!awaitsDecision(invoice)) return { ...invoice, result: "published" };
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { verified_amount, verification_status, line_counts, summary, lines, events, ...core } = invoice;
+  return {
+    ...core,
+    result: "withheld",
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    lines: lines.map(({ verdict, evidence, ...item }) => item),
+    events: events.filter((event) => event.type === "received"),
+  };
 }
 
-function fail(message: string): never {
-  throw new Error(message);
+function toMineItem(invoice: Invoice): MyInvoiceListItem {
+  if (!awaitsDecision(invoice)) return { ...toListItem(invoice), result: "published" };
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { verified_amount, verification_status, line_counts, ...core } = toListItem(invoice);
+  return { ...core, result: "withheld" };
+}
+
+let eventCounter = 0;
+
+/** An event of the demo, with an id of its own. */
+function event(invoice: Invoice, fields: Omit<InvoiceEvent, "id">): InvoiceEvent {
+  eventCounter += 1;
+  return { id: `${invoice.id}-${fields.type}-${Date.parse(fields.ts)}-${eventCounter}`, ...fields };
+}
+
+function delay<T>(value: T): Promise<T> {
+  return new Promise((resolve) => setTimeout(() => resolve(value), LATENCY_MS));
 }
 
 /** The advance offer on an approved amount: factoring with a reserve (see FinancingOffer). */
@@ -215,7 +292,7 @@ export const mockApi: Api = {
 
   async signInAsDemo(role) {
     const account = MOCK_ACCOUNTS.find((a) => a.role === role);
-    if (!account) fail(`No demo account for ${role}.`);
+    if (!account) throw new ApiError("not_found", 404, `No demo account for ${role}`);
     writeSessionAccount(account.id);
     return delay(toSession(account));
   },
@@ -229,37 +306,43 @@ export const mockApi: Api = {
   },
 
   async listInvoices() {
+    requireRole("officer");
     return delay(allInvoices().map(toListItem));
   },
 
-  async listContractorInvoices(contractorId) {
-    return delay(
-      allInvoices()
-        .filter((inv) => inv.contractor.id === contractorId)
-        .map(toListItem),
-    );
-  },
-
   async getInvoice(id) {
+    requireRole("officer");
     return delay(findInvoice(id));
   },
 
+  async getMyInvoices() {
+    const account = requireRole("contractor");
+    return delay(
+      allInvoices()
+        .filter((inv) => inv.contractor.id === account.organisation.id)
+        .map(toMineItem),
+    );
+  },
+
+  async getMyInvoice(id) {
+    return delay(toMine(findOwnInvoice(id, requireRole("contractor"))));
+  },
+
   async approveInvoice(id, input, idempotencyKey) {
+    requireRole("officer");
     const repeat = alreadyDone(idempotencyKey);
     if (repeat) return delay(repeat);
     const invoice = findInvoice(id);
-    if (invoice.status !== "verified" && invoice.status !== "received") {
-      fail("This invoice has already been decided.");
-    }
+    if (!awaitsDecision(invoice)) throw new ApiError("conflict", 409, "This invoice has already been decided");
     const amount = input.amount;
     if (!Number.isInteger(amount) || amount <= 0 || amount > invoice.amount) {
-      fail("The amount must be between €0 and the invoice total.");
+      throw new ApiError("invalid", 422, "The amount must be between 0 and the invoice total");
     }
     const note = input.note?.trim() || null;
     if (amount !== invoice.verified_amount && !note) {
-      fail("A note is required when the amount differs from the verified amount.");
+      throw new ApiError("invalid", 422, "A note is required when the amount differs from the verified amount");
     }
-    const now = new Date().toISOString();
+    const ts = new Date().toISOString();
     return delay(
       update(
         id,
@@ -268,72 +351,78 @@ export const mockApi: Api = {
           approved_amount: amount,
           note,
           decided_by: OFFICER_NAME,
-          decided_at: now,
+          decided_at: ts,
           financing: offerFor(invoice, amount),
         },
-        [{ ts: now, type: "approved", actor: OFFICER_NAME, amount, note }],
+        [event(invoice, { ts, type: "approved", actor: OFFICER_NAME, amount, note })],
         idempotencyKey,
       ),
     );
   },
 
   async rejectInvoice(id, input, idempotencyKey) {
+    requireRole("officer");
     const repeat = alreadyDone(idempotencyKey);
     if (repeat) return delay(repeat);
     const invoice = findInvoice(id);
-    if (invoice.status !== "verified" && invoice.status !== "received") {
-      fail("An invoice can only be rejected before approval.");
-    }
+    if (!awaitsDecision(invoice)) throw new ApiError("conflict", 409, "An invoice can only be rejected before approval");
     const reason = input.rejectionReason.trim();
-    if (!reason) fail("A reason for rejection is required.");
-    const now = new Date().toISOString();
+    if (!reason) throw new ApiError("invalid", 422, "A reason for rejection is required");
+    const ts = new Date().toISOString();
     return delay(
       update(
         id,
-        { status: "rejected", rejection_reason: reason, decided_by: OFFICER_NAME, decided_at: now },
-        [{ ts: now, type: "rejected", actor: OFFICER_NAME, amount: null, note: reason }],
+        { status: "rejected", rejection_reason: reason, decided_by: OFFICER_NAME, decided_at: ts },
+        [event(invoice, { ts, type: "rejected", actor: OFFICER_NAME, amount: null, note: reason })],
         idempotencyKey,
       ),
     );
   },
 
   async acceptFinancing(offerId, idempotencyKey) {
+    const account = requireRole("contractor");
     const repeat = alreadyDone(idempotencyKey);
-    if (repeat) return delay(repeat);
-    const invoice = allInvoices().find((inv) => inv.financing?.id === offerId);
-    if (!invoice || !invoice.financing) fail("This advance offer does not exist.");
+    if (repeat) return delay(toMine(findOwnInvoice(repeat.id, account)));
+    const invoice = allInvoices().find(
+      (inv) => inv.financing?.id === offerId && inv.contractor.id === account.organisation.id,
+    );
+    if (!invoice || !invoice.financing) throw new ApiError("not_found", 404, `Advance offer ${offerId} not found`);
     if (invoice.status !== "approved" || invoice.financing.status !== "offered") {
-      fail("This advance offer is no longer available.");
+      throw new ApiError("conflict", 409, "This advance offer is no longer available");
     }
     const now = new Date();
+    const ts = now.toISOString();
     const financing: FinancingOffer = {
       ...invoice.financing,
       status: "paid",
-      paid_at: now.toISOString(),
+      paid_at: ts,
       reference: advanceReference(invoice.number, now.getTime()),
     };
     return delay(
-      update(
-        invoice.id,
-        { status: "financed", financing },
-        [{ ts: now.toISOString(), type: "advance_paid", actor: BANK_NAME, amount: financing.net_amount, note: null }],
-        idempotencyKey,
+      toMine(
+        update(
+          invoice.id,
+          { status: "financed", financing },
+          [event(invoice, { ts, type: "advance_paid", actor: BANK_NAME, amount: financing.net_amount, note: null })],
+          idempotencyKey,
+        ),
       ),
     );
   },
 
   async payInvoice(id, idempotencyKey) {
+    requireRole("officer");
     const repeat = alreadyDone(idempotencyKey);
     if (repeat) return delay(repeat);
     const invoice = findInvoice(id);
     if (invoice.status !== "approved" && invoice.status !== "financed") {
-      fail("Only an approved invoice can be paid.");
+      throw new ApiError("conflict", 409, "Only an approved invoice can be paid");
     }
     const now = new Date();
     const ts = now.toISOString();
     const amount = invoice.approved_amount ?? invoice.verified_amount;
     const offer = invoice.status === "financed" ? invoice.financing : null;
-    const events: InvoiceEvent[] = [{ ts, type: "paid", actor: OFFICER_NAME, amount, note: null }];
+    const events = [event(invoice, { ts, type: "paid", actor: OFFICER_NAME, amount, note: null })];
     // With an advance, the payment goes to the bank: it keeps its advance and releases the
     // remainder to the contractor at once. An offer nobody took simply lapses.
     let financing: FinancingOffer | null = null;
@@ -344,7 +433,7 @@ export const mockApi: Api = {
         remainder_paid_at: ts,
         remainder_reference: remainderReference(invoice.number, now.getTime()),
       };
-      events.push({ ts, type: "remainder_paid", actor: BANK_NAME, amount: offer.remainder_amount, note: null });
+      events.push(event(invoice, { ts, type: "remainder_paid", actor: BANK_NAME, amount: offer.remainder_amount, note: null }));
     }
     return delay(
       update(

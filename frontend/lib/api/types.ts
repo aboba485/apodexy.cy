@@ -96,13 +96,18 @@ export interface Evidence {
   platform_state: string | null;
 }
 
-export interface InvoiceLine {
+/** A line as the contractor invoiced it. */
+export interface InvoiceLineItem {
   id: string;
   device_id: string;
   description: string;
   quantity: number;
   unit_price: Cents;
   amount: Cents;
+}
+
+/** A line with what the sensors said about it. */
+export interface InvoiceLine extends InvoiceLineItem {
   verdict: Verdict;
   evidence: Evidence;
 }
@@ -158,6 +163,7 @@ export type InvoiceEventType =
   | "remainder_paid";
 
 export interface InvoiceEvent {
+  id: string;
   ts: string;
   type: InvoiceEventType;
   actor: string;
@@ -174,8 +180,8 @@ export interface Party {
 
 export type VerdictCounts = Record<Verdict, number>;
 
-/** Invoice as shown in lists (no lines, no history). */
-export interface InvoiceListItem {
+/** What every viewer of an invoice may see: the invoice itself and the decisions on it. */
+export interface InvoiceCore {
   id: string;
   number: string;
   contractor: Party;
@@ -188,10 +194,7 @@ export interface InvoiceListItem {
   period_end: string;
   received_at: string;
   amount: Cents;
-  verified_amount: Cents;
-  verification_status: VerificationStatus;
   status: InvoiceStatus;
-  line_counts: VerdictCounts;
   approved_amount: Cents | null;
   note: string | null;
   rejection_reason: string | null;
@@ -201,12 +204,34 @@ export interface InvoiceListItem {
   payment: Payment | null;
 }
 
+/** The result of the sensor check, in summary. */
+export interface SensorResult {
+  verified_amount: Cents;
+  verification_status: VerificationStatus;
+  line_counts: VerdictCounts;
+}
+
+/** Invoice as the officer sees it in lists (no lines, no history). */
+export interface InvoiceListItem extends InvoiceCore, SensorResult {}
+
+/** Invoice as the officer sees it. */
 export interface Invoice extends InvoiceListItem {
   /** Short LLM-written summary for the officer. */
   summary: string;
   lines: InvoiceLine[];
   events: InvoiceEvent[];
 }
+
+/**
+ * A contractor's own invoice in lists. Until the officer decides, the sensor result is
+ * withheld by the API itself ("withheld"): no confirmed amount, no verdict counts.
+ */
+export type MyInvoiceListItem = (InvoiceListItem & { result: "published" }) | (InvoiceCore & { result: "withheld" });
+
+/** A contractor's own invoice. While the result is withheld there are no verdicts, no evidence and no summary. */
+export type MyInvoice =
+  | (Invoice & { result: "published" })
+  | (InvoiceCore & { result: "withheld"; lines: InvoiceLineItem[]; events: InvoiceEvent[] });
 
 export interface PublicServiceTotal {
   service_type: ServiceType;
@@ -303,11 +328,15 @@ export interface Api {
   signInAsDemo(role: SessionRole): Promise<Session>;
   /** City platform status for the header chip. */
   getWorkspace(): Promise<Workspace>;
-  /** Officer inbox: every invoice. */
+  /** Officer inbox: every invoice. Needs an officer session. */
   listInvoices(): Promise<InvoiceListItem[]>;
-  /** Contractor: own invoices only. */
-  listContractorInvoices(contractorId: string): Promise<InvoiceListItem[]>;
   getInvoice(id: string): Promise<Invoice>;
+  /**
+   * The signed-in contractor's own invoices. The session decides whose: the client never
+   * sends a contractor id, and another contractor's invoice is "not found".
+   */
+  getMyInvoices(): Promise<MyInvoiceListItem[]>;
+  getMyInvoice(id: string): Promise<MyInvoice>;
   /**
    * The four actions that move money or decide it take an idempotency key: one key per
    * attempt (see newIdempotencyKey). Repeating a call with the same key returns the first
@@ -316,7 +345,7 @@ export interface Api {
   approveInvoice(id: string, input: ApproveInput, idempotencyKey: string): Promise<Invoice>;
   rejectInvoice(id: string, input: RejectInput, idempotencyKey: string): Promise<Invoice>;
   payInvoice(id: string, idempotencyKey: string): Promise<Invoice>;
-  acceptFinancing(offerId: string, idempotencyKey: string): Promise<Invoice>;
+  acceptFinancing(offerId: string, idempotencyKey: string): Promise<MyInvoice>;
   getPublicSummary(month: string): Promise<PublicSummary>;
   /** Demo helper: restore the initial state. */
   resetDemo(): Promise<void>;

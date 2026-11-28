@@ -76,7 +76,7 @@ export function EventHistory({ invoice }: { invoice: Invoice }) {
           const { title, detail } = describe(event, invoice, t, f, tc("bank"));
           const last = i === invoice.events.length - 1;
           return (
-            <li key={`${event.ts}-${event.type}`} className="relative flex gap-3 pb-4 last:pb-0">
+            <li key={event.id} className="relative flex gap-3 pb-4 last:pb-0">
               {!last && <span className="absolute left-[5px] top-4 h-full w-px bg-ink/10" aria-hidden />}
               <span className="relative mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full border-2 border-night bg-paper" aria-hidden />
               <div className="min-w-0">

@@ -5,13 +5,15 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { RoleLink } from "@/components/RoleLink";
 import { api } from "@/lib/api";
+import { useErrorText } from "@/lib/useErrorText";
 
 type State = "idle" | "working" | "done" | "error";
 
 export default function ResetDemoPage() {
   const t = useTranslations("reset");
   const [state, setState] = useState<State>("idle");
-  const [error, setError] = useState("");
+  const text = useErrorText();
+  const [error, setError] = useState<unknown>(null);
 
   async function reset() {
     setState("working");
@@ -19,7 +21,7 @@ export default function ResetDemoPage() {
       await api.resetDemo();
       setState("done");
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("failed"));
+      setError(e);
       setState("error");
     }
   }
@@ -44,7 +46,7 @@ export default function ResetDemoPage() {
       )}
       {state === "error" && (
         <p role="alert" className="mt-4 rounded-md bg-withheld/10 px-3 py-2 text-sm text-withheld">
-          {error}
+          {text(error)}
         </p>
       )}
       <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink">

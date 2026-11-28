@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import type { InvoiceLine } from "@/lib/api/types";
+import type { InvoiceLine, InvoiceLineItem } from "@/lib/api/types";
 import { rawEvidence, sortLines } from "@/lib/evidence";
 import { useEvidenceText } from "@/lib/useEvidenceText";
 import { useFormat } from "@/lib/useFormat";
@@ -9,7 +9,7 @@ import { inlineEvidence } from "./evidence/EvidenceView";
 const headClass = "border-b border-ink/10 text-left text-xs text-silent";
 
 /** Plain list of lines without verdicts: used while the decision is still pending. */
-export function PlainLinesTable({ lines }: { lines: InvoiceLine[] }) {
+export function PlainLinesTable({ lines }: { lines: InvoiceLineItem[] }) {
   const t = useTranslations("lines");
   const f = useFormat();
   return (

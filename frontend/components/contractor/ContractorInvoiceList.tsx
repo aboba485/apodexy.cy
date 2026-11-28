@@ -2,23 +2,22 @@
 
 import { useTranslations } from "next-intl";
 import { AmountChange } from "@/components/AmountChange";
-import { ErrorState, LoadingState } from "@/components/states";
+import { ApiProblem, LoadingState } from "@/components/states";
 import { AdvanceAvailableBadge, StatusBadge } from "@/components/badges";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
-import type { InvoiceListItem } from "@/lib/api/types";
+import type { MyInvoiceListItem } from "@/lib/api/types";
 import { add, ZERO, type Cents } from "@/lib/money";
-import { useSession } from "@/lib/session";
 import { useFormat } from "@/lib/useFormat";
 import { usePolling } from "@/lib/usePolling";
 
 const DAY_MS = 86_400_000;
 
-const advanceOpen = (inv: InvoiceListItem) => inv.status === "approved" && inv.financing?.status === "offered";
-const awaitingDecision = (inv: InvoiceListItem) => inv.status === "received" || inv.status === "verified";
+const advanceOpen = (inv: MyInvoiceListItem) => inv.status === "approved" && inv.financing?.status === "offered";
+const awaitingDecision = (inv: MyInvoiceListItem) => inv.status === "received" || inv.status === "verified";
 
 /** Advance available first, then awaiting decision, then awaiting payment, closed last. */
-function rank(inv: InvoiceListItem): number {
+function rank(inv: MyInvoiceListItem): number {
   if (advanceOpen(inv)) return 0;
   if (awaitingDecision(inv)) return 1;
   if (inv.status === "approved" || inv.status === "financed") return 2;
@@ -26,7 +25,7 @@ function rank(inv: InvoiceListItem): number {
 }
 
 /** Money that reached the contractor in the last 30 days: municipality payments, bank advances and remainders. */
-function receivedLast30Days(invoices: InvoiceListItem[], now: number): Cents {
+function receivedLast30Days(invoices: MyInvoiceListItem[], now: number): Cents {
   const recent = (at: string | null | undefined) => at != null && now - Date.parse(at) <= 30 * DAY_MS;
   let total = ZERO;
   for (const inv of invoices) {
@@ -40,10 +39,10 @@ function receivedLast30Days(invoices: InvoiceListItem[], now: number): Cents {
 }
 
 /** What the contractor still expects: approved invoices in full, and the remainder of financed ones. */
-function stillExpected(invoices: InvoiceListItem[]): Cents {
+function stillExpected(invoices: MyInvoiceListItem[]): Cents {
   let total = ZERO;
   for (const inv of invoices) {
-    if (inv.status === "approved") total = add(total, inv.approved_amount ?? inv.verified_amount);
+    if (inv.status === "approved" && inv.approved_amount !== null) total = add(total, inv.approved_amount);
     if (inv.status === "financed" && inv.financing) total = add(total, inv.financing.remainder_amount);
   }
   return total;
@@ -78,19 +77,17 @@ function AvailableToday({ amount }: { amount: Cents }) {
 
 export function ContractorInvoiceList() {
   const t = useTranslations("contractorList");
-  const tc = useTranslations("common");
   const f = useFormat();
   const router = useRouter();
-  // The route guard renders this page only for a signed-in contractor: these are their invoices.
-  const contractorId = useSession().session?.organisation.id ?? "";
+  // The signed-in contractor's own invoices: the session decides whose, no id is sent.
   // The clock is read with each fetch, not during render, so the page shell stays static.
-  const { data: result, error, loading } = usePolling(`contractor-invoices-${contractorId}`, async () => ({
-    invoices: await api.listContractorInvoices(contractorId),
+  const { data: result, error, loading } = usePolling("my-invoices", async () => ({
+    invoices: await api.getMyInvoices(),
     fetchedAt: Date.now(),
   }));
 
   if (loading) return <LoadingState />;
-  if (!result) return <ErrorState message={error ?? tc("couldNotLoad")} />;
+  if (!result) return error ? <ApiProblem error={error} /> : null;
   const data = result.invoices;
 
   const invoices = [...data].sort((a, b) => rank(a) - rank(b) || b.received_at.localeCompare(a.received_at));
@@ -110,7 +107,7 @@ export function ContractorInvoiceList() {
 
       {error && (
         <div className="mt-4">
-          <ErrorState message={tc("couldNotRefresh", { error })} />
+          <ApiProblem error={error} />
         </div>
       )}
 
@@ -146,8 +143,8 @@ export function ContractorInvoiceList() {
                   <td className="whitespace-nowrap px-3 py-3.5">{inv.contract_number}</td>
                   <td className="whitespace-nowrap px-3 py-3.5">{f.period(inv.period_start, inv.period_end)}</td>
                   <td className="px-3 py-3.5 text-right">
-                    {awaitingDecision(inv) ? (
-                      // The sensor result is shown only after the municipality decides.
+                    {inv.result === "withheld" ? (
+                      // The sensor result is withheld until the municipality decides.
                       <span className="font-semibold">{f.eur(inv.amount)}</span>
                     ) : (
                       <AmountChange amount={inv.amount} verified={inv.verified_amount} />

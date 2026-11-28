@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import { Dot } from "@/components/Dots";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { LoginForm } from "@/components/LoginForm";
@@ -33,7 +34,10 @@ export default async function LoginPage() {
           </p>
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight">{t("title")}</h1>
           <p className="mt-2 text-base text-paper/80">{t("intro")}</p>
-          <LoginForm />
+          {/* The form reads ?next= and ?reason= from the address, which only the browser knows. */}
+          <Suspense fallback={null}>
+            <LoginForm />
+          </Suspense>
         </div>
       </div>
       <p className="mx-auto w-full max-w-[1440px] px-4 pb-5 text-xs text-paper/50 sm:px-8">{tc("demoBuild")}</p>

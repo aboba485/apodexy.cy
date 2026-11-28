@@ -322,8 +322,9 @@ function makeInvoice(spec: InvoiceSpec): Invoice {
   const verifiedAt = spec.receivedAt + 70_000;
 
   const events: InvoiceEvent[] = [
-    { ts: iso(spec.receivedAt), type: "received", actor: "Jinius", amount, note: null },
+    { id: `${id}-received`, ts: iso(spec.receivedAt), type: "received", actor: "Jinius", amount, note: null },
     {
+      id: `${id}-verified`,
       ts: iso(verifiedAt),
       type: "verified",
       actor: AGENT_NAME,
@@ -366,6 +367,7 @@ function makeInvoice(spec: InvoiceSpec): Invoice {
     invoice.decided_by = OFFICER_NAME;
     invoice.decided_at = iso(rejected.at);
     events.push({
+      id: `${id}-rejected`,
       ts: iso(rejected.at),
       type: "rejected",
       actor: OFFICER_NAME,
@@ -388,8 +390,8 @@ function makeInvoice(spec: InvoiceSpec): Invoice {
       reference: paymentReference(spec.number, paid.paidAt),
     };
     events.push(
-      { ts: iso(paid.approvedAt), type: "approved", actor: OFFICER_NAME, amount: verified, note: null },
-      { ts: iso(paid.paidAt), type: "paid", actor: OFFICER_NAME, amount: verified, note: null },
+      { id: `${id}-approved`, ts: iso(paid.approvedAt), type: "approved", actor: OFFICER_NAME, amount: verified, note: null },
+      { id: `${id}-paid`, ts: iso(paid.paidAt), type: "paid", actor: OFFICER_NAME, amount: verified, note: null },
     );
   }
   return invoice;

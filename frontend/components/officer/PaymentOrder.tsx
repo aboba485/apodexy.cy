@@ -8,6 +8,7 @@ import type { Invoice } from "@/lib/api/types";
 import { parseAmount } from "@/lib/format";
 import { sub, type Cents } from "@/lib/money";
 import { useAttemptKey } from "@/lib/useAttemptKey";
+import { useErrorText } from "@/lib/useErrorText";
 import { useFormat } from "@/lib/useFormat";
 
 const inputClass =
@@ -85,7 +86,8 @@ export function PaymentOrder({ invoice, onChange }: Props) {
   const bank = tc("bank");
   const keyFor = useAttemptKey();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const text = useErrorText();
+  const [error, setError] = useState<unknown>(null);
   // True only when this officer just approved here: the seal lands once, then stays.
   const [stamped, setStamped] = useState(false);
   // Paying is a second, explicit step: the order first shows what will be paid and to whom.
@@ -99,7 +101,7 @@ export function PaymentOrder({ invoice, onChange }: Props) {
       onDone?.();
       onChange(updated);
     } catch (e) {
-      setError(e instanceof Error ? e.message : tc("somethingWrong"));
+      setError(e);
     } finally {
       setBusy(false);
     }
@@ -231,9 +233,9 @@ export function PaymentOrder({ invoice, onChange }: Props) {
       </header>
       <div className="px-5 pb-5 pt-4">
         {body}
-        {error && (
+        {error !== null && (
           <p role="alert" className="mt-3 rounded-md bg-withheld/10 px-3 py-2 text-sm text-withheld">
-            {error}
+            {text(error)}
           </p>
         )}
       </div>

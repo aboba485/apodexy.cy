@@ -2,14 +2,26 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "./api";
+import { onSessionEnded } from "./api/sessionEvents";
 import type { Session, SessionRole, SignInInput } from "./api/types";
+
+/** Why there is no session any more, when it was this tab that lost it. */
+export type SessionEnd = "signed_out" | "expired";
 
 interface SessionState {
   session: Session | null;
-  /** "loading" until the first answer from the API; the guards wait for it. */
-  status: "loading" | "ready";
-  /** True right after the user signed out here: the guard then opens a plain login page. */
-  signedOut: boolean;
+  /**
+   * "loading" until the first answer from the API; the guards wait for it.
+   * "unreachable" while the backend cannot be reached at all: nobody is signed out for
+   * that, the app keeps asking until it answers.
+   */
+  status: "loading" | "ready" | "unreachable";
+  /**
+   * Set when the session ended here: the user signed out (the guard opens a plain login
+   * page), or the backend stopped recognising it (the guard asks to sign in again and
+   * remembers the page).
+   */
+  ended: SessionEnd | null;
 }
 
 export interface SessionContext extends SessionState {
@@ -21,39 +33,59 @@ export interface SessionContext extends SessionState {
 
 const Context = createContext<SessionContext | null>(null);
 
+/** How often to ask again for the session while the backend is unreachable. */
+const RETRY_MS = 5000;
+
 /** Holds the signed-in user for the whole app. Rendered once, in the root layout. */
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<SessionState>({ session: null, status: "loading", signedOut: false });
+  const [state, setState] = useState<SessionState>({ session: null, status: "loading", ended: null });
 
   useEffect(() => {
     let alive = true;
-    api
-      .getSession()
-      .catch(() => null)
-      .then((session) => {
-        if (alive) setState({ session, status: "ready", signedOut: false });
-      });
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const load = async () => {
+      try {
+        const session = await api.getSession();
+        if (alive) setState({ session, status: "ready", ended: null });
+      } catch {
+        // No answer is not "signed out": say the server is unreachable and ask again.
+        if (!alive) return;
+        setState((prev) => (prev.status === "ready" ? prev : { session: null, status: "unreachable", ended: null }));
+        retry = setTimeout(load, RETRY_MS);
+      }
+    };
+    void load();
     return () => {
       alive = false;
+      clearTimeout(retry);
     };
   }, []);
+
+  // A 401 on any call that needs a session: the backend no longer knows this user.
+  useEffect(
+    () =>
+      onSessionEnded(() => {
+        setState((prev) => (prev.session ? { session: null, status: "ready", ended: "expired" } : prev));
+      }),
+    [],
+  );
 
   const value = useMemo<SessionContext>(
     () => ({
       ...state,
       async signIn(input) {
         const session = await api.signIn(input);
-        if (session) setState({ session, status: "ready", signedOut: false });
+        if (session) setState({ session, status: "ready", ended: null });
         return session;
       },
       async signInAsDemo(role) {
         const session = await api.signInAsDemo(role);
-        setState({ session, status: "ready", signedOut: false });
+        setState({ session, status: "ready", ended: null });
         return session;
       },
       async signOut() {
         await api.signOut();
-        setState({ session: null, status: "ready", signedOut: true });
+        setState({ session: null, status: "ready", ended: "signed_out" });
       },
     }),
     [state],

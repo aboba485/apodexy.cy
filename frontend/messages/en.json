@@ -6,13 +6,10 @@
   "common": {
     "brand": "Apodeixi",
     "loading": "Loading…",
-    "somethingWrong": "Something went wrong",
     "bank": "Bank of Cyprus",
     "demoBuild": "Demo build. All figures are illustrative.",
     "resetDemo": "Reset demo",
     "invoiceNotFound": "Invoice not found.",
-    "couldNotLoad": "Could not load invoices.",
-    "couldNotRefresh": "Could not refresh: {error}",
     "linesHeading": "Invoice lines <muted>({count})</muted>",
     "confirmedOf": "Confirmed <green>{confirmed}</green> <muted>of</muted> {total}",
     "irreversible": "This cannot be undone."
@@ -50,7 +47,6 @@
     "button": "Reset demo",
     "working": "Resetting…",
     "done": "Demo restored to the starting state.",
-    "failed": "Reset failed",
     "officer": "Officer inbox",
     "contractor": "Contractor invoices",
     "public": "Public page"
@@ -385,10 +381,22 @@
     "submitting": "Signing in…",
     "invalid": "Email or password is incorrect",
     "demoOfficer": "Use demo officer account",
-    "demoContractor": "Use demo contractor account"
+    "demoContractor": "Use demo contractor account",
+    "sessionEnded": "Your session has ended. Sign in again."
   },
   "session": {
     "signIn": "Sign in",
     "signOut": "Sign out"
+  },
+  "errors": {
+    "bad_request": "The request was not accepted. Check the values and try again.",
+    "unauthenticated": "Your session has ended. Sign in again.",
+    "forbidden": "You do not have access to this.",
+    "not_found": "This could not be found.",
+    "conflict": "This has already been done. The page will show the latest state in a moment.",
+    "invalid": "Some values were not accepted. Check them and try again.",
+    "server": "The server had a problem. Try again in a moment.",
+    "network": "Server not reachable. Retrying…",
+    "unknown": "Something went wrong. Try again."
   }
 }

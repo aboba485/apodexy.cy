@@ -4,7 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { Panel } from "@/components/AppShell";
-import { ErrorState, LoadingState } from "@/components/states";
+import { ApiProblem, LoadingState } from "@/components/states";
 import { FinancedBadge, StatusBadge, VerificationBadge } from "@/components/badges";
 import { ConfirmedOf, LinesHeading } from "@/components/InvoiceParts";
 import { EventHistory } from "@/components/EventHistory";
@@ -37,7 +37,7 @@ export function OfficerInvoiceView() {
     return (
       <div className="grid gap-4">
         {back}
-        <ErrorState message={error ?? tc("invoiceNotFound")} />
+        {error && <ApiProblem error={error} notFound={tc("invoiceNotFound")} />}
       </div>
     );
   }
@@ -47,6 +47,11 @@ export function OfficerInvoiceView() {
   return (
     <>
       {back}
+      {error && (
+        <div className="mt-3">
+          <ApiProblem error={error} />
+        </div>
+      )}
 
       {/* Header */}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
