@@ -50,7 +50,8 @@ export const CITY_STATUS: CityServiceStatus[] = [
   { service_type: "camera", total: 31, active: 31, faulty: 0, silent: 0 },
   { service_type: "info_screen", total: 15, active: 15, faulty: 0, silent: 0 },
 ];
-export const BANK_NAME = "Bank of Cyprus";
+/** The bank that finances approved invoices. */
+export const BANK: Party = { id: "boc", name: "Bank of Cyprus", names: { el: "Τράπεζα Κύπρου" } };
 
 /**
  * Mock sign-in accounts: one officer of the municipality and one person at the demo

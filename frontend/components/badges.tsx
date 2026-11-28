@@ -1,7 +1,8 @@
 import { Check, Minus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import type { InvoiceStatus, Verdict, VerdictCounts, VerificationStatus } from "@/lib/api/types";
+import type { InvoiceCore, InvoiceStatus, Verdict, VerdictCounts, VerificationStatus } from "@/lib/api/types";
+import { usePartyName } from "@/lib/usePartyName";
 
 function Badge({ className, title, children }: { className: string; title?: string; children: ReactNode }) {
   return (
@@ -17,7 +18,7 @@ function Badge({ className, title, children }: { className: string; title?: stri
 const VERDICTS: Record<Verdict, { className: string; chip: string; glyph: typeof Check }> = {
   confirmed: { className: "bg-confirmed/10 text-confirmed", chip: "bg-confirmed", glyph: Check },
   not_confirmed: { className: "bg-withheld/10 text-withheld", chip: "bg-withheld", glyph: X },
-  no_data: { className: "bg-silent/15 text-ink/70", chip: "bg-silent", glyph: Minus },
+  no_data: { className: "bg-silent/15 text-muted", chip: "bg-silent", glyph: Minus },
 };
 
 /** Round icon for a verdict: readable on both paper and night. Icon shape, not colour alone. */
@@ -54,14 +55,16 @@ const STATUS_CLASS: Record<InvoiceStatus, string> = {
   approved: "bg-confirmed/10 text-confirmed",
   financed: "bg-ink/10 text-ink",
   paid: "bg-confirmed text-paper",
-  rejected: "bg-silent/15 text-ink/70",
+  rejected: "bg-silent/15 text-muted",
 };
 
-export function StatusBadge({ status }: { status: InvoiceStatus }) {
+/** The state of an invoice in one badge. A financed invoice names the bank that paid the advance. */
+export function StatusBadge({ status, financing }: Pick<InvoiceCore, "status" | "financing">) {
   const t = useTranslations("status");
+  const nameOf = usePartyName();
   return (
     <Badge className={STATUS_CLASS[status]} title={`status: ${status}`}>
-      {t(status)}
+      {status === "financed" && financing ? t("financedBy", { bank: nameOf(financing.bank) }) : t(status)}
     </Badge>
   );
 }
@@ -101,15 +104,10 @@ export function VerificationBadge({
     );
   }
   return (
-    <Badge className="bg-silent/15 text-ink/70" title={title}>
+    <Badge className="bg-silent/15 text-muted" title={title}>
       {t("someConfirmed", { confirmed: counts.confirmed, total })}
     </Badge>
   );
-}
-
-export function FinancedBadge() {
-  const t = useTranslations("badges");
-  return <Badge className="bg-night text-paper">{t("financed")}</Badge>;
 }
 
 export function AdvanceAvailableBadge({ amount }: { amount: string }) {

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { Panel } from "@/components/AppShell";
 import { ApiProblem, LoadingState } from "@/components/states";
-import { FinancedBadge, StatusBadge, VerificationBadge } from "@/components/badges";
+import { StatusBadge, VerificationBadge } from "@/components/badges";
 import { ConfirmedOf, LinesHeading } from "@/components/InvoiceParts";
 import { EventHistory } from "@/components/EventHistory";
 import { EvidenceView } from "@/components/evidence/EvidenceView";
@@ -22,6 +22,7 @@ export function OfficerInvoiceView() {
   const t = useTranslations("card");
   const tc = useTranslations("common");
   const tt = useTranslations("totals");
+  const ts = useTranslations("services");
   const f = useFormat();
   const { id } = useParams<{ id: string }>();
   const { data: invoice, error, loading, setData } = usePolling(`invoice-${id}`, () => api.getInvoice(id));
@@ -56,12 +57,12 @@ export function OfficerInvoiceView() {
       {/* Header */}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm text-ink/70">{invoice.contractor.name}</p>
+          <p className="text-sm text-muted">{invoice.contractor.name}</p>
           <h1 className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <span className="text-3xl font-semibold tracking-tight text-ink">{invoice.number}</span>
-            <span className="text-sm font-normal text-ink/70">
+            <span className="text-sm font-normal text-muted">
               {t("metaOfficer", {
-                work: invoice.lines[0]?.description ?? "",
+                work: ts(`${invoice.service_type}.label`),
                 period: f.period(invoice.period_start, invoice.period_end),
                 contract: invoice.contract_number,
                 date: f.date(invoice.received_at),
@@ -75,8 +76,7 @@ export function OfficerInvoiceView() {
             verification={invoice.verification_status}
             counts={invoice.line_counts}
           />
-          <StatusBadge status={invoice.status} />
-          {invoice.status === "financed" && <FinancedBadge />}
+          <StatusBadge status={invoice.status} financing={invoice.financing} />
         </div>
       </div>
 
@@ -87,26 +87,26 @@ export function OfficerInvoiceView() {
           <TotalsBar amounts={amountsByVerdict(invoice.lines)} />
         </div>
       </div>
-      <p className="mt-1 text-sm text-ink/70">
+      <p className="mt-1 text-sm text-muted">
         {tt("counts", { confirmed: counts.confirmed, notConfirmed: counts.not_confirmed, noData: counts.no_data })}
       </p>
 
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,66fr)_minmax(0,34fr)]">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
           {/* Sensor evidence for the whole invoice, in the view of its service */}
-          <EvidenceView lines={invoice.lines} animate />
+          <EvidenceView service={invoice.service_type} lines={invoice.lines} animate />
 
           {/* Agent summary */}
           <div>
             <h2 className="text-base font-semibold text-ink">{t("agentSummary")}</h2>
             <p className="mt-1 text-base text-ink">{invoice.summary}</p>
-            <p className="mt-1 text-xs text-silent">{t("agentNote")}</p>
+            <p className="mt-1 text-xs text-muted">{t("agentNote")}</p>
           </div>
 
           {/* Lines with plain evidence */}
           <div className="rounded-xl bg-paper">
             <LinesHeading count={invoice.lines.length} />
-            <LinesTable lines={invoice.lines} />
+            <LinesTable service={invoice.service_type} lines={invoice.lines} />
           </div>
 
           {/* History */}

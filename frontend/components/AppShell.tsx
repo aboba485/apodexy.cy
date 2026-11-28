@@ -24,9 +24,9 @@ export function SiteFooter() {
   const t = useTranslations("common");
   if (!DEMO_MODE) return null;
   return (
-    <footer className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 pb-5 text-xs text-silent sm:px-8">
+    <footer className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 pb-5 text-xs text-muted sm:px-8">
       <span>{t("demoBuild")}</span>
-      <Link href="/demo/reset" className="text-silent/70 hover:text-ink">
+      <Link href="/demo/reset" className="text-muted hover:text-ink">
         {t("resetDemo")}
       </Link>
     </footer>

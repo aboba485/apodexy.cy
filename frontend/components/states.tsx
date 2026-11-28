@@ -5,7 +5,7 @@ import { useErrorText } from "@/lib/useErrorText";
 export function LoadingState() {
   const t = useTranslations("common");
   return (
-    <div className="flex items-center justify-center py-24 text-sm text-silent" role="status">
+    <div className="flex items-center justify-center py-24 text-sm text-muted" role="status">
       {t("loading")}
     </div>
   );
@@ -16,6 +16,18 @@ export function ErrorState({ message }: { message: string }) {
     <div role="alert" className="rounded-md border border-withheld/30 bg-withheld/10 px-4 py-3 text-sm text-withheld">
       {message}
     </div>
+  );
+}
+
+/** An alert above the page, for a failed action whose control has no room for a message. */
+export function FloatingAlert({ message }: { message: string }) {
+  return (
+    <p
+      role="alert"
+      className="fixed inset-x-4 bottom-4 z-50 mx-auto w-fit max-w-md rounded-md border border-paper/25 bg-night px-4 py-2.5 text-sm font-semibold text-paper"
+    >
+      {message}
+    </p>
   );
 }
 

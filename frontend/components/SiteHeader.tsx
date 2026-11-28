@@ -1,6 +1,8 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import type { SessionRole, Workspace } from "@/lib/api/types";
@@ -39,25 +41,59 @@ async function loadHeader(): Promise<HeaderData> {
   return lastSeen;
 }
 
-/** Demo mode: Officer | Contractor | Public. Each one signs in as its demo account. */
+/**
+ * Demo mode: Officer | Contractor | Public. Each one signs in as its demo account.
+ * A row of three on a wide screen; on a phone, one button that opens the same three.
+ */
 function RoleSwitcher({ role }: { role?: Role }) {
   const t = useTranslations("header");
+  const [open, setOpen] = useState(false);
+  const links = (itemClass: (current: boolean) => string) =>
+    ROLES.map((r) => (
+      <RoleLink
+        key={r.role}
+        role={r.role === "public" ? null : r.role}
+        href={r.href}
+        current={r.role === role}
+        onNavigate={() => setOpen(false)}
+        className={itemClass(r.role === role)}
+      >
+        {t(`roles.${r.role}`)}
+      </RoleLink>
+    ));
   return (
-    <nav aria-label={t("switchRole")} className="hidden shrink-0 rounded-md bg-paper/10 p-0.5 md:flex">
-      {ROLES.map((r) => (
-        <RoleLink
-          key={r.role}
-          role={r.role === "public" ? null : r.role}
-          href={r.href}
-          current={r.role === role}
-          className={`whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-semibold ${
-            r.role === role ? "bg-paper text-night" : "text-paper/75 hover:text-paper"
-          }`}
+    <>
+      <nav aria-label={t("switchRole")} className="hidden shrink-0 rounded-md bg-paper/10 p-0.5 md:flex">
+        {links(
+          (current) =>
+            `whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-semibold ${current ? "bg-paper text-night" : "text-paper/75 hover:text-paper"}`,
+        )}
+      </nav>
+      <div className="relative shrink-0 md:hidden" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="role-menu"
+          onClick={() => setOpen(!open)}
+          className="flex items-center gap-1 rounded-md bg-paper/10 px-2.5 py-1 text-sm font-semibold text-paper"
         >
-          {t(`roles.${r.role}`)}
-        </RoleLink>
-      ))}
-    </nav>
+          {role ? t(`roles.${role}`) : t("roleMenu")}
+          <ChevronDown className={`h-4 w-4 ${open ? "rotate-180" : ""}`} aria-hidden />
+        </button>
+        {open && (
+          <nav
+            id="role-menu"
+            aria-label={t("switchRole")}
+            className="absolute right-0 top-full z-40 mt-1 grid min-w-40 gap-0.5 rounded-md border border-ink/10 bg-paper p-1"
+          >
+            {links(
+              (current) =>
+                `whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold text-ink ${current ? "bg-limestone" : "hover:bg-limestone"}`,
+            )}
+          </nav>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -115,7 +151,10 @@ export function SiteHeader({ role }: { role?: Role }) {
         </Link>
         {workspace && (
           // Shrinks last (factor 1 against the chip's 10): the status chip wraps onto two lines first.
-          <p className="min-w-0 shrink truncate border-l border-paper/20 pl-3 text-sm text-paper/80 min-[1280px]:shrink-0">
+          // In demo mode on a phone the role menu already names the role, and takes this room.
+          <p
+            className={`min-w-0 shrink truncate border-l border-paper/20 pl-3 text-sm text-paper/80 min-[1280px]:shrink-0 ${DEMO_MODE ? "max-md:hidden" : ""}`}
+          >
             {workspace}
           </p>
         )}

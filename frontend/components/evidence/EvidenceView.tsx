@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { EvidenceKind, InvoiceLine } from "@/lib/api/types";
+import type { InvoiceLine, ServiceType } from "@/lib/api/types";
 import { sortLines } from "@/lib/evidence";
 import { FillChart, FillChartLegend } from "./FillChart";
 import { NightPanel } from "./NightPanel";
@@ -29,28 +29,25 @@ function ScreenUptime({ lines }: PanelProps) {
 }
 
 /**
- * The one place that maps a service to its evidence view. Screens never branch on
- * the service themselves; a new service is one view and one entry here.
+ * The one place that maps a service to its evidence view. The service of the invoice
+ * decides, not what its lines happen to contain, so an invoice with no lines still has
+ * a view. Screens never branch on the service themselves; a new service is one view and
+ * one entry here.
  */
-const VIEWS: Record<EvidenceKind, ServiceEvidence> = {
-  light: { Panel: NightPanel },
-  bin: { inline: { Chart: FillChart, Legend: FillChartLegend } },
+const VIEWS: Record<ServiceType, ServiceEvidence> = {
+  lighting: { Panel: NightPanel },
+  waste: { inline: { Chart: FillChart, Legend: FillChartLegend } },
   camera: { Panel: CameraUptime },
-  screen: { Panel: ScreenUptime },
+  info_screen: { Panel: ScreenUptime },
 };
 
-function viewFor(lines: InvoiceLine[]): ServiceEvidence | null {
-  const kind = lines[0]?.evidence.kind;
-  return kind ? VIEWS[kind] : null;
-}
-
 /** The evidence panel of an invoice. Renders nothing for a service whose evidence lives in the lines table. */
-export function EvidenceView({ lines, animate = false }: { lines: InvoiceLine[]; animate?: boolean }) {
-  const Panel = viewFor(lines)?.Panel;
+export function EvidenceView({ service, lines, animate = false }: { service: ServiceType; lines: InvoiceLine[]; animate?: boolean }) {
+  const Panel = VIEWS[service].Panel;
   return Panel ? <Panel lines={sortLines(lines)} animate={animate} /> : null;
 }
 
-/** The per-line chart of an invoice, for the lines table. Null for a service that uses a panel. */
-export function inlineEvidence(lines: InvoiceLine[]): ServiceEvidence["inline"] | null {
-  return viewFor(lines)?.inline ?? null;
+/** The per-line chart of a service, for the lines table. Null for a service that uses a panel. */
+export function inlineEvidence(service: ServiceType): ServiceEvidence["inline"] | null {
+  return VIEWS[service].inline ?? null;
 }

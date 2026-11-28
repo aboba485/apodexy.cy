@@ -26,7 +26,7 @@ function Notice({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="rounded-xl border border-ink/10 bg-paper px-5 py-4">
       <p className="text-base font-semibold text-ink">{title}</p>
-      {children && <div className="mt-1 text-sm text-ink/70">{children}</div>}
+      {children && <div className="mt-1 text-sm text-muted">{children}</div>}
     </div>
   );
 }
@@ -44,7 +44,7 @@ function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const bank = tc("bank");
+  const bank = usePartyName()(offer.bank);
   // Today's payment plus the remainder the bank passes on later: the invoice less the fee.
   const total = add(offer.net_amount, offer.remainder_amount);
 
@@ -127,6 +127,7 @@ export function ContractorInvoiceView() {
   const t = useTranslations("contractorCard");
   const tcard = useTranslations("card");
   const tc = useTranslations("common");
+  const ts = useTranslations("services");
   const nameOf = usePartyName();
   const f = useFormat();
   const { id } = useParams<{ id: string }>();
@@ -156,7 +157,6 @@ export function ContractorInvoiceView() {
   const published = invoice.result === "published" ? invoice : null;
   const offer = invoice.financing;
   const payment = invoice.payment;
-  const bank = tc("bank");
   const customer = nameOf(invoice.customer);
 
   return (
@@ -171,12 +171,12 @@ export function ContractorInvoiceView() {
       {/* Header */}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm text-ink/70">{tcard("customer", { name: customer })}</p>
+          <p className="text-sm text-muted">{tcard("customer", { name: customer })}</p>
           <h1 className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <span className="text-3xl font-semibold tracking-tight text-ink">{invoice.number}</span>
-            <span className="text-sm font-normal text-ink/70">
+            <span className="text-sm font-normal text-muted">
               {tcard("metaContractor", {
-                work: invoice.lines[0]?.description ?? "",
+                work: ts(`${invoice.service_type}.label`),
                 period: f.period(invoice.period_start, invoice.period_end),
                 contract: invoice.contract_number,
                 amount: f.eur(invoice.amount),
@@ -185,7 +185,7 @@ export function ContractorInvoiceView() {
           </h1>
         </div>
         <div className="pt-1">
-          <StatusBadge status={invoice.status} />
+          <StatusBadge status={invoice.status} financing={invoice.financing} />
         </div>
       </div>
 
@@ -201,20 +201,22 @@ export function ContractorInvoiceView() {
         {invoice.status === "rejected" && (
           <Notice title={t("rejectedTitle", { customer })}>
             <p className="text-ink">{t("reason", { reason: invoice.rejection_reason ?? "" })}</p>
-            {invoice.decided_at && <p className="mt-1 text-xs text-silent">{f.dateTime(invoice.decided_at)}</p>}
+            {invoice.decided_at && <p className="mt-1 text-xs text-muted">{f.dateTime(invoice.decided_at)}</p>}
           </Notice>
         )}
 
         {invoice.status === "paid" && payment && (
           <Notice title={t("paidTitle", { customer, amount: f.eur(payment.amount) })}>
             {t("reference", { date: f.dateTime(payment.paid_at), reference: payment.reference })}
-            {payment.payee === "bank" && <p className="mt-1">{t("paidToBank", { bank })}</p>}
+            {payment.payee === "bank" && (
+              <p className="mt-1">{t("paidToBank", { bank: offer ? nameOf(offer.bank) : payment.payee_name })}</p>
+            )}
           </Notice>
         )}
 
         {/* The remainder the bank passes on once the municipality has paid */}
         {offer && offer.status === "repaid" && (
-          <Notice title={t("remainderTitle", { amount: f.eur(offer.remainder_amount), bank })}>
+          <Notice title={t("remainderTitle", { amount: f.eur(offer.remainder_amount), bank: nameOf(offer.bank) })}>
             {[
               offer.remainder_paid_at ? f.dateTime(offer.remainder_paid_at) : null,
               offer.remainder_reference ? t("advanceReference", { reference: offer.remainder_reference }) : null,
@@ -231,12 +233,12 @@ export function ContractorInvoiceView() {
         )}
 
         {offer && (offer.status === "paid" || offer.status === "repaid") && (
-          <Notice title={t("advanceTitle", { amount: f.eur(offer.net_amount), bank })}>
+          <Notice title={t("advanceTitle", { amount: f.eur(offer.net_amount), bank: nameOf(offer.bank) })}>
             {[offer.paid_at ? f.dateTime(offer.paid_at) : null, offer.reference ? t("advanceReference", { reference: offer.reference }) : null]
               .filter(Boolean)
               .join(" · ")}
             {invoice.status === "financed" && (
-              <p className="mt-1">{t("advanceAwaiting", { bank, remainder: f.eur(offer.remainder_amount) })}</p>
+              <p className="mt-1">{t("advanceAwaiting", { bank: nameOf(offer.bank), remainder: f.eur(offer.remainder_amount) })}</p>
             )}
           </Notice>
         )}
@@ -263,10 +265,14 @@ export function ContractorInvoiceView() {
         )}
 
         {/* The same sensor evidence as the officer sees, then one sentence per line */}
-        {published && <EvidenceView lines={published.lines} />}
+        {published && <EvidenceView service={published.service_type} lines={published.lines} />}
         <div className="rounded-xl bg-paper">
           <LinesHeading count={invoice.lines.length} />
-          {published ? <LinesTable lines={published.lines} /> : <PlainLinesTable lines={invoice.lines} />}
+          {published ? (
+            <LinesTable service={published.service_type} lines={published.lines} />
+          ) : (
+            <PlainLinesTable lines={invoice.lines} />
+          )}
         </div>
       </div>
     </>

@@ -31,7 +31,7 @@ import type {
 } from "../types";
 import {
   ADVANCE_RATE,
-  BANK_NAME,
+  BANK,
   CITY_STATUS,
   MOCK_ACCOUNTS,
   FEE_RATE,
@@ -44,7 +44,7 @@ import {
 } from "./seed";
 
 /** v2: amounts are integer cents. Older stored state is ignored. */
-const STORAGE_KEY = "apodeixi-mock-state-v2";
+const STORAGE_KEY = "apodeixi-mock-state-v3";
 /**
  * The signed-in mock account, per browser tab (sessionStorage): an officer tab and a
  * contractor tab of the same browser stay two people, as on two devices.
@@ -253,6 +253,7 @@ function offerFor(invoice: Invoice, approved: Cents): FinancingOffer | null {
   return {
     id: `fin-${invoice.id}`,
     invoice_id: invoice.id,
+    bank: BANK,
     status: "offered",
     financed_amount: financed,
     advance_rate: ADVANCE_RATE,
@@ -403,7 +404,7 @@ export const mockApi: Api = {
         update(
           invoice.id,
           { status: "financed", financing },
-          [event(invoice, { ts, type: "advance_paid", actor: BANK_NAME, amount: financing.net_amount, note: null })],
+          [event(invoice, { ts, type: "advance_paid", actor: BANK.name, amount: financing.net_amount, note: null })],
           idempotencyKey,
         ),
       ),
@@ -433,7 +434,7 @@ export const mockApi: Api = {
         remainder_paid_at: ts,
         remainder_reference: remainderReference(invoice.number, now.getTime()),
       };
-      events.push(event(invoice, { ts, type: "remainder_paid", actor: BANK_NAME, amount: offer.remainder_amount, note: null }));
+      events.push(event(invoice, { ts, type: "remainder_paid", actor: BANK.name, amount: offer.remainder_amount, note: null }));
     }
     return delay(
       update(
@@ -445,7 +446,7 @@ export const mockApi: Api = {
             amount,
             paid_at: ts,
             payee: offer ? "bank" : "contractor",
-            payee_name: offer ? BANK_NAME : invoice.contractor.name,
+            payee_name: offer ? BANK.name : invoice.contractor.name,
             reference: paymentReference(invoice.number, now.getTime()),
           },
         },
@@ -470,6 +471,8 @@ export const mockApi: Api = {
     let invoiced = ZERO;
     let verified = ZERO;
     let paidTotal = ZERO;
+    let notConfirmed = ZERO;
+    let notApproved = ZERO;
     for (const inv of paid) {
       const paidAmount = inv.payment ? inv.payment.amount : ZERO;
       const jobs = inv.lines.reduce((s, l) => s + l.quantity, 0);
@@ -479,6 +482,12 @@ export const mockApi: Api = {
       invoiced = add(invoiced, inv.amount);
       verified = add(verified, inv.verified_amount);
       paidTotal = add(paidTotal, paidAmount);
+      // What was not paid, split by why: first what the sensors did not confirm, the rest
+      // is what the officer did not approve although the sensors confirmed it.
+      const notPaid = sub(inv.amount, paidAmount);
+      const bySensors = min(notPaid, sub(inv.amount, inv.verified_amount));
+      notConfirmed = add(notConfirmed, bySensors);
+      notApproved = add(notApproved, sub(notPaid, bySensors));
       const tile = services.find((s) => s.service_type === inv.service_type);
       if (tile) {
         tile.paid_amount = add(tile.paid_amount, paidAmount);
@@ -504,7 +513,8 @@ export const mockApi: Api = {
       invoiced_amount: invoiced,
       verified_amount: verified,
       paid_amount: paidTotal,
-      not_paid_amount: sub(invoiced, paidTotal),
+      not_confirmed_amount: notConfirmed,
+      not_approved_amount: notApproved,
       services,
       payments,
     };

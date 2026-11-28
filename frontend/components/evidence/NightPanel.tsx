@@ -2,12 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { useState, type CSSProperties, type MouseEvent } from "react";
-import type { InvoiceLine } from "@/lib/api/types";
+import type { InvoiceLine, NightReading } from "@/lib/api/types";
 import { cutoffDate } from "@/lib/evidence";
 import { useEvidenceText } from "@/lib/useEvidenceText";
 import { useFormat } from "@/lib/useFormat";
 import { Dot } from "../Dots";
-import { EvidencePanel, LegendItem, ROW, RowLabel, RowNote } from "./panel";
+import { EvidencePanel, EvidenceTable, LegendItem, ROW, RowLabel, RowNote } from "./panel";
 import { Tooltip, type Tip } from "./Tooltip";
 
 /** One date on the axis: the day over its month, so every column carries both ("30" / "Nov", "1" / "Dec"). */
@@ -35,11 +35,20 @@ export function NightPanel({ lines, animate }: { lines: InvoiceLine[]; animate: 
 
   const longest = lines.reduce((a, b) => (b.evidence.nights.length > a.evidence.nights.length ? b : a));
   const dates = longest.evidence.nights.map((n) => n.night);
+  if (dates.length === 0) return null;
   const deadline = cutoffDate(longest.evidence.cutoff);
   const firstAfter = dates.findIndex((d) => d > deadline);
   const hasDeadline = firstAfter > 0;
   const edge = (i: number) => (hasDeadline && i === firstAfter ? "border-l border-paper/60" : "");
+  const title = t("nights", { period: f.period(dates[0], dates[dates.length - 1]) });
 
+  // Every line on the shared axis: a night the device did not report is "no data".
+  const rows = lines.map((line) => {
+    const byNight = new Map(line.evidence.nights.map((n) => [n.night, n]));
+    return { line, nights: dates.map((date): NightReading => byNight.get(date) ?? { night: date, state: "no_data" }) };
+  });
+
+  // Hover on a pointer, tap on a touch screen.
   function show(event: MouseEvent<HTMLSpanElement>, label: string) {
     const box = event.currentTarget.getBoundingClientRect();
     setTip({ x: box.left + box.width / 2, y: box.top, text: label });
@@ -53,7 +62,7 @@ export function NightPanel({ lines, animate }: { lines: InvoiceLine[]; animate: 
 
   return (
     <EvidencePanel
-      title={t("nights", { period: f.period(dates[0], dates[dates.length - 1]) })}
+      title={title}
       className={animate ? "light-up" : ""}
       legend={
         <>
@@ -61,6 +70,13 @@ export function NightPanel({ lines, animate }: { lines: InvoiceLine[]; animate: 
           <LegendItem swatch={<Dot state="dark" size={10} />}>{t("darkAtNight")}</LegendItem>
           <LegendItem swatch={<Dot state="no_data" size={10} />}>{t("noData")}</LegendItem>
         </>
+      }
+      table={
+        <EvidenceTable
+          caption={hasDeadline ? `${title}. ${t("deadline", { date: f.day(deadline) })}` : title}
+          dates={dates}
+          rows={rows.map(({ line, nights }) => ({ line, cells: nights.map(text.nightCell), note: text.panelNote(line) }))}
+        />
       }
     >
       <div className="mt-1 grid items-center overflow-x-auto" style={grid} onMouseLeave={() => setTip(null)}>
@@ -71,22 +87,20 @@ export function NightPanel({ lines, animate }: { lines: InvoiceLine[]; animate: 
         ))}
         <span />
 
-        {lines.map((line) => (
-          <div key={line.id} className="contents" role="row">
+        {rows.map(({ line, nights }) => (
+          <div key={line.id} className="contents">
             <RowLabel line={line} />
-            {dates.map((date, i) => {
-              const night = line.evidence.nights.find((n) => n.night === date) ?? { night: date, state: "no_data" as const };
-              return (
-                <span
-                  key={date}
-                  className={`${ROW} justify-center ${edge(i)}`}
-                  style={{ ["--col" as string]: i }}
-                  onMouseEnter={(e) => show(e, text.night(night))}
-                >
-                  <Dot state={night.state} />
-                </span>
-              );
-            })}
+            {nights.map((night, i) => (
+              <span
+                key={night.night}
+                className={`${ROW} justify-center ${edge(i)}`}
+                style={{ ["--col" as string]: i }}
+                onMouseEnter={(e) => show(e, text.night(night))}
+                onClick={(e) => show(e, text.night(night))}
+              >
+                <Dot state={night.state} />
+              </span>
+            ))}
             <RowNote>{text.panelNote(line)}</RowNote>
           </div>
         ))}

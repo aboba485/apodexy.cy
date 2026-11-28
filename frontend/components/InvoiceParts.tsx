@@ -12,7 +12,7 @@ export function ConfirmedOf({ confirmed, total }: { confirmed: Cents; total: Cen
         confirmed: f.eurShort(confirmed),
         total: f.eurShort(total),
         green: (chunks) => <span className="text-confirmed">{chunks}</span>,
-        muted: (chunks) => <span className="font-normal text-silent">{chunks}</span>,
+        muted: (chunks) => <span className="font-normal text-muted">{chunks}</span>,
       })}
     </p>
   );
@@ -25,7 +25,7 @@ export function LinesHeading({ count }: { count: number }) {
     <h2 className="px-5 pb-1 pt-4 text-base font-semibold text-ink">
       {t.rich("linesHeading", {
         count,
-        muted: (chunks) => <span className="font-normal text-silent">{chunks}</span>,
+        muted: (chunks) => <span className="font-normal text-muted">{chunks}</span>,
       })}
     </h2>
   );

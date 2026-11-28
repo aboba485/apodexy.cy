@@ -123,6 +123,8 @@ export interface InvoiceLine extends InvoiceLineItem {
 export interface FinancingOffer {
   id: string;
   invoice_id: string;
+  /** The bank that makes the offer and pays the advance. */
+  bank: Party;
   status: FinancingStatus;
   /** min(approved amount, verified amount). */
   financed_amount: Cents;
@@ -304,7 +306,10 @@ export interface PublicSummary {
   invoiced_amount: Cents;
   verified_amount: Cents;
   paid_amount: Cents;
-  not_paid_amount: Cents;
+  /** Invoiced work the sensors did not confirm, which was therefore not paid. */
+  not_confirmed_amount: Cents;
+  /** Work the sensors confirmed that the officer still did not approve for payment. */
+  not_approved_amount: Cents;
   services: PublicServiceTotal[];
   payments: PublicPayment[];
 }

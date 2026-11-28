@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { ConfirmStep, type ConfirmRow } from "@/components/ConfirmStep";
 import { api } from "@/lib/api";
 import type { Invoice } from "@/lib/api/types";
@@ -10,9 +10,10 @@ import { sub, type Cents } from "@/lib/money";
 import { useAttemptKey } from "@/lib/useAttemptKey";
 import { useErrorText } from "@/lib/useErrorText";
 import { useFormat } from "@/lib/useFormat";
+import { usePartyName } from "@/lib/usePartyName";
 
 const inputClass =
-  "w-full rounded-md border border-ink/20 bg-paper px-3 py-2 text-sm text-ink outline-none placeholder:text-silent focus:border-night focus:ring-2 focus:ring-night/20";
+  "w-full rounded-md border border-ink/20 bg-paper px-3 py-2 text-sm text-ink placeholder:text-muted";
 const primaryButton =
   "inline-flex w-full items-center justify-center rounded-md bg-night px-4 py-3 text-center text-sm font-semibold text-paper hover:bg-night/90 disabled:cursor-not-allowed disabled:bg-silent";
 const secondaryButton =
@@ -23,14 +24,19 @@ const dangerButton =
 function Row({ label, children, strong }: { label: string; children: ReactNode; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2 text-sm">
-      <dt className="text-ink/70">{label}</dt>
+      <dt className="text-muted">{label}</dt>
       <dd className={`text-right text-ink ${strong ? "text-base font-extrabold" : "font-semibold"}`}>{children}</dd>
     </div>
   );
 }
 
-function Heading({ children }: { children: ReactNode }) {
-  return <h2 className="text-base font-semibold text-ink">{children}</h2>;
+/** A heading of the order. With a ref it can take focus from code, to announce a new state. */
+function Heading({ children, ref }: { children: ReactNode; ref?: Ref<HTMLHeadingElement> }) {
+  return (
+    <h2 ref={ref} tabIndex={ref ? -1 : undefined} className="text-base font-semibold text-ink">
+      {children}
+    </h2>
+  );
 }
 
 /**
@@ -83,7 +89,7 @@ export function PaymentOrder({ invoice, onChange }: Props) {
   const t = useTranslations("order");
   const tc = useTranslations("common");
   const f = useFormat();
-  const bank = tc("bank");
+  const nameOf = usePartyName();
   const keyFor = useAttemptKey();
   const [busy, setBusy] = useState(false);
   const text = useErrorText();
@@ -92,12 +98,22 @@ export function PaymentOrder({ invoice, onChange }: Props) {
   const [stamped, setStamped] = useState(false);
   // Paying is a second, explicit step: the order first shows what will be paid and to whom.
   const [confirmingPay, setConfirmingPay] = useState(false);
+  // After Approve, Reject or Pay the order changes under the button that was pressed:
+  // focus moves to the heading that says what the order is now.
+  const statusHeading = useRef<HTMLHeadingElement>(null);
+  const acted = useRef(false);
+  useEffect(() => {
+    if (!acted.current) return;
+    acted.current = false;
+    statusHeading.current?.focus();
+  }, [invoice.status]);
 
   async function run(action: () => Promise<Invoice>, onDone?: () => void) {
     setBusy(true);
     setError(null);
     try {
       const updated = await action();
+      acted.current = true;
       onDone?.();
       onChange(updated);
     } catch (e) {
@@ -116,7 +132,9 @@ export function PaymentOrder({ invoice, onChange }: Props) {
   } else if (invoice.status === "approved" || invoice.status === "financed") {
     // With an advance the payment goes to the bank, which keeps its advance and passes on the remainder.
     const offer = invoice.status === "financed" ? invoice.financing : null;
-    const payee = offer ? bank : invoice.contractor.name;
+    const payee = offer ? nameOf(offer.bank) : invoice.contractor.name;
+    // The bank that may still advance the money, while nobody has taken its offer.
+    const offering = !offer && invoice.financing ? nameOf(invoice.financing.bank) : null;
     const withheld = sub(invoice.amount, approved);
     const rows: ConfirmRow[] = [
       { label: t("amount"), value: f.eur(approved), strong: true },
@@ -124,14 +142,14 @@ export function PaymentOrder({ invoice, onChange }: Props) {
     ];
     if (offer) {
       rows.push(
-        { label: t("bankKeeps", { bank }), value: f.eur(offer.advance_amount) },
+        { label: t("bankKeeps", { bank: payee }), value: f.eur(offer.advance_amount) },
         { label: t("contractorGets"), value: f.eur(offer.remainder_amount) },
       );
     }
     body = (
       <>
         <div className="min-h-[104px] pr-[132px]">
-          <Heading>{offer ? t("financedTitle") : t("approvedTitle")}</Heading>
+          <Heading ref={statusHeading}>{offer ? t("financedTitle", { bank: payee }) : t("approvedTitle")}</Heading>
           <p className="mt-1 text-3xl font-extrabold tracking-tight text-ink">{f.eur(approved)}</p>
         </div>
         {confirmingPay ? (
@@ -153,7 +171,7 @@ export function PaymentOrder({ invoice, onChange }: Props) {
             {offer && (
               <p className="mt-2 rounded-md bg-limestone p-3 text-sm text-ink">
                 {t("financedNote", {
-                  bank,
+                  bank: payee,
                   advance: f.eur(offer.advance_amount),
                   remainder: f.eur(offer.remainder_amount),
                 })}
@@ -174,7 +192,7 @@ export function PaymentOrder({ invoice, onChange }: Props) {
             <button type="button" onClick={() => setConfirmingPay(true)} className={`mt-4 ${primaryButton}`}>
               {t("pay", { amount: f.eurShort(approved), payee })}
             </button>
-            {!offer && <p className="mt-3 text-xs text-silent">{t("advanceHint", { bank })}</p>}
+            {offering && <p className="mt-3 text-xs text-muted">{t("advanceHint", { bank: offering })}</p>}
           </>
         )}
       </>
@@ -182,15 +200,16 @@ export function PaymentOrder({ invoice, onChange }: Props) {
   } else if (invoice.status === "paid" && invoice.payment) {
     const p = invoice.payment;
     const offer = p.payee === "bank" ? invoice.financing : null;
+    const paidTo = offer ? nameOf(offer.bank) : p.payee_name;
     const notPaid = sub(invoice.amount, p.amount);
     body = (
       <>
         <div className="min-h-[104px] pr-[132px]">
-          <Heading>{t("paidTitle")}</Heading>
+          <Heading ref={statusHeading}>{t("paidTitle")}</Heading>
           <p className="mt-1 text-3xl font-extrabold tracking-tight text-confirmed">{f.eur(p.amount)}</p>
         </div>
         <dl className="mt-2 divide-y divide-ink/10">
-          <Row label={t("paidTo")}>{p.payee === "bank" ? bank : p.payee_name}</Row>
+          <Row label={t("paidTo")}>{paidTo}</Row>
           <Row label={t("date")}>{f.dateTime(p.paid_at)}</Row>
           <Row label={t("reference")}>
             <span className="whitespace-nowrap">{p.reference}</span>
@@ -202,9 +221,9 @@ export function PaymentOrder({ invoice, onChange }: Props) {
           )}
         </dl>
         {offer && (
-          <p className="mt-3 text-xs text-silent">
+          <p className="mt-3 text-xs text-muted">
             {t("repaidNote", {
-              bank,
+              bank: paidTo,
               advance: f.eur(offer.advance_amount),
               remainder: f.eur(offer.remainder_amount),
             })}
@@ -215,7 +234,7 @@ export function PaymentOrder({ invoice, onChange }: Props) {
   } else {
     body = (
       <>
-        <Heading>{t("rejectedTitle")}</Heading>
+        <Heading ref={statusHeading}>{t("rejectedTitle")}</Heading>
         <p className="mt-3 rounded-md bg-limestone p-3 text-sm text-ink">{invoice.rejection_reason}</p>
         <dl className="mt-2 divide-y divide-ink/10">
           {invoice.decided_by && <Row label={t("rejectedBy")}>{invoice.decided_by}</Row>}
@@ -227,7 +246,7 @@ export function PaymentOrder({ invoice, onChange }: Props) {
 
   return (
     <section className="relative rounded-xl bg-paper shadow-order">
-      <header className="flex items-baseline justify-between gap-3 border-b border-dashed border-ink/25 px-5 py-3 text-xs text-silent">
+      <header className="flex items-baseline justify-between gap-3 border-b border-dashed border-ink/25 px-5 py-3 text-xs text-muted">
         <span className="font-semibold text-ink">{t("title")}</span>
         <span>{invoice.number}</span>
       </header>
@@ -326,19 +345,26 @@ function AwaitingDecision({
         <Row label={t("payTo")}>{invoice.contractor.name}</Row>
         <div className="flex items-center justify-between gap-4 py-2">
           <dt>
-            <label htmlFor="amount" className="text-sm text-ink/70">
+            <label htmlFor="amount" className="text-sm text-muted">
               {t("amountToPay")}
             </label>
           </dt>
+          {/* The euro sign sits where the language writes it: "€680.00", "680,00 €". */}
           <dd className="relative w-40">
-            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-base text-silent">€</span>
+            <span
+              className={`pointer-events-none absolute inset-y-0 flex items-center text-base text-muted ${f.euroAfter ? "right-3" : "left-3"}`}
+              aria-hidden
+            >
+              €
+            </span>
             <input
               id="amount"
               inputMode="decimal"
               value={amountText}
               onChange={(e) => setAmountText(e.target.value)}
               aria-invalid={amount === null}
-              className={`${inputClass} pl-7 text-right text-xl font-extrabold`}
+              aria-describedby={amount === null ? "amount-hint amount-confirmed" : "amount-confirmed"}
+              className={`${inputClass} text-right text-xl font-extrabold ${f.euroAfter ? "pr-8" : "pl-7"}`}
             />
           </dd>
         </div>
@@ -354,16 +380,18 @@ function AwaitingDecision({
         </Row>
       </dl>
       {amount === null && (
-        <p className="mt-1 text-sm text-withheld" aria-live="polite">
+        <p id="amount-hint" className="mt-1 text-sm text-withheld" aria-live="polite">
           {t("amountHint", { amount: f.eur(invoice.amount) })}
         </p>
       )}
-      <p className="mt-1 text-xs text-silent">{t("confirmedBySensors", { amount: f.eur(invoice.verified_amount) })}</p>
+      <p id="amount-confirmed" className="mt-1 text-xs text-muted">
+        {t("confirmedBySensors", { amount: f.eur(invoice.verified_amount) })}
+      </p>
 
       {differs && (
         <div className="mt-3">
           <label htmlFor="note" className="block text-sm font-semibold text-ink">
-            {t("note")} <span className="font-normal text-ink/70">{t("noteRequired")}</span>
+            {t("note")} <span className="font-normal text-muted">{t("noteRequired")}</span>
           </label>
           <textarea
             id="note"
@@ -389,7 +417,7 @@ function AwaitingDecision({
           {t("reject")}
         </button>
       </div>
-      <p className="mt-3 text-xs text-silent">{t("approveHint")}</p>
+      <p className="mt-3 text-xs text-muted">{t("approveHint")}</p>
     </>
   );
 }

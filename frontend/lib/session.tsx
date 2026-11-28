@@ -106,12 +106,18 @@ export const ROLE_HOME: Record<SessionRole, string> = {
   contractor: "/contractor/invoices",
 };
 
+/** A backslash (browsers read it as "/") or a control character (browsers drop it), anywhere. */
+function unsafeInPath(path: string): boolean {
+  return path.includes("\\") || [...path].some((char) => char.charCodeAt(0) < 32);
+}
+
 /**
  * The page to open after signing in: the requested one when it is a path inside this app
- * that the role may see, else the role's home. Never another site.
+ * that the role may see, else the role's home. Never another site: `next` must start with
+ * exactly one "/" and carry nothing a browser could turn into "//host".
  */
 export function afterSignIn(next: string | null, role: SessionRole): string {
-  const inside = next !== null && next.startsWith("/") && !next.startsWith("//") && !next.includes("://");
+  const inside = next !== null && next.startsWith("/") && !next.startsWith("//") && !unsafeInPath(next);
   if (!inside || next.startsWith("/login")) return ROLE_HOME[role];
   const area = (Object.keys(ROLE_HOME) as SessionRole[]).find((r) => next === `/${r}` || next.startsWith(`/${r}/`));
   return area && area !== role ? ROLE_HOME[role] : next;

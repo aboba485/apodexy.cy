@@ -58,6 +58,8 @@ export interface Format {
   monthName(month: string): string;
   /** An amount as typed in an input: "680.00" in English, "680,00" in Greek, no grouping. */
   amountInput(amount: Cents): string;
+  /** True where the euro sign follows the amount ("680,00 €"): an amount input shows it on that side. */
+  euroAfter: boolean;
   /** How long ago, against a clock reading `now` (ms UTC): "2 min ago", then the date after a day. */
   ago(value: DateInput, now: number): string;
 }
@@ -134,6 +136,7 @@ function createFormat(locale: Locale): Format {
     // A month name alone is genitive in Greek ("Νοεμβρίου"); next to a year it is nominative.
     monthName: (month) => partsOf(monthYear, midMonth(month).getTime()).month,
     amountInput: (amount) => plain.format(toEuros(amount)),
+    euroAfter: eurFull.formatToParts(1).findIndex((part) => part.type === "currency") > 0,
     ago(value, now) {
       const minutes = Math.max(0, Math.floor((now - toDate(value).getTime()) / 60_000));
       if (minutes < 60) return relative.format(-minutes, "minute");

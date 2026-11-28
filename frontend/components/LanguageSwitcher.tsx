@@ -21,7 +21,7 @@ export function LanguageSwitcher({ tone = "night" }: { tone?: "night" | "paper" 
     if (locale !== current) router.replace(currentLocalPath(), { locale, scroll: false });
   }
 
-  const idle = tone === "night" ? "text-paper/70 hover:text-paper" : "text-ink/60 hover:text-ink";
+  const idle = tone === "night" ? "text-paper/70 hover:text-paper" : "text-muted hover:text-ink";
   const active = tone === "night" ? "text-paper" : "text-ink";
   return (
     <nav aria-label={t("language")} className="flex shrink-0 items-center text-sm font-semibold">

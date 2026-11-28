@@ -11,7 +11,7 @@ export interface ConfirmRow {
 
 const TONES = {
   paper: {
-    label: "text-ink/70",
+    label: "text-muted",
     value: "text-ink",
     divide: "divide-ink/10",
     confirm: "bg-night text-paper hover:bg-night/90 disabled:bg-silent",
@@ -62,7 +62,7 @@ export function ConfirmStep({
   const c = TONES[tone];
   return (
     <div role="group" aria-labelledby={id}>
-      <h3 id={id} ref={heading} tabIndex={-1} className={`text-base font-semibold outline-none ${c.value}`}>
+      <h3 id={id} ref={heading} tabIndex={-1} className={`text-base font-semibold ${c.value}`}>
         {title}
       </h3>
       <dl className={`mt-2 divide-y ${c.divide}`}>

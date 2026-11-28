@@ -11,10 +11,11 @@ export function AmountChange({ amount, verified }: { amount: Cents; verified: Ce
   }
   return (
     <span className="whitespace-nowrap" title={t("title")}>
-      <span className="text-silent">{f.eur(amount)}</span>
-      <span className="px-1.5 text-silent" aria-label={t("arrow")}>
+      <span className="text-muted">{f.eur(amount)}</span>
+      <span className="px-1.5 text-muted" aria-hidden>
         →
       </span>
+      <span className="sr-only">{t("arrow")} </span>
       <span className="font-semibold text-ink">{f.eur(verified)}</span>
     </span>
   );

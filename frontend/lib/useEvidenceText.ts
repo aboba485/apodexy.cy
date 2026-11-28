@@ -24,6 +24,12 @@ export function useEvidenceText() {
           : t("nightWatts", { ...values, watts: Math.round(night.watts) });
       },
 
+      /** One night as a table cell for screen readers: "Lit, 62 W". */
+      nightCell(night: NightReading): string {
+        const state = t(`nightState.${night.state}`);
+        return night.watts === undefined ? state : `${state}, ${t("watts", { watts: Math.round(night.watts) })}`;
+      },
+
       /** Short note at the end of a problem row in the night panel, e.g. "4 W, offline". */
       panelNote(line: InvoiceLine): string | null {
         if (line.verdict === "confirmed") return null;
@@ -88,6 +94,8 @@ export function useEvidenceText() {
           return last ? t("light.noDataSince", { date: f.date(last) }) : t("light.noData");
         }
         const after = nightsAfterCutoff(ev.nights, ev.cutoff);
+        // Nothing to count yet: "every night" about zero nights would be a false claim.
+        if (after.length === 0) return t("light.noNightsYet");
         const lit = line.verdict === "confirmed";
         const count = after.filter((n) => n.state === (lit ? "lit" : "dark")).length;
         const all = count === after.length;

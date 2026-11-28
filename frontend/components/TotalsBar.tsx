@@ -36,7 +36,7 @@ export function TotalsBar({ amounts }: { amounts: Record<Verdict, Cents> }) {
         {SEGMENTS.map((s) => (
           <li
             key={s.verdict}
-            className={`flex items-center gap-1.5 ${amounts[s.verdict] > 0 ? "text-ink" : "text-silent"}`}
+            className={`flex items-center gap-1.5 ${amounts[s.verdict] > 0 ? "text-ink" : "text-muted"}`}
           >
             <span className={`h-2.5 w-2.5 rounded-full ${s.color}`} aria-hidden />
             {tv(s.verdict)}

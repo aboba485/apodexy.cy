@@ -117,13 +117,13 @@ function ServiceRow({ total }: { total: PublicServiceTotal }) {
         <Icon className="h-4 w-4" aria-hidden />
       </span>
       {/* Never narrower than its longest word ("απορριμμάτων"): the amounts wrap instead. */}
-      <span className={`flex-1 text-sm font-semibold ${empty ? "text-silent" : "text-ink"}`}>
+      <span className={`flex-1 text-sm font-semibold ${empty ? "text-muted" : "text-ink"}`}>
         {ts(`${total.service_type}.label`)}
       </span>
       {empty ? (
-        <span className="text-sm text-silent">{t("noPayments")}</span>
+        <span className="text-sm text-muted">{t("noPayments")}</span>
       ) : (
-        <span className="min-w-0 text-right text-sm text-ink/70">
+        <span className="min-w-0 text-right text-sm text-muted">
           {t.rich("servicePaid", {
             amount: f.eurRound(total.paid_amount),
             strong: (chunks) => <span className="text-base font-extrabold text-ink">{chunks}</span>,
@@ -154,7 +154,7 @@ function PaymentRow({ payment }: { payment: PublicPayment }) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-ink">{payment.contractor_name}</p>
-        <p className="text-xs text-ink/70">
+        <p className="text-xs text-muted">
           {t("paymentLine", {
             date: f.day(payment.paid_at),
             service,
@@ -163,7 +163,7 @@ function PaymentRow({ payment }: { payment: PublicPayment }) {
           })}
         </p>
       </div>
-      <p className="shrink-0 text-right text-sm text-ink/70">
+      <p className="shrink-0 text-right text-sm text-muted">
         {t.rich("paymentPaid", {
           amount: f.eurRound(payment.paid_amount),
           strong: (chunks) => <span className="font-extrabold text-ink">{chunks}</span>,
@@ -221,7 +221,7 @@ export default function PublicPage() {
               </p>
             )}
             {!summary && !error && (
-              <p role="status" className="mt-4 text-base text-silent">
+              <p role="status" className="mt-4 text-base text-muted">
                 {tc("loading")}
               </p>
             )}
@@ -233,12 +233,22 @@ export default function PublicPage() {
                   amount: f.eurRound(summary.paid_amount),
                   green: (chunks) => <span className="font-extrabold text-confirmed">{chunks}</span>,
                 })}{" "}
-                {summary.not_paid_amount > 0
+                {summary.not_confirmed_amount > 0
                   ? t.rich("notPaid", {
-                      amount: f.eurRound(summary.not_paid_amount),
+                      amount: f.eurRound(summary.not_confirmed_amount),
                       strong: (chunks) => <span className="font-extrabold">{chunks}</span>,
                     })
                   : t("allConfirmed")}
+                {/* A different reason, said separately: the sensors confirmed it, the officer did not approve it. */}
+                {summary.not_approved_amount > 0 && (
+                  <>
+                    {" "}
+                    {t.rich("notApproved", {
+                      amount: f.eurRound(summary.not_approved_amount),
+                      strong: (chunks) => <span className="font-extrabold">{chunks}</span>,
+                    })}
+                  </>
+                )}
               </p>
             )}
           </section>
@@ -277,14 +287,14 @@ export default function PublicPage() {
                     <p className="text-sm font-semibold text-ink">
                       {t("stepNumber", { number: i + 1, title: t(`${step.key}Title`) })}
                     </p>
-                    <p className="text-sm text-ink/70">{t(`${step.key}Text`)}</p>
+                    <p className="text-sm text-muted">{t(`${step.key}Text`)}</p>
                   </div>
                 </li>
               ))}
             </ol>
           </section>
 
-          {DEMO_MODE && <p className="text-xs text-silent">{tc("demoBuild")}</p>}
+          {DEMO_MODE && <p className="text-xs text-muted">{tc("demoBuild")}</p>}
         </div>
       </main>
     </>

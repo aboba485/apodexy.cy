@@ -30,12 +30,12 @@ export function ResetDemo() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12">
       <h1 className="text-xl font-semibold tracking-tight text-ink">{t("title")}</h1>
-      <p className="mt-2 text-sm text-ink/70">{t("text")}</p>
+      <p className="mt-2 text-sm text-muted">{t("text")}</p>
       <button
         type="button"
         onClick={reset}
         disabled={state === "working"}
-        className="mt-6 inline-flex items-center justify-center gap-2 rounded-md bg-night px-4 py-2.5 text-sm font-semibold text-paper hover:bg-night disabled:opacity-50"
+        className="mt-6 inline-flex items-center justify-center gap-2 rounded-md bg-night px-4 py-2.5 text-sm font-semibold text-paper hover:bg-night/90 disabled:opacity-50"
       >
         <RotateCcw className="h-4 w-4" aria-hidden />
         {state === "working" ? t("working") : t("button")}

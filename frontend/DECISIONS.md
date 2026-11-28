@@ -12,7 +12,7 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Apodeixi verifies all city services. Street lights are one of four (lights, bins, cameras, info screens), never the default framing: shared screens, copy and empty states speak about "work" and "sensors", not lamps.
 
 ## Visual system
-- "Night proof" tokens: night #0F1B2D, ink #1A2333, lamp #F5B53F, paper #FFFFFF, limestone #EEF1F4, confirmed #1E7A5A, withheld #B5463C, silent #8B95A5. Tabular figures, sentence case, no monospace.
+- "Night proof" tokens: night #0F1B2D, ink #1A2333, lamp #F5B53F, paper #FFFFFF, limestone #EEF1F4, confirmed #1E7A5A, withheld #B5463C, muted #5F6979 (secondary text), silent #8B95A5 (glyphs only). Tabular figures, sentence case, no monospace.
 - Font: IBM Plex Sans, subsets latin + greek, weights 400 / 600 / 700. Public Sans has no Greek glyphs, so Greek fell back to a system font; IBM Plex Sans was the first of the candidates (IBM Plex Sans, Commissioner, Noto Sans) that builds with both subsets. Its heaviest weight is 700, so extra-bold headlines render at 700.
 - Night header with the "Smart Nicosia connected" chip. The role switcher is a demo control (see Sign-in and demo mode).
 - Header chip: "Smart Nicosia connected · 425 sensors in use · synced 2 min ago". The count is the sum of city_status over the four services, the same number as the public hero; the sync time comes from synced_at. No literals in the header component.
@@ -55,10 +55,25 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Auth is part of the data layer (Api.getSession, signIn, signOut, signInAsDemo). signIn returns null for a wrong email or password and throws for anything else. httpApi has the same methods on provisional paths (/api/auth/session, /api/auth/sign-in, /api/auth/sign-out) until the AGENTS.md contract names them; it sends cookies (credentials: include). The two demo helpers (signInAsDemo, resetDemo) exist only on the mock: httpApi answers them with "not found", because demo mode is never built against the real backend.
 - Mock accounts live in lib/api/mock/seed.ts: one officer of Nicosia Municipality (Eleni Georgiou) and one person at the demo lighting contractor (Andreas Christou). Their emails end in .test and their passwords are mock test values, not real credentials. No tokens or secrets are in the repo.
 - The mock keeps the signed-in account per browser tab (sessionStorage), so an officer tab and a contractor tab of one browser stay two people, as on two devices. Invoice state stays shared across tabs (localStorage).
-- SessionProvider (lib/session.tsx) holds the session for the whole app; RequireSession guards the officer and contractor workspaces inside AppShell. Anyone without the right role goes to /login?next=<page> and returns there after signing in; a next path into the other role's area, or outside the app, falls back to the role's home. Right after Sign out the guard opens a plain /login.
+- SessionProvider (lib/session.tsx) holds the session for the whole app; RequireSession guards the officer and contractor workspaces inside AppShell. Without a session the user goes to /login?next=<page> and returns there after signing in. A signed-in user of the other role stays on the page and reads "You are signed in as <name> (<role>). This page is for <role>.", with a link to their own workspace and Sign out; nobody with a valid session is bounced to the login page. A next path into the other role's area falls back to the role's home. next must start with exactly one "/" and contain no backslash or control character; anything else ("//host", "/\\host", a full URL) is ignored. Right after Sign out the guard opens a plain /login.
 - In demo mode the role switcher, the landing page cards and the reset page links sign in as the matching demo account before opening the workspace (RoleLink): one click, as before. Public stays open without a session, and so does /login.
 - The guarded layouts and pages set `instant = false` (Cache Components): they wait for the session check by design, so Next does not flag them in dev. The two list pages are therefore thin server pages around client views (InvoiceInbox, ContractorInvoiceList), like the invoice pages. The client guard only hides UI; protecting data is the API's job.
 - Login page /[locale]/login on the night colour: wordmark, a row of five lit lamps, title, one sentence, email and password, Sign in (busy and error states, "Email or password is incorrect"), language switcher, and in demo mode two quiet demo-account links. No sign-up and no password reset.
+
+## Accessibility
+- Text colours: `ink` for content, `muted` (#5F6979, 5.6:1 on paper) for every secondary text: table headers, hints, timestamps, labels, footer, closed rows. `silent` (#8B95A5) is too light for text and is used only for glyphs, strokes and icons (no-data glyphs, the fill line, a closed row's service icon, a disabled arrow).
+- One focus ring for every control, set once in globals.css: a solid 2 px night ring between two paper rings, so it reads on paper, limestone and night alike. Inputs carry no focus style of their own. Headings that only take focus from code (tabindex -1) show no ring.
+- Evidence panels are drawings: the drawn grid is hidden from screen readers and each panel carries the same evidence as a visually hidden table (EvidenceTable: one row per device, one column per date, the verdict and the note in words). Chosen over focusable cells: a panel can hold 140 cells, which would be 140 tab stops. Sighted users get the per-night detail on hover and on tap; nothing on the page needs the tooltip to be understood (the dots, the axis and the row notes say it). No ARIA row roles outside real tables.
+- Offline days in an uptime strip are hatched (`.hatch`): different from online by pattern, not by colour alone.
+- Words meant only for screen readers are visually hidden text, never aria-label on a plain span. aria-label stays on elements with a role (img, nav, button).
+- The amount field names its hints with aria-describedby (the amount confirmed by sensors, and the error when the value is unreadable).
+- After Approve, Reject or Pay, focus moves to the heading of the payment order that states the new state, so a keyboard or screen-reader user is told what happened.
+- The euro sign in the amount field sits where the language writes it: before the number in English, after it in Greek ("680,00 €"). Format.euroAfter decides.
+
+## Navigation
+- Unknown addresses show a branded, localized not-found page on the night colour (app/[locale]/not-found.tsx) with HTTP 404; a catch-all page under each language routes every unmatched path to it.
+- Demo mode on a phone: the role switcher is one button that opens the same three roles (a row of three from 768 px up). Without demo mode the header shows the user and Sign out as before.
+- A demo sign-in that fails (RoleLink) says why in a floating alert and stays on the page.
 
 ## Build flags
 - Two build-time flags, both fail closed (lib/config.ts): NEXT_PUBLIC_USE_MOCKS and NEXT_PUBLIC_DEMO_MODE accept exactly "true" or "false". Unset: mocks are on in development and off in production; demo mode is on only in development on mocks. A production build with no environment variables ships no mock data and no demo controls.
@@ -79,9 +94,13 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Waste collection: as in the first build — mini fill-level chart per line in the lines table with "73% → 8%". No dark panel, no night grid.
 - Cameras / info screens: uptime strip, one segment per day.
 - The mapping lives in components/evidence/EvidenceView.tsx. A service has either a dark panel above the lines table (lights, cameras, info screens) or a small chart inside each table row (bins). Screens render EvidenceView and LinesTable and never check the service.
-- Uptime strip: online = confirmed green, offline = silent grey, no data = dashed outline. Dates at both ends of the axis, each day in the tooltip ("9 Nov · Offline"), row note "11 of 14 days online" (cameras) or "9 of 15 days healthy" (info screens). No entrance animation.
+- Uptime strip: online = confirmed green, offline = silent grey with a hatch, no data = dashed outline. Dates at both ends of the axis, each day in the tooltip ("9 Nov · Offline"), row note "11 of 14 days online" (cameras) or "9 of 15 days healthy" (info screens). No entrance animation.
 - Bin chart: the "73% → 8%" label sits to the upper right of the collection point, where the level is always low, so it never crosses the line. Text stays at 13 px.
 - Data shape: Evidence carries nights (lights), days (cameras, info screens) and readings + pickups (bins); the unused ones are empty.
+- The view is chosen by the invoice's service_type (EvidenceView), not by what its lines contain, so an invoice with no lines still resolves: its panel is absent and the lines table says "This invoice has no lines."
+- The work named in an invoice header is the service name from the messages ("Street lights"), not the description of the first line.
+- A street light with no night after the repair deadline yet reads "No nights after the repair yet.", never "every night".
+- Uptime panels on a phone stack each row: device name, the strip at full width, then the note under it.
 
 ## Data layer
 - Ownership: contractor screens call getMyInvoices() and getMyInvoice(id). The session decides whose invoices these are; the client never sends a contractor id. Another contractor's invoice is "not found" (404), also in the mock. Officer calls need an officer session (401 without one, 403 with the wrong role).
@@ -106,6 +125,7 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - The mock's stored state moved to apodeixi-mock-state-v2 (cents, idempotency keys); older stored state is ignored.
 
 ## Amounts and copy
+- The financing bank is data: every advance offer carries its bank as a party (FinancingOffer.bank, with a name per language), and every text that names the bank takes it from there. No message hard-codes the name or an abbreviation, except the landing-page sentence about the product.
 - Headlines and buttons without cents; tables and payment order with cents.
 - Closed invoices show a neutral result ("8 of 10 confirmed").
 
@@ -116,10 +136,13 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Counts come from city_status in the public summary: one entry per service with total, active, faulty and silent. The headline number is their sum. Column widths follow the device counts so the dots are equally dense.
 - The hero and its h1 sit inside main.
 - Empty month: one line; switcher only moves between months with data.
+- Money that was not paid is split by reason: not_confirmed_amount (the sensors did not confirm the work) and not_approved_amount (the sensors confirmed it, the officer still did not approve it). The page says the two in separate sentences; the second appears only when it is above zero. invoiced = paid + not confirmed + not approved.
 
 ## Officer inbox
 - A service icon starts each row. Contractor names truncate with an ellipsis below 1600 px; the full name is in the tooltip.
 - Invoices are ordered by decision state, then newest first, so the four services interleave.
+- "This month" strip: the invoiced amount in four parts that add up to it. Decided invoices split into confirmed and withheld (only the part the sensors did not confirm is called "withheld"); rejected invoices and invoices awaiting a decision are shown in full as their own parts, and only when above zero. Nothing invoiced: one line and no bar. The totals are summed from the inbox list for now (marked TODO in InvoiceInbox.tsx): they belong to the API.
+- A financed invoice has one status badge, "Advance paid by <bank>", not two.
 
 ## Mock data
 - Cameras and info screens: an illustrative example SLA, not a real contract term: offline on at most one day of the period still counts as confirmed.

@@ -6,9 +6,10 @@ import { ApiProblem, LoadingState } from "@/components/states";
 import { AdvanceAvailableBadge, StatusBadge } from "@/components/badges";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
-import type { MyInvoiceListItem } from "@/lib/api/types";
+import type { MyInvoiceListItem, Party } from "@/lib/api/types";
 import { add, ZERO, type Cents } from "@/lib/money";
 import { useFormat } from "@/lib/useFormat";
+import { usePartyName } from "@/lib/usePartyName";
 import { usePolling } from "@/lib/usePolling";
 
 const DAY_MS = 86_400_000;
@@ -51,26 +52,26 @@ function stillExpected(invoices: MyInvoiceListItem[]): Cents {
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
     <div className="rounded-xl border border-ink/10 bg-paper px-5 py-4">
-      <p className="text-sm text-ink/70">{label}</p>
+      <p className="text-sm text-muted">{label}</p>
       <p className="mt-1 text-xl font-semibold text-ink">{value}</p>
-      <p className="mt-1 text-xs text-silent">{hint}</p>
+      <p className="mt-1 text-xs text-muted">{hint}</p>
     </div>
   );
 }
 
 /** "Available today" is the hero only while an advance offer is open. */
-function AvailableToday({ amount }: { amount: Cents }) {
+function AvailableToday({ amount, bank }: { amount: Cents; bank: Party | undefined }) {
   const t = useTranslations("contractorList");
-  const tc = useTranslations("common");
+  const nameOf = usePartyName();
   const f = useFormat();
-  if (amount <= 0) {
+  if (amount <= 0 || !bank) {
     return <Stat label={t("availableToday")} value={t("noAdvance")} hint={t("noAdvanceHint")} />;
   }
   return (
     <div className="rounded-xl bg-night px-5 py-4 text-paper">
       <p className="text-sm text-paper/75">{t("availableToday")}</p>
       <p className="mt-1 text-5xl font-extrabold tracking-tight text-lamp">{f.eur(amount)}</p>
-      <p className="mt-1 text-xs text-paper/75">{t("advanceHint", { bank: tc("bank") })}</p>
+      <p className="mt-1 text-xs text-paper/75">{t("advanceHint", { bank: nameOf(bank) })}</p>
     </div>
   );
 }
@@ -91,7 +92,8 @@ export function ContractorInvoiceList() {
   const data = result.invoices;
 
   const invoices = [...data].sort((a, b) => rank(a) - rank(b) || b.received_at.localeCompare(a.received_at));
-  const availableToday = add(...data.filter(advanceOpen).map((inv) => inv.financing?.net_amount ?? ZERO));
+  const openOffers = data.filter(advanceOpen).flatMap((inv) => (inv.financing ? [inv.financing] : []));
+  const availableToday = add(...openOffers.map((offer) => offer.net_amount));
   const awaitingPayment = stillExpected(data);
   const paidRecently = receivedLast30Days(data, result.fetchedAt);
 
@@ -100,7 +102,7 @@ export function ContractorInvoiceList() {
       <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("title")}</h1>
 
       <div className="mt-5 grid items-stretch gap-3 md:grid-cols-3">
-        <AvailableToday amount={availableToday} />
+        <AvailableToday amount={availableToday} bank={openOffers[0]?.bank} />
         <Stat label={t("awaitingPayment")} value={f.eur(awaitingPayment)} hint={t("awaitingPaymentHint")} />
         <Stat label={t("paidRecently")} value={f.eur(paidRecently)} hint={t("paidRecentlyHint")} />
       </div>
@@ -114,7 +116,7 @@ export function ContractorInvoiceList() {
       <div className="mt-5 overflow-x-auto rounded-xl bg-paper">
         <table className="w-full min-w-[820px] text-sm">
           <thead>
-            <tr className="border-b border-ink/10 text-left text-xs text-silent">
+            <tr className="border-b border-ink/10 text-left text-xs text-muted">
               <th className="py-3 pl-5 pr-3 font-semibold">{t("invoice")}</th>
               <th className="px-3 py-3 font-semibold">{t("contract")}</th>
               <th className="px-3 py-3 font-semibold">{t("period")}</th>
@@ -129,7 +131,7 @@ export function ContractorInvoiceList() {
                 <tr
                   key={inv.id}
                   onClick={() => router.push(`/contractor/invoices/${inv.id}`)}
-                  className={`cursor-pointer hover:bg-limestone/60 ${closed ? "text-ink/70" : "text-ink"}`}
+                  className={`cursor-pointer hover:bg-limestone/60 ${closed ? "text-muted" : "text-ink"}`}
                 >
                   <td className="py-3.5 pl-5 pr-3">
                     <Link
@@ -152,7 +154,7 @@ export function ContractorInvoiceList() {
                   </td>
                   <td className="py-3.5 pl-3 pr-5">
                     <span className="flex flex-wrap items-center gap-1.5">
-                      <StatusBadge status={inv.status} />
+                      <StatusBadge status={inv.status} financing={inv.financing} />
                       {advanceOpen(inv) && inv.financing && (
                         <AdvanceAvailableBadge amount={f.eur(inv.financing.net_amount)} />
                       )}

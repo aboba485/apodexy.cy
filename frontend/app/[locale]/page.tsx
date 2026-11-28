@@ -18,7 +18,7 @@ export default async function Home() {
       <SiteHeader />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 py-12 sm:px-8">
         <h1 className="text-3xl font-extrabold tracking-tight text-ink sm:text-5xl">{t("title")}</h1>
-        <p className="mt-4 text-base text-ink/70">{t("choose")}</p>
+        <p className="mt-4 text-base text-muted">{t("choose")}</p>
         <ul className="mt-6 divide-y divide-ink/10 rounded-xl border border-ink/10 bg-paper">
           {VIEWS.map((view) => (
             <li key={view.href}>
@@ -28,7 +28,7 @@ export default async function Home() {
                 </span>
                 <span className="min-w-0">
                   <span className="block text-base font-semibold text-ink">{t(`${view.key}Title`)}</span>
-                  <span className="block text-sm text-ink/70">{t(`${view.key}Text`)}</span>
+                  <span className="block text-sm text-muted">{t(`${view.key}Text`)}</span>
                 </span>
               </RoleLink>
             </li>

@@ -119,7 +119,7 @@ export function FillChart({ line }: { line: InvoiceLine }) {
 export function FillChartLegend() {
   const t = useTranslations("evidence.fill");
   return (
-    <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink/70">
+    <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted">
       <span className="flex items-center gap-2">
         <span className="h-0.5 w-4 bg-silent" aria-hidden /> {t("legendLevel")}
       </span>

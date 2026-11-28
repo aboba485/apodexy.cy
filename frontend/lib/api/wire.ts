@@ -22,7 +22,8 @@ const MONEY_FIELDS = new Set([
   "remainder_amount",
   "paid_amount",
   "invoiced_amount",
-  "not_paid_amount",
+  "not_confirmed_amount",
+  "not_approved_amount",
 ]);
 
 export function moneyFromWire(value: unknown): Cents {

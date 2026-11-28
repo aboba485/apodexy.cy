@@ -3,14 +3,14 @@
 import { useTranslations } from "next-intl";
 import { AmountChange } from "@/components/AmountChange";
 import { ApiProblem, LoadingState } from "@/components/states";
-import { FinancedBadge, StatusBadge, VerificationBadge } from "@/components/badges";
+import { StatusBadge, VerificationBadge } from "@/components/badges";
 import { LineGlyphs } from "@/components/Dots";
 import { ServiceIcon } from "@/components/services";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import type { InvoiceListItem } from "@/lib/api/types";
 import { currentMonth, toYmd } from "@/lib/format";
-import { add, share, sub } from "@/lib/money";
+import { add, share, sub, type Cents } from "@/lib/money";
 import { useFormat } from "@/lib/useFormat";
 import { usePolling } from "@/lib/usePolling";
 
@@ -28,36 +28,87 @@ function Figure({ value, label, tone = "text-ink" }: { value: string; label: str
   return (
     <p className="flex items-baseline gap-2 whitespace-nowrap">
       <span className={`text-xl font-extrabold tracking-tight ${tone}`}>{value}</span>
-      <span className="text-sm text-ink/70">{label}</span>
+      <span className="text-sm text-muted">{label}</span>
     </p>
   );
 }
 
-/** One strip for the month: invoices received, invoiced, confirmed, withheld. */
+/** What happened to the money invoiced in one month. The four parts add up to `invoiced`. */
+interface MonthTotals {
+  count: number;
+  invoiced: Cents;
+  /** Decided invoices: the part the sensors confirmed. */
+  confirmed: Cents;
+  /** Decided invoices: the part the sensors did not confirm. The only part called "withheld". */
+  withheld: Cents;
+  /** Invoices the officer rejected, in full. */
+  rejected: Cents;
+  /** Invoices still awaiting a decision, in full: nothing is confirmed or withheld until then. */
+  undecided: Cents;
+}
+
+// TODO(contract): take these totals from the API (a month-totals endpoint) instead of
+// summing the inbox list, which the backend may page or filter.
+function monthTotals(invoices: InvoiceListItem[], month: string): MonthTotals {
+  const received = invoices.filter((inv) => toYmd(inv.received_at).slice(0, 7) === month);
+  const sum = (list: InvoiceListItem[], pick: (inv: InvoiceListItem) => Cents) => add(...list.map(pick));
+  const undecided = received.filter(awaitingDecision);
+  const rejected = received.filter((inv) => inv.status === "rejected");
+  const decided = received.filter((inv) => !awaitingDecision(inv) && inv.status !== "rejected");
+  return {
+    count: received.length,
+    invoiced: sum(received, (inv) => inv.amount),
+    confirmed: sum(decided, (inv) => inv.verified_amount),
+    withheld: sum(decided, (inv) => sub(inv.amount, inv.verified_amount)),
+    rejected: sum(rejected, (inv) => inv.amount),
+    undecided: sum(undecided, (inv) => inv.amount),
+  };
+}
+
+/** The parts of the bar, in order. Only the sensors' "not confirmed" is red. */
+const PARTS: { key: "confirmed" | "withheld" | "rejected" | "undecided"; bar: string; tone: string; always: boolean }[] = [
+  { key: "confirmed", bar: "bg-confirmed", tone: "text-confirmed", always: true },
+  { key: "withheld", bar: "bg-withheld", tone: "text-withheld", always: true },
+  { key: "rejected", bar: "bg-silent", tone: "text-ink", always: false },
+  { key: "undecided", bar: "bg-night", tone: "text-ink", always: false },
+];
+
+/** One strip for the month: invoices received and what became of the invoiced amount. */
 function MonthStrip({ invoices, month }: { invoices: InvoiceListItem[]; month: string }) {
   const t = useTranslations("inbox");
   const f = useFormat();
-  const received = invoices.filter((inv) => toYmd(inv.received_at).slice(0, 7) === month);
-  const invoiced = add(...received.map((inv) => inv.amount));
-  const confirmed = add(...received.map((inv) => inv.verified_amount));
-  const withheld = sub(invoiced, confirmed);
-  const percent = share(confirmed, invoiced) * 100;
+  const totals = monthTotals(invoices, month);
+  const label = t("monthLabel", { month: f.monthName(month) });
+
+  // Nothing invoiced: one line, and no bar that would have nothing to show.
+  if (totals.invoiced <= 0) {
+    return (
+      <section className="mt-4 rounded-xl bg-paper px-5 py-4" aria-label={label}>
+        <p className="text-sm text-ink">
+          <span className="font-semibold">{t("thisMonth")}</span>
+          <span className="text-muted"> · {t("emptyMonth", { month: f.monthName(month) })}</span>
+        </p>
+      </section>
+    );
+  }
+
+  const parts = PARTS.filter((part) => part.always || totals[part.key] > 0);
   return (
-    <section className="mt-4 rounded-xl bg-paper px-5 py-4" aria-label={t("monthLabel", { month: f.monthName(month) })}>
+    <section className="mt-4 rounded-xl bg-paper px-5 py-4" aria-label={label}>
       <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
         <p className="text-sm font-semibold text-ink">{t("thisMonth")}</p>
-        <Figure value={String(received.length)} label={t("invoices", { count: received.length })} />
-        <Figure value={f.eurRound(invoiced)} label={t("invoiced")} />
-        <Figure value={f.eurRound(confirmed)} label={t("confirmed")} tone="text-confirmed" />
-        <Figure value={f.eurRound(withheld)} label={t("withheld")} tone="text-withheld" />
+        <Figure value={String(totals.count)} label={t("invoices", { count: totals.count })} />
+        <Figure value={f.eurRound(totals.invoiced)} label={t("invoiced")} />
+        {parts.map((part) => (
+          <Figure key={part.key} value={f.eurRound(totals[part.key])} label={t(part.key)} tone={part.tone} />
+        ))}
       </div>
-      <div
-        className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-md bg-ink/10"
-        role="img"
-        aria-label={t("share", { percent: Math.round(percent) })}
-      >
-        <span className="bg-confirmed" style={{ width: `${percent}%` }} />
-        <span className="bg-withheld" style={{ width: `${100 - percent}%` }} />
+      <div className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-md bg-ink/10" aria-hidden>
+        {parts.map((part) =>
+          totals[part.key] > 0 ? (
+            <span key={part.key} className={part.bar} style={{ width: `${share(totals[part.key], totals.invoiced) * 100}%` }} />
+          ) : null,
+        )}
       </div>
     </section>
   );
@@ -89,7 +140,7 @@ export function InvoiceInbox() {
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("title")}</h1>
-        <p className="text-sm text-ink/70">{waiting.length > 0 ? waiting.join(" · ") : t("nothingWaiting")}</p>
+        <p className="text-sm text-muted">{waiting.length > 0 ? waiting.join(" · ") : t("nothingWaiting")}</p>
       </div>
 
       <MonthStrip invoices={data} month={result.month} />
@@ -103,7 +154,7 @@ export function InvoiceInbox() {
       <div className="mt-4 overflow-x-auto rounded-xl bg-paper">
         <table className="w-full min-w-[1040px] text-sm">
           <thead>
-            <tr className="border-b border-ink/10 text-left text-xs text-silent">
+            <tr className="border-b border-ink/10 text-left text-xs text-muted">
               <th className="py-3 pl-5 pr-3 font-semibold">{t("contractor")}</th>
               <th className="px-3 py-3 font-semibold">{t("invoice")}</th>
               <th className="px-3 py-3 font-semibold">{t("period")}</th>
@@ -121,7 +172,7 @@ export function InvoiceInbox() {
                 <tr
                   key={inv.id}
                   onClick={() => router.push(`/officer/invoices/${inv.id}`)}
-                  className={`cursor-pointer hover:bg-limestone/60 ${closed ? "text-ink/70" : "text-ink"}`}
+                  className={`cursor-pointer hover:bg-limestone/60 ${closed ? "text-muted" : "text-ink"}`}
                 >
                   {/* Invoices awaiting a decision carry a night-coloured left edge. */}
                   <td className={`py-3 pl-4 pr-3 ${open ? "border-l-4 border-night font-semibold" : "border-l-4 border-transparent"}`}>
@@ -153,10 +204,7 @@ export function InvoiceInbox() {
                     <VerificationBadge status={inv.status} verification={inv.verification_status} counts={inv.line_counts} />
                   </td>
                   <td className="py-3 pl-3 pr-5">
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <StatusBadge status={inv.status} />
-                      {inv.status === "financed" && <FinancedBadge />}
-                    </span>
+                    <StatusBadge status={inv.status} financing={inv.financing} />
                   </td>
                 </tr>
               );

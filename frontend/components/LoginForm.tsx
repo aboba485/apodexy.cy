@@ -13,7 +13,7 @@ import { useErrorText } from "@/lib/useErrorText";
 type Problem = "invalid" | { failure: unknown } | null;
 
 const inputClass =
-  "mt-1.5 w-full rounded-md border border-ink/20 bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-night focus:ring-2 focus:ring-night/20";
+  "mt-1.5 w-full rounded-md border border-ink/20 bg-paper px-3 py-2.5 text-base text-ink";
 
 /** Email and password, plus the demo-account shortcuts in demo mode. */
 export function LoginForm() {
