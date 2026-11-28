@@ -1,42 +1,30 @@
 "use client";
 
-import { ArrowLeft, Banknote, CircleCheckBig, Clock, Landmark, XCircle } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Panel, ErrorState, LoadingState } from "@/components/AppShell";
+import { ErrorState, LoadingState } from "@/components/AppShell";
 import { StatusBadge } from "@/components/badges";
 import { LinesTable, PlainLinesTable } from "@/components/LinesTable";
+import { NightPanel } from "@/components/NightPanel";
 import { TotalsBar } from "@/components/TotalsBar";
 import { api } from "@/lib/api";
 import type { FinancingOffer, Invoice } from "@/lib/api/types";
 import { amountsByVerdict } from "@/lib/evidence";
-import { formatDateTime, formatEUR, formatPeriod } from "@/lib/format";
+import { formatDateTime, formatEUR, formatEURShort, formatPeriod } from "@/lib/format";
 import { usePolling } from "@/lib/usePolling";
 
-function Meta({ label, value }: { label: string; value: string }) {
+function Notice({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div>
-      <dt className="text-xs text-silent">{label}</dt>
-      <dd className="text-sm font-semibold text-ink">{value}</dd>
+    <div className="rounded-xl border border-ink/10 bg-paper px-5 py-4">
+      <p className="text-base font-semibold text-ink">{title}</p>
+      {children && <div className="mt-1 text-sm text-ink/70">{children}</div>}
     </div>
   );
 }
 
-function Notice({ icon, tone, children }: { icon: ReactNode; tone: string; children: ReactNode }) {
-  return (
-    <div className={`flex gap-3 rounded-xl border p-5 ${tone}`}>
-      <span className="mt-0.5 shrink-0">{icon}</span>
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
-}
-
-function Reference({ value }: { value: string | null }) {
-  return value ? <span className=" text-xs">{value}</span> : null;
-}
-
-/** "Get paid today": the Bank of Cyprus advance on the confirmed amount. */
+/** "Get paid today": the Bank of Cyprus advance on the confirmed amount. The hero of this screen. */
 function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted: (invoice: Invoice) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,61 +42,36 @@ function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted
   }
 
   return (
-    <section className="overflow-hidden rounded-xl border border-ink/10 bg-paper">
-      <div className="flex items-center gap-2 bg-night px-5 py-3 text-sm font-semibold text-paper">
-        <Landmark className="h-4 w-4" aria-hidden /> Bank of Cyprus can pay you today
-      </div>
-      <div className="grid gap-5 p-5 sm:grid-cols-[1fr_auto] sm:items-end">
+    <section className="rounded-xl bg-night px-6 py-5 text-paper">
+      <p className="text-sm font-semibold text-paper/80">Bank of Cyprus can pay you today</p>
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
-          <p className="text-sm text-ink/70">You receive today</p>
-          <p className="text-5xl font-semibold tabular-nums tracking-tight text-ink">
-            {formatEUR(offer.net_amount)}
-          </p>
-          <p className="mt-2 text-sm text-ink/70">
-            Advance {percent(offer.advance_rate)} of {formatEUR(offer.financed_amount)} ={" "}
-            <span className="font-semibold text-ink">{formatEUR(offer.advance_amount)}</span> · Fee{" "}
-            {percent(offer.fee_rate)} = <span className="font-semibold text-ink">{formatEUR(offer.fee_amount)}</span>
+          <p className="text-sm text-paper/75">You receive today</p>
+          <p className="text-6xl font-extrabold tracking-tight text-lamp">{formatEUR(offer.net_amount)}</p>
+          <p className="mt-2 text-xs text-paper/75">
+            Advance {percent(offer.advance_rate)} of {formatEUR(offer.financed_amount)} = {formatEUR(offer.advance_amount)} ·
+            Fee {percent(offer.fee_rate)} = {formatEUR(offer.fee_amount)}
           </p>
         </div>
         <button
           type="button"
           onClick={accept}
           disabled={busy}
-          className="inline-flex items-center justify-center gap-2 rounded-md bg-night px-6 py-3 text-base font-semibold text-paper hover:bg-night disabled:cursor-not-allowed disabled:bg-silent/50"
+          className="rounded-md bg-paper px-6 py-3 text-base font-semibold text-night hover:bg-paper/90 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <Banknote className="h-5 w-5" aria-hidden />
           {busy ? "Paying…" : "Get paid today"}
         </button>
       </div>
-      <p className="border-t border-ink/10 px-5 py-3 text-xs text-silent">
+      <p className="mt-4 border-t border-paper/15 pt-3 text-xs text-paper/75">
         Only the amount confirmed by sensors is financed. When the municipality pays, the money goes to the bank
         to repay the advance.
       </p>
       {error && (
-        <p role="alert" className="mx-5 mb-4 rounded-md bg-withheld/10 px-3 py-2 text-sm text-withheld">
+        <p role="alert" className="mt-3 rounded-md bg-paper px-3 py-2 text-sm font-semibold text-ink">
           {error}
         </p>
       )}
     </section>
-  );
-}
-
-function AdvancePaid({ offer }: { offer: FinancingOffer }) {
-  return (
-    <Notice icon={<Landmark className="h-5 w-5 text-ink" aria-hidden />} tone="border-ink/10 bg-limestone">
-      <p className="text-base font-semibold text-ink">
-        Advance of {formatEUR(offer.net_amount)} paid by Bank of Cyprus
-      </p>
-      <p className="mt-1 text-sm text-ink">
-        {offer.paid_at && formatDateTime(offer.paid_at)}
-        {offer.reference && (
-          <>
-            {" · Reference "}
-            <Reference value={offer.reference} />
-          </>
-        )}
-      </p>
-    </Notice>
   );
 }
 
@@ -121,7 +84,7 @@ export function ContractorInvoiceView() {
       href="/contractor/invoices"
       className="inline-flex items-center gap-1 text-sm font-semibold text-ink hover:underline"
     >
-      <ArrowLeft className="h-4 w-4" aria-hidden /> All invoices
+      <ChevronLeft className="h-4 w-4" aria-hidden /> All invoices
     </Link>
   );
 
@@ -141,105 +104,98 @@ export function ContractorInvoiceView() {
   const approved = invoice.approved_amount ?? invoice.verified_amount;
   const offer = invoice.financing;
   const payment = invoice.payment;
+  const work = invoice.lines[0]?.description;
 
   return (
     <>
       {back}
+
+      {/* Header */}
+      <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-ink/70">Customer: {invoice.customer.name}</p>
+          <h1 className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span className="text-3xl font-semibold tracking-tight text-ink">{invoice.number}</span>
+            <span className="text-sm font-normal text-ink/70">
+              {work ? `${work} · ` : ""}
+              {formatPeriod(invoice.period_start, invoice.period_end)} · contract {invoice.contract_number} · invoiced{" "}
+              {formatEUR(invoice.amount)}
+            </span>
+          </h1>
+        </div>
+        <div className="pt-1">
+          <StatusBadge status={invoice.status} />
+        </div>
+      </div>
+
       <div className="mt-4 grid gap-5">
-        {/* Header */}
-        <Panel className="p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm text-silent">Customer: {invoice.customer.name}</p>
-              <h1 className=" text-xl font-semibold tracking-tight text-ink">{invoice.number}</h1>
-            </div>
-            <StatusBadge status={invoice.status} />
-          </div>
-          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
-            <Meta label="Work period" value={formatPeriod(invoice.period_start, invoice.period_end)} />
-            <Meta label="Contract" value={invoice.contract_number} />
-            <Meta label="Invoiced" value={formatEUR(invoice.amount)} />
-          </dl>
-        </Panel>
-
-        {/* Awaiting decision: no verdicts, no advance */}
-        {awaiting && (
-          <Notice icon={<Clock className="h-5 w-5 text-ink" aria-hidden />} tone="border-ink/10 bg-limestone">
-            <p className="text-base font-semibold text-ink">
-              Sensor check complete. Awaiting the municipality&apos;s decision.
-            </p>
-            <p className="mt-1 text-sm text-ink">You will see the result here as soon as the officer decides.</p>
-          </Notice>
-        )}
-
-        {/* Rejected */}
-        {invoice.status === "rejected" && (
-          <Notice icon={<XCircle className="h-5 w-5 text-ink/70" aria-hidden />} tone="border-ink/10 bg-paper">
-            <p className="text-base font-semibold text-ink">Rejected by Nicosia Municipality</p>
-            <p className="mt-1 text-sm text-ink">Reason: {invoice.rejection_reason}</p>
-            {invoice.decided_at && <p className="mt-1 text-xs text-silent">{formatDateTime(invoice.decided_at)}</p>}
-          </Notice>
-        )}
-
-        {/* Paid by the municipality */}
-        {invoice.status === "paid" && payment && (
-          <Notice
-            icon={<CircleCheckBig className="h-5 w-5 text-confirmed" aria-hidden />}
-            tone="border-confirmed/30 bg-confirmed/10"
-          >
-            <p className="text-base font-semibold text-ink">
-              Paid by Nicosia Municipality: {formatEUR(payment.amount)}
-            </p>
-            <p className="mt-1 text-sm text-ink">
-              {formatDateTime(payment.paid_at)} · Reference <Reference value={payment.reference} />
-            </p>
-            {payment.payee === "bank" && (
-              <p className="mt-1 text-sm text-ink">
-                The payment went to Bank of Cyprus to repay your advance.
-              </p>
-            )}
-          </Notice>
-        )}
-
-        {/* Advance already taken */}
-        {offer && (offer.status === "paid" || offer.status === "repaid") && <AdvancePaid offer={offer} />}
-
-        {/* Result of the sensor check */}
-        {decided && (
-          <Panel className="p-5">
-            <p className="text-3xl font-semibold tracking-tight text-ink">
-              Confirmed <span className="tabular-nums text-confirmed">{formatEUR(invoice.verified_amount)}</span>{" "}
-              <span className="text-silent">of</span> <span className="tabular-nums">{formatEUR(invoice.amount)}</span>
-            </p>
-            <div className="mt-4">
-              <TotalsBar confirmed={totals.confirmed} notConfirmed={totals.not_confirmed} noData={totals.no_data} />
-            </div>
-            {approved !== invoice.verified_amount && (
-              <p className="mt-4 rounded-md bg-limestone p-3 text-sm text-ink">
-                The municipality approved <span className="font-semibold">{formatEUR(approved)}</span>.
-                {invoice.note && <> Note from the officer: {invoice.note}</>}
-              </p>
-            )}
-            {invoice.status === "financed" && (
-              <p className="mt-4 text-sm text-ink/70">
-                Awaiting payment from the municipality. It will go to Bank of Cyprus to repay the advance.
-              </p>
-            )}
-          </Panel>
-        )}
-
-        {/* Advance offer */}
+        {/* The advance offer is the hero while it is open */}
         {invoice.status === "approved" && offer && offer.status === "offered" && (
           <AdvanceOffer offer={offer} onAccepted={setData} />
         )}
 
-        {/* Lines */}
-        <Panel className="overflow-hidden">
-          <h2 className="px-5 pb-2 pt-4 text-sm font-semibold text-ink">
+        {/* Awaiting decision: no verdicts, no advance */}
+        {awaiting && (
+          <Notice title="Sensor check complete. Awaiting the municipality's decision.">
+            You will see the result here as soon as the officer decides.
+          </Notice>
+        )}
+
+        {invoice.status === "rejected" && (
+          <Notice title="Rejected by Nicosia Municipality">
+            <p className="text-ink">Reason: {invoice.rejection_reason}</p>
+            {invoice.decided_at && <p className="mt-1 text-xs text-silent">{formatDateTime(invoice.decided_at)}</p>}
+          </Notice>
+        )}
+
+        {invoice.status === "paid" && payment && (
+          <Notice title={`Paid by Nicosia Municipality: ${formatEUR(payment.amount)}`}>
+            {formatDateTime(payment.paid_at)} · Reference {payment.reference}
+            {payment.payee === "bank" && <p className="mt-1">The payment went to Bank of Cyprus to repay your advance.</p>}
+          </Notice>
+        )}
+
+        {offer && (offer.status === "paid" || offer.status === "repaid") && (
+          <Notice title={`Advance of ${formatEUR(offer.net_amount)} paid by Bank of Cyprus`}>
+            {offer.paid_at && formatDateTime(offer.paid_at)}
+            {offer.reference && ` · Reference ${offer.reference}`}
+            {invoice.status === "financed" && (
+              <p className="mt-1">
+                Awaiting payment from the municipality. It will go to Bank of Cyprus to repay the advance.
+              </p>
+            )}
+          </Notice>
+        )}
+
+        {/* Result of the sensor check */}
+        {decided && (
+          <div>
+            <div className="grid items-end gap-x-8 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
+              <p className="text-5xl font-extrabold tracking-tight text-ink">
+                Confirmed <span className="text-confirmed">{formatEURShort(invoice.verified_amount)}</span>{" "}
+                <span className="font-normal text-silent">of</span> {formatEURShort(invoice.amount)}
+              </p>
+              <div className="pb-1">
+                <TotalsBar confirmed={totals.confirmed} notConfirmed={totals.not_confirmed} noData={totals.no_data} />
+              </div>
+            </div>
+            {approved !== invoice.verified_amount && (
+              <p className="mt-3 rounded-md bg-paper p-3 text-sm text-ink">
+                The municipality approved <span className="font-semibold">{formatEUR(approved)}</span>.
+                {invoice.note && <> Note from the officer: {invoice.note}</>}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Lines: the same night dots as the officer sees, then one sentence per line */}
+        {!awaiting && <NightPanel lines={invoice.lines} />}
+        <div className="rounded-xl bg-paper">
+          <h2 className="px-5 pb-1 pt-4 text-base font-semibold text-ink">
             Invoice lines <span className="font-normal text-silent">({invoice.lines.length})</span>
           </h2>
           {awaiting ? <PlainLinesTable lines={invoice.lines} /> : <LinesTable lines={invoice.lines} />}
-        </Panel>
+        </div>
       </div>
     </>
   );
