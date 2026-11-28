@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type CSSProperties, type MouseEvent } from "react";
-import type { EvidenceKind, InvoiceLine } from "@/lib/api/types";
-import { cutoffDate, describeNight, panelNote, rawEvidence, sortLines } from "@/lib/evidence";
+import type { InvoiceLine } from "@/lib/api/types";
+import { describeNight, nightAxis, panelNote, rawEvidence, sortLines, type NightAxis } from "@/lib/evidence";
 import { formatDay, formatDayNumber, formatMonth, startOfDayMs, toYmd } from "@/lib/format";
 import { VerdictIcon } from "./badges";
 import { Dot } from "./Dots";
@@ -59,12 +59,9 @@ function RowNote({ line }: { line: InvoiceLine }) {
  * Lights (one dot per night) and info screens (one dot per day): every line on one
  * shared date axis, with the repair deadline as a single line through all rows.
  */
-function DotPanel({ lines, kind, animate }: { lines: InvoiceLine[]; kind: EvidenceKind; animate: boolean }) {
+function DotPanel({ lines, axis, animate }: { lines: InvoiceLine[]; axis: NightAxis; animate: boolean }) {
   const [tip, setTip] = useState<Tip | null>(null);
-  const longest = lines.reduce((a, b) => (b.evidence.nights.length > a.evidence.nights.length ? b : a));
-  const dates = longest.evidence.nights.map((n) => n.night);
-  const deadline = cutoffDate(longest.evidence.cutoff);
-  const firstAfter = kind === "light" ? dates.findIndex((d) => d > deadline) : -1;
+  const { kind, dates, deadline, firstAfter } = axis;
   const hasDeadline = firstAfter > 0;
   const edge = (i: number) => (hasDeadline && i === firstAfter ? "border-l border-paper/60" : "");
 
@@ -262,6 +259,6 @@ function BinPanel({ lines }: { lines: InvoiceLine[] }) {
 export function NightPanel({ lines, animate = false }: { lines: InvoiceLine[]; animate?: boolean }) {
   const sorted = sortLines(lines);
   if (sorted.length === 0) return null;
-  const kind = sorted[0].evidence.kind;
-  return kind === "bin" ? <BinPanel lines={sorted} /> : <DotPanel lines={sorted} kind={kind} animate={animate} />;
+  const axis = nightAxis(sorted);
+  return axis ? <DotPanel lines={sorted} axis={axis} animate={animate} /> : <BinPanel lines={sorted} />;
 }

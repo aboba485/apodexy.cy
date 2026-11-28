@@ -110,12 +110,13 @@ interface LightSpec {
 
 /**
  * Street lights are off by day by design, so the evidence is one entry per night:
- * from 5 nights before the repair cutoff up to the night before verification.
+ * the 5 nights before the repair deadline (15-19 Nov for a 20 Nov deadline), then
+ * every night from the deadline up to the night before verification.
  */
 function lightEvidence(spec: LightSpec, periodEnd: string, verifiedDay: string): Evidence {
   const [ey, em, ed] = parseYmd(addDays(periodEnd, 1));
   const cutoff = nic(ey, em, ed);
-  const dates = dayRange(addDays(periodEnd, 1 - NIGHTS_BEFORE_CUTOFF), addDays(verifiedDay, -1));
+  const dates = dayRange(addDays(periodEnd, -NIGHTS_BEFORE_CUTOFF), addDays(verifiedDay, -1));
   const base = { kind: "light" as const, cutoff, readings: [], pickups: [] };
 
   if (spec.verdict === "no_data") {
