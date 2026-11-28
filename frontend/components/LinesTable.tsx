@@ -4,6 +4,32 @@ import { formatEUR } from "@/lib/format";
 import { VerdictBadge } from "./badges";
 import { MiniTimeline, TimelineLegend } from "./MiniTimeline";
 
+/** Plain list of lines without verdicts: used while the decision is still pending. */
+export function PlainLinesTable({ lines }: { lines: InvoiceLine[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-slate-200 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+            <th className="py-2 pl-5 pr-3 font-medium">Device</th>
+            <th className="px-3 py-2 font-medium">Work</th>
+            <th className="py-2 pl-3 pr-5 text-right font-medium">Amount</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {lines.map((line) => (
+            <tr key={line.id}>
+              <td className="py-2.5 pl-5 pr-3 font-mono text-[13px] font-medium text-slate-900">{line.device_id}</td>
+              <td className="px-3 py-2.5 text-slate-600">{line.description}</td>
+              <td className="py-2.5 pl-3 pr-5 text-right tabular-nums text-slate-900">{formatEUR(line.amount)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** Invoice lines with sensor evidence, unconfirmed lines first. Read-only. */
 export function LinesTable({ lines }: { lines: InvoiceLine[] }) {
   const sorted = sortLines(lines);
