@@ -95,19 +95,7 @@ class BocService:
             if existing and not (existing.status == "failed" and not existing.subscription_id):
                 # Never duplicate an unconfirmed subscription creation, even under a new key.
                 return self.connection()
-            if db.scalar(
-                select(BocPayment.operation_id)
-                .join(Payment, Payment.id == BocPayment.payment_id)
-                .where(
-                    BocPayment.connection_id != self.identity,
-                    Payment.status.in_(["sending", "submitted", "pending", "unknown"]),
-                )
-                .limit(1)
-            ):
-                raise DomainError(
-                    "boc_pending_payments",
-                    "Restore the original connection profile and reconcile its payments before creating another connection",
-                )
+            self._check_other_pending_payments(db)
             operation = Operation(
                 actor="officer",
                 key=key,
@@ -176,6 +164,112 @@ class BocService:
                 db.commit()
             raise
         return self.connection()
+
+    def _check_other_pending_payments(self, db):
+        if db.scalar(
+            select(BocPayment.operation_id)
+            .join(Payment, Payment.id == BocPayment.payment_id)
+            .where(
+                BocPayment.connection_id != self.identity,
+                Payment.status.in_(["sending", "submitted", "pending", "unknown"]),
+            )
+            .limit(1)
+        ):
+            raise DomainError(
+                "boc_pending_payments",
+                "Restore the original connection profile and reconcile its payments before creating another connection",
+            )
+
+    def attach_subscription(self, subscription_id, key):
+        """Restore existing bank consent using TPP-authenticated reads, never a synthetic grant."""
+        self.enabled()
+        data = {"subscription_id": subscription_id}
+        digest = fingerprint(
+            {"action": "boc_attach_subscription", "connection": self.identity, "data": data}
+        )
+        with self.sessions() as db:
+            previous = db.scalar(
+                select(Operation).where(Operation.actor == "officer", Operation.key == key)
+            )
+            if previous:
+                if previous.request_hash != digest:
+                    raise DomainError("idempotency_conflict", "Key used for a different request")
+                return self.connection()
+            self._check_attach_target(db, subscription_id)
+        raw = self.client.get_subscription(subscription_id)
+        selected = raw.get("selectedAccounts")
+        if raw.get("status") != "ACTV":
+            raise DomainError("boc_subscription_not_active", "The bank must confirm ACTV consent")
+        if (
+            not isinstance(selected, list)
+            or not selected
+            or any(
+                not isinstance(a, dict)
+                or not isinstance(a.get("accountId"), str)
+                or not a["accountId"]
+                for a in selected
+            )
+        ):
+            raise UpstreamError("BoC did not identify the consented accounts")
+        expiration = raw.get("expirationDate") or raw.get("duration", {}).get("endDate")
+        try:
+            expired = datetime.strptime(expiration, "%d/%m/%Y").date() < now().date()
+        except (TypeError, ValueError):
+            raise DomainError(
+                "boc_invalid_expiration", "Bank consent expiration is not understood"
+            ) from None
+        if expired:
+            raise DomainError("boc_consent_expired", "Renew the expired bank consent")
+        accounts = self.client.accounts(subscription_id)
+        allowed = {a["accountId"] for a in selected}
+        if not accounts or any(
+            not isinstance(a, dict) or a.get("accountId") not in allowed for a in accounts
+        ):
+            raise UpstreamError("BoC accounts do not match the consented account list")
+        with self.sessions() as db:
+            self._check_attach_target(db, subscription_id)
+            operation = Operation(
+                actor="officer",
+                key=key,
+                action="boc_attach_subscription",
+                request_hash=digest,
+                request=data,
+                status="succeeded",
+                response={"source": "existing_bank_consent", "subscription_id": subscription_id},
+                resource_key=fingerprint({"kind": "boc_connection", "identity": self.identity}),
+            )
+            db.add(operation)
+            try:
+                db.flush()
+                db.add(
+                    BocConnection(
+                        id=self.identity,
+                        operation_id=operation.id,
+                        subscription_id=subscription_id,
+                        status="active",
+                        data=plain(raw),
+                    )
+                )
+                db.commit()
+            except IntegrityError:
+                db.rollback()
+                raise DomainError("boc_connection_busy", "Reload the existing connection") from None
+        return self.connection()
+
+    def _check_attach_target(self, db, subscription_id):
+        self._check_other_pending_payments(db)
+        if db.get(BocConnection, self.identity):
+            raise DomainError(
+                "boc_connection_exists",
+                "This profile already has a connection; preserve its history and use a fresh profile",
+            )
+        if db.scalar(
+            select(BocConnection.id).where(BocConnection.subscription_id == subscription_id)
+        ):
+            raise DomainError(
+                "boc_subscription_already_attached",
+                "Restore the original profile for this subscription",
+            )
 
     def refresh_connection(self):
         """Recover a lost activation response using bank reads, never another PATCH."""

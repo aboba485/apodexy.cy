@@ -657,3 +657,143 @@ def test_new_profile_cannot_bypass_unresolved_bank_payments(bank_app, status):
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "boc_pending_payments"
     assert len([call for call in bank.calls if call[0] == "subscription"]) == 1
+
+
+def test_attach_existing_active_consent_uses_only_reads_and_survives_restart(bank_app):
+    app, client, bank = bank_app
+    bank.active = True
+    headers = OFFICER | {"Idempotency-Key": "attach-active-001"}
+    body = {"subscription_id": "sub-test"}
+    response = client.post("/api/boc/subscriptions/attach", headers=headers, json=body)
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "active" and response.json()["bank_status"] == "ACTV"
+    assert len(client.get("/api/boc/accounts", headers=OFFICER).json()["items"]) == 2
+    assert (
+        client.post("/api/boc/subscriptions/attach", headers=headers, json=body).json()
+        == response.json()
+    )
+    conflict = client.post(
+        "/api/boc/subscriptions/attach", headers=headers, json={"subscription_id": "another"}
+    )
+    assert conflict.status_code == 409
+    assert conflict.json()["error"]["code"] == "idempotency_conflict"
+    assert not [
+        call
+        for call in bank.calls
+        if call[0] in {"token", "activate", "subscription", "initiate", "execute"}
+    ]
+    with app.state.sessions() as db:
+        assert db.scalars(select(BocConsent)).all() == []
+        operation = db.scalar(
+            select(Operation).where(Operation.action == "boc_attach_subscription")
+        )
+        assert (
+            operation.status == "succeeded"
+            and operation.response["source"] == "existing_bank_consent"
+        )
+    restarted = create_app(app.state.settings, boc=bank)
+    with TestClient(restarted) as fresh:
+        assert fresh.get("/api/boc/connection", headers=OFFICER).json()["status"] == "active"
+        assert fresh.get("/api/boc/accounts", headers=OFFICER).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "change,code",
+    [
+        ({"status": "PENDING"}, "boc_subscription_not_active"),
+        ({"status": "INPROGRESS"}, "boc_subscription_not_active"),
+        ({"expirationDate": "01/01/2000"}, "boc_consent_expired"),
+        ({"expirationDate": "bad-date"}, "boc_invalid_expiration"),
+        ({"selectedAccounts": []}, None),
+        ({"selectedAccounts": [{"accountId": "unrelated-account"}]}, None),
+    ],
+)
+def test_attach_requires_live_bank_proof_without_fallback(bank_app, monkeypatch, change, code):
+    app, client, bank = bank_app
+    bank.active = True
+    original = bank.get_subscription
+    monkeypatch.setattr(bank, "get_subscription", lambda sid: original(sid) | change)
+    response = client.post(
+        "/api/boc/subscriptions/attach",
+        headers=OFFICER | {"Idempotency-Key": "attach-invalid-001"},
+        json={"subscription_id": "sub-test"},
+    )
+    assert response.status_code == (409 if code else 502), response.text
+    if code:
+        assert response.json()["error"]["code"] == code
+    with app.state.sessions() as db:
+        assert db.scalars(select(BocConnection)).all() == []
+        assert (
+            db.scalars(select(Operation).where(Operation.action == "boc_attach_subscription")).all()
+            == []
+        )
+
+
+def test_attach_preserves_old_profiles_and_cannot_bypass_pending_payment(bank_app, monkeypatch):
+    app, client, bank = bank_app
+    connect(client)
+    invoice = approved(app, client)
+    initiate(client, invoice)
+    original_id = client.get("/api/boc/connection", headers=OFFICER).json()["connection_id"]
+    app.state.settings.boc_connection_profile = "attach-retry"
+    response = client.post(
+        "/api/boc/subscriptions/attach",
+        headers=OFFICER | {"Idempotency-Key": "attach-blocked-001"},
+        json={"subscription_id": "another-active"},
+    )
+    assert (
+        response.status_code == 409 and response.json()["error"]["code"] == "boc_pending_payments"
+    )
+    with app.state.sessions() as db:
+        assert len(db.scalars(select(BocConnection)).all()) == 1
+        assert db.get(BocConnection, original_id).subscription_id == "sub-test"
+
+
+def test_attach_cannot_replace_history_or_duplicate_subscription(bank_app):
+    app, client, bank = bank_app
+    connect(client)
+    headers = OFFICER | {"Idempotency-Key": "attach-duplicate-001"}
+    body = {"subscription_id": "sub-test"}
+    response = client.post("/api/boc/subscriptions/attach", headers=headers, json=body)
+    assert (
+        response.status_code == 409 and response.json()["error"]["code"] == "boc_connection_exists"
+    )
+    app.state.settings.boc_connection_profile = "different"
+    response = client.post("/api/boc/subscriptions/attach", headers=headers, json=body)
+    assert (
+        response.status_code == 409
+        and response.json()["error"]["code"] == "boc_subscription_already_attached"
+    )
+
+
+def test_attach_respects_bank_access_denial_without_local_connection(bank_app, monkeypatch):
+    app, client, bank = bank_app
+
+    def denied(_subscription_id):
+        raise UpstreamError("BoC returned HTTP 403", status=403)
+
+    monkeypatch.setattr(bank, "get_subscription", denied)
+    response = client.post(
+        "/api/boc/subscriptions/attach",
+        headers=OFFICER | {"Idempotency-Key": "attach-denied-001"},
+        json={"subscription_id": "inaccessible-subscription"},
+    )
+    assert response.status_code == 502
+    assert client.get("/api/boc/connection", headers=OFFICER).json()["status"] == "disconnected"
+    with app.state.sessions() as db:
+        assert (
+            db.scalars(select(Operation).where(Operation.action == "boc_attach_subscription")).all()
+            == []
+        )
+
+
+@pytest.mark.parametrize("headers", [{}, CONTRACTOR, SERVICE])
+def test_attach_is_officer_only(bank_app, headers):
+    _app, client, bank = bank_app
+    bank.active = True
+    response = client.post(
+        "/api/boc/subscriptions/attach",
+        headers=headers | {"Idempotency-Key": "attach-role-001"},
+        json={"subscription_id": "sub-test"},
+    )
+    assert response.status_code == (401 if not headers else 403)

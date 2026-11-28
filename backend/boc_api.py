@@ -54,6 +54,10 @@ class BocSubscriptionRequest(StrictModel):
     )
 
 
+class BocAttachSubscriptionRequest(StrictModel):
+    subscription_id: str = Field(min_length=1, max_length=200)
+
+
 class BocAuthorizeRequest(StrictModel):
     purpose: Literal["subscription", "payment"]
     operation_id: str | None = None
@@ -113,6 +117,15 @@ def register_boc_routes(app, service, Officer):
     @app.post("/api/boc/subscriptions", response_model=BocConnectionOut, tags=["BoC sandbox"])
     def create_subscription(request: BocSubscriptionRequest, key: Key, _identity: Officer):
         return service.create_subscription(request, key)
+
+    @app.post(
+        "/api/boc/subscriptions/attach",
+        response_model=BocConnectionOut,
+        tags=["BoC sandbox"],
+        description="Attach an existing subscription owned by this BoC application. Requires bank-confirmed ACTV consent, unexpired account selection and matching account reads. Does not create or activate a bank subscription.",
+    )
+    def attach_subscription(request: BocAttachSubscriptionRequest, key: Key, _identity: Officer):
+        return service.attach_subscription(request.subscription_id, key)
 
     @app.post("/api/boc/authorize", response_model=BocAuthorizeOut, tags=["BoC sandbox"])
     def authorize(request: BocAuthorizeRequest, _identity: Officer):

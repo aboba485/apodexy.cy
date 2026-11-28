@@ -187,6 +187,10 @@ evidence и резюме модели в публичный ответ не вк
 
 Полный контракт и порядок настройки: [BoC sandbox](boc-sandbox.md).
 Все `/api/boc/*`, кроме callback с одноразовым state, доступны только officer.
+`POST /api/boc/subscriptions/attach` с `subscription_id` и `Idempotency-Key`
+подключает уже активную подписку команды после банковских GET-проверок:
+ACTV, срок, согласованные счета. Нужен новый профиль с той же БД;
+история существующих подключений и резервы платежей сохраняются.
 Новые поля операции: `payment_executor`, `bank_stage`. У Payment дополнительно
 `executor`, `provider_payment_id`, `bank_stage`, `jinius_sync_status`.
 В карточке/списке `payment_reconciliation_required` сигнализирует об отдельных
