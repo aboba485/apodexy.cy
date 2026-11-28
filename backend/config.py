@@ -1,6 +1,7 @@
 """Explicit demo/live settings. No credentials are read from request payloads."""
 
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -21,6 +22,20 @@ class Settings(BaseSettings):
     jinius_base_url: str = "https://api.integration.platform.cy"
     # A direct BoC payment must never fall back to Jinius (which also moves money).
     payment_executor: Literal["jinius", "boc"] = "jinius"
+    boc_mode: Literal["disabled", "sandbox"] = "disabled"
+    boc_base_url: str = "https://sandbox-apis.bankofcyprus.com/df-boc-org-sb/sb/psd2"
+    boc_sign_url: str = (
+        "https://sandbox-apis.bankofcyprus.com/df-boc-org-sb/sb/jwssignverifyapi/sign"
+    )
+    boc_client_id: SecretStr = SecretStr("")
+    boc_client_secret: SecretStr = SecretStr("")
+    boc_redirect_uri: str = "https://localhost/"
+    boc_origin_user_id: str = "999999"
+    boc_tpp_id: str = "singpaymentdata"
+    boc_debtor_account_id: str = ""
+    boc_creditor_account_id: str = ""
+    boc_creditor_bank_id: str = ""
+    boc_beneficiary_tin: str = ""
     jinius_contractor_client_id: str = ""
     jinius_contractor_client_secret: SecretStr = SecretStr("")
     jinius_municipality_client_id: str = ""
@@ -46,6 +61,31 @@ class Settings(BaseSettings):
     def check_settings(self):
         if self.smart_city_mode is None:
             self.smart_city_mode = self.mode
+        if self.boc_mode == "sandbox":
+            if (
+                not self.boc_client_id.get_secret_value()
+                or not self.boc_client_secret.get_secret_value()
+            ):
+                raise ValueError("BoC sandbox requires its own client ID and secret")
+            for address in (self.boc_base_url, self.boc_sign_url):
+                parsed = urlsplit(address)
+                if (
+                    parsed.scheme != "https"
+                    or parsed.netloc != "sandbox-apis.bankofcyprus.com"
+                    or parsed.query
+                    or parsed.fragment
+                ):
+                    raise ValueError("Only the official BoC sandbox API is supported")
+            redirect = urlsplit(self.boc_redirect_uri)
+            if (
+                redirect.scheme != "https"
+                or not redirect.netloc
+                or redirect.query
+                or redirect.fragment
+            ):
+                raise ValueError(
+                    "BoC redirect URI must be the registered HTTPS address without query/fragment"
+                )
         keys = [self.officer_api_key, self.contractor_api_key, self.service_api_key]
         values = [key.get_secret_value() for key in keys]
         if any(not value for value in values) or len(set(values)) != len(values):

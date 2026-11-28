@@ -1,7 +1,7 @@
 # Apodeixi backend
 
 Backend данных на Python/FastAPI: Jinius → счета → снимки Smart Nicosia → результат
-проверки → решение сотрудника → частичная оплата Jinius → публичные расходы.
+проверки → решение сотрудника → частичная оплата через выбранного исполнителя → публичные расходы.
 
 Агент проверяет ремонт освещения и вывоз мусора по воспроизводимым правилам,
 считает подтверждённую сумму и процент соответствия. OpenAI помогает
@@ -259,11 +259,14 @@ HTTPS использует системное хранилище сертифи�
 
 ## Границы текущего этапа
 
-- Оплата идёт через Jinius → BoC/1bank. Исследование, настройка сторон и контракт
-  для отдельного BoC-разработчика: [Jinius ↔ BoC](docs/jinius-boc-integration.md).
+- Доступны native Jinius → BoC/1bank и отдельный прямой **BoC PSD2 sandbox**.
+  [Подключение BoC и API](docs/boc-sandbox.md), [связь с Jinius](docs/jinius-boc-integration.md).
   `GET /api/invoices/{id}/payment-context` (officer) даёт свежий снимок остатка
-  и блокировок, без отправки платежа. `APODEIXI_PAYMENT_EXECUTOR=boc` пока
-  блокирует `/pay` с 503: прямой клиент реализуется отдельно, fallback в Jinius нет.
+  и блокировок, без отправки платежа. `APODEIXI_PAYMENT_EXECUTOR=boc` требует
+  `APODEIXI_BOC_MODE=sandbox`, отдельный consent, account mapping и банковский SCA.
+  Не настроенный BoC блокируется до отправки. Fallback в Jinius отсутствует.
+- B2B mass payments, production BoC и банковские авансы не включены. Присланная
+  Postman-коллекция содержит PSD2/PIS, не контракт B2B mass payments.
 - Досрочное финансирование из draft-workflow требует отдельного механизма;
   эта реализация не создаёт фиктивных авансов или банковских выплат.
 - Правила покрывают Lighting и Wastebin. Camera/InfoPoints получают `no_data`

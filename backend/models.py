@@ -222,3 +222,58 @@ class DemoDocument(Base):
 
     id: Mapped[str] = mapped_column(String(200), primary_key=True)
     raw: Mapped[dict] = mapped_column(JSON)
+
+
+class BocConnection(Base):
+    __tablename__ = "boc_connections"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    operation_id: Mapped[str] = mapped_column(ForeignKey("operations.id"), unique=True)
+    subscription_id: Mapped[str | None] = mapped_column(String(200), unique=True)
+    status: Mapped[str] = mapped_column(String(40), default="creating")
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class BocConsent(Base):
+    __tablename__ = "boc_consents"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    connection_id: Mapped[str] = mapped_column(ForeignKey("boc_connections.id"))
+    operation_id: Mapped[str | None] = mapped_column(ForeignKey("operations.id"))
+    purpose: Mapped[str] = mapped_column(String(20))
+    resource_id: Mapped[str] = mapped_column(String(200))
+    state_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    status: Mapped[str] = mapped_column(String(30), default="pending")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class BocPayment(Base):
+    __tablename__ = "boc_payments"
+
+    operation_id: Mapped[str] = mapped_column(ForeignKey("operations.id"), primary_key=True)
+    payment_id: Mapped[str] = mapped_column(ForeignKey("payments.id"), unique=True)
+    connection_id: Mapped[str] = mapped_column(ForeignKey("boc_connections.id"))
+    bank_payment_id: Mapped[str | None] = mapped_column(String(200), unique=True)
+    stage: Mapped[str] = mapped_column(String(40), default="prepared")
+    execute_started: Mapped[bool] = mapped_column(default=False)
+    instruction: Mapped[dict] = mapped_column(JSON)
+    bank_reference: Mapped[str | None] = mapped_column(String(200))
+    jinius_sync_status: Mapped[str] = mapped_column(String(40), default="not_supported")
+    raw: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class JiniusPaymentObservation(Base):
+    """Unlinked Jinius receipts on an invoice paid through a separate bank client."""
+
+    __tablename__ = "jinius_payment_observations"
+
+    external_id: Mapped[str] = mapped_column(String(200), primary_key=True)
+    invoice_id: Mapped[str] = mapped_column(ForeignKey("invoices.id"), index=True)
+    amount_cents: Mapped[int] = mapped_column(BigInteger)
+    currency: Mapped[str] = mapped_column(String(3))
+    status: Mapped[str] = mapped_column(String(40))
+    raw: Mapped[dict] = mapped_column(JSON)
+    linked_payment_id: Mapped[str | None] = mapped_column(ForeignKey("payments.id"))

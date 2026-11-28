@@ -9,8 +9,9 @@ from datetime import timedelta
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
+from .bank_repository import payment_reconciliation_required
 from .errors import DomainError, UpstreamError
-from .models import Invoice, Operation, Payment, now
+from .models import BocPayment, Invoice, Operation, Payment, now
 from .normalization import (
     cents,
     fingerprint,
@@ -33,8 +34,9 @@ from .views import invoice_view, operation_view
 
 
 class WorkflowService:
-    def __init__(self, sessions, jinius, settings):
+    def __init__(self, sessions, jinius, settings, boc=None):
         self.sessions, self.jinius, self.settings = sessions, jinius, settings
+        self.boc = boc
 
     def refresh(self, invoice_id):
         with self.sessions() as db:
@@ -71,6 +73,11 @@ class WorkflowService:
             invoice = require_invoice(db, invoice_id) if invoice_id else None
             if invoice:
                 require_version(invoice, request.version)
+                if payment_reconciliation_required(db, invoice.id):
+                    raise DomainError(
+                        "payment_reconciliation_required",
+                        "Correlate the unmatched Jinius and BoC receipts before further actions",
+                    )
                 if invoice.source_conflict or invoice.pending_operation_id:
                     raise DomainError(
                         "invoice_locked", "Resolve the source change or pending operation first"
@@ -123,7 +130,8 @@ class WorkflowService:
                     )
                 if action == "pay":
                     if (
-                        normalize_invoice(invoice.raw)["buyer_key"] != self.settings.municipality_tin
+                        normalize_invoice(invoice.raw)["buyer_key"]
+                        != self.settings.municipality_tin
                         or invoice.contractor_key != self.settings.contractor_tin
                     ):
                         raise DomainError(
@@ -145,7 +153,14 @@ class WorkflowService:
                             422,
                         )
                     data["amount_cents"] = amount
-                    require_jinius_executor(self.settings.payment_executor)
+                    if self.settings.payment_executor == "boc":
+                        if (
+                            self.boc is None
+                            or self.boc.client is None
+                            or self.settings.boc_mode == "disabled"
+                        ):
+                            require_jinius_executor("boc")
+                        data["boc_connection_id"] = self.boc.preflight(db, invoice, amount)
                     data["payment_executor"] = self.settings.payment_executor
             else:
                 normalized = normalize_invoice({**request.payload, "id": "validation-only"})
@@ -215,14 +230,16 @@ class WorkflowService:
                     if claimed.rowcount != 1:
                         raise DomainError("invoice_busy", "Another request changed this invoice")
                     if action == "pay":
-                        db.add(
-                            Payment(
-                                invoice_id=invoice.id,
-                                operation_id=operation.id,
-                                amount_cents=data["amount_cents"],
-                                currency=invoice.currency,
-                            )
+                        payment = Payment(
+                            invoice_id=invoice.id,
+                            operation_id=operation.id,
+                            amount_cents=data["amount_cents"],
+                            currency=invoice.currency,
                         )
+                        db.add(payment)
+                        if data["payment_executor"] == "boc":
+                            db.flush()
+                            self.boc.prepare(db, operation, payment, data["boc_connection_id"])
                     add_event(
                         db, invoice.id, f"{action}_requested", actor, operation_id=operation.id
                     )
@@ -267,6 +284,9 @@ class WorkflowService:
                     db.commit()
                 return
             if action == "pay":
+                if request.get("payment_executor") == "boc":
+                    self.boc.initiate(operation_id)
+                    return
                 # Legacy operations predate executor snapshots and belong to Jinius.
                 require_jinius_executor(request.get("payment_executor", "jinius"))
                 receipt = self.jinius.pay(external_id, money(request["amount_cents"]))
@@ -388,6 +408,24 @@ class WorkflowService:
     def _fail(self, operation_id, ambiguous, message):
         with self.sessions() as db:
             operation = db.get(Operation, operation_id)
+            bank = db.get(BocPayment, operation_id)
+            if bank:
+                # Once a bank instruction is identified, a failed read cannot
+                # turn it into a definite rejection or release its reservation.
+                ambiguous = ambiguous or bool(bank.bank_payment_id) or bank.execute_started
+                claimed = db.execute(
+                    update(Payment)
+                    .where(
+                        Payment.id == bank.payment_id,
+                        Payment.status != "completed",
+                    )
+                    .values(status="unknown" if ambiguous else "rejected")
+                    .execution_options(synchronize_session=False)
+                )
+                if claimed.rowcount != 1:
+                    return
+                bank.stage = "unknown" if ambiguous else "rejected"
+                operation.response = {"bank_stage": bank.stage}
             operation.status, operation.error = ("unknown" if ambiguous else "failed"), message
             if not ambiguous and operation.action == "create":
                 operation.resource_key = None
@@ -414,6 +452,13 @@ class WorkflowService:
             operation = db.get(Operation, operation_id)
             if operation is None:
                 raise DomainError("operation_not_found", "Operation not found", 404)
+            if (
+                operation.action == "pay"
+                and operation.request.get("payment_executor", "jinius") == "boc"
+            ):
+                if self.boc is None:
+                    require_jinius_executor("boc")
+                return self.boc.reconcile(operation_id, external_payment_id)
             if operation.status in {"succeeded", "failed"}:
                 return operation_view(operation)
             if operation.status == "sending" and operation.created_at.replace(

@@ -1,6 +1,6 @@
 """Read-only handoff to the bank integration; this is not a payment authorization.
 
-Only Jinius currently executes payments. Its POST /payments initiates a transfer;
+Jinius and BoC have separate executors. Jinius POST /payments initiates a transfer;
 it cannot be used to record a transfer that a separate BoC client already sent.
 """
 
@@ -41,7 +41,8 @@ class PaymentContextOut(BaseModel):
 def payment_capabilities(settings):
     return {
         "executor": settings.payment_executor,
-        "submission_implemented": settings.payment_executor == "jinius",
+        "submission_implemented": settings.payment_executor == "jinius"
+        or settings.boc_mode == "sandbox",
         "bank_connection_status": "not_checked",
         "beneficiary_account_status": "not_checked",
         "external_settlement_recording": "not_implemented",
@@ -56,7 +57,7 @@ def require_jinius_executor(executor):
     if executor != "jinius":
         raise DomainError(
             "payment_executor_unavailable",
-            "Direct BoC execution is not implemented; no payment was sent to Jinius",
+            "Direct BoC execution is not configured; no payment was sent to Jinius",
             503,
         )
 
@@ -75,8 +76,10 @@ def payment_context(db, invoice, settings):
         blockers.append("approval_required")
     if cents(view["approved_remaining"]) <= 0:
         blockers.append("no_approved_remainder")
-    if settings.payment_executor != "jinius":
+    if settings.payment_executor == "boc" and settings.boc_mode == "disabled":
         blockers.append("payment_executor_unavailable")
+    if view["payment_reconciliation_required"]:
+        blockers.append("payment_reconciliation_required")
     if payer_tin != settings.municipality_tin:
         blockers.append("payer_mismatch")
     if invoice.contractor_key != settings.contractor_tin:

@@ -24,9 +24,11 @@ Numbers match the communication diagram.
 
 **Backend scope, updated 28 Nov 2026:** automatic import → durable analysis queue
 → sensor evidence/rules → human approve/reject → contractor polling → immutable
-public spending after confirmed payment is implemented. Run API and worker with
+public spending after confirmed payment is implemented. Direct BoC PSD2 sandbox
+is implemented separately; B2B mass payments remain outside the supplied contract.
+Run API and worker with
 the same settings/database; automatic scheduling is enabled by default and can
-be explicitly disabled. BoC, advances, FinancingOffer and routing after financing
+be explicitly disabled. Advances, FinancingOffer and routing after financing
 below remain future scope, not implemented behavior. Approval does not automatically
 execute a payment. Ordinary Jinius payment notifications are documented, but step 8
 remittance advice/delivery remains unverified: see [contract review](docs/jinius-remittance-advice.md).
@@ -102,7 +104,7 @@ draft screens below remain outside the implemented scope.
 1. **Payment path — two documents disagree.**
    - `claude/jinius-integration.md`: municipality pays via Jinius `POST /v3/invoices/{id}/payments` (mock 1bank).
    - `specs/ui-screens.md`: payment via BoC B2B API, then `markAsPaid` in Jinius with the BoC reference.
-   - **Research update, 28 Nov 2026:** Jinius already initiates payments through BoC/1bank. The current executor is Jinius; a direct BoC executor must be mutually exclusive. No record-only `markAsPaid` contract has been verified. See [integration research and BoC handoff](docs/jinius-boc-integration.md) before implementing the direct path.
+   - **Implementation update, 28 Nov 2026:** Jinius native and direct BoC PSD2 sandbox are mutually exclusive executors. No record-only `markAsPaid` contract has been verified; external receipts use local correlation with bank proof. See [integration boundary](docs/jinius-boc-integration.md) and [sandbox setup](docs/boc-sandbox.md).
 2. **Line granularity.** The Jinius e2e test uses one line `YL1508 × 10`. **Per-device verification needs one line per device** (10 lines, `quantity = 1`, `code` = device ID).
 3. **Repair date per line.** Jinius lines have no date; only the invoice has `deliveryDetails.period`. Implemented: midnight after the inclusive period end in Asia/Nicosia; accept fresh later observations through capture.
 4. **Who receives Pay after financing**, and how the advance is marked as repaid.

@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from sqlalchemy import create_engine, event
@@ -19,14 +20,21 @@ def create_schema(engine):
         connection.commit()
 
 
-def make_database(url: str):
+def make_database(url: str, *, private=False):
     kwargs = {}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
         if url.endswith(":memory:") or url == "sqlite://":
             kwargs["poolclass"] = StaticPool
         elif url.startswith("sqlite:///"):
-            Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
+            path = Path(url.removeprefix("sqlite:///"))
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if private:
+                descriptor = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+                try:
+                    os.fchmod(descriptor, 0o600)
+                finally:
+                    os.close(descriptor)
     engine = create_engine(url, **kwargs)
     if engine.dialect.name == "sqlite":
 

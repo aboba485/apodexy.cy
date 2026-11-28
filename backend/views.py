@@ -2,7 +2,17 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
-from .models import AnalysisJob, Event, Evidence, InvoiceLine, Operation, Payment, VerificationRun
+from .bank_repository import payment_reconciliation_required
+from .models import (
+    AnalysisJob,
+    BocPayment,
+    Event,
+    Evidence,
+    InvoiceLine,
+    Operation,
+    Payment,
+    VerificationRun,
+)
 from .normalization import money
 
 
@@ -10,7 +20,7 @@ def iso(value: datetime | None):
     return value.replace(tzinfo=UTC).isoformat() if value is not None else None
 
 
-def payment_view(payment):
+def payment_view(payment, bank=None):
     return {
         "id": payment.id,
         "external_id": payment.external_id,
@@ -20,6 +30,10 @@ def payment_view(payment):
         "reference": payment.reference,
         "created_at": iso(payment.created_at),
         "updated_at": iso(payment.updated_at),
+        "executor": "boc" if bank else "jinius",
+        "provider_payment_id": bank.bank_payment_id if bank else payment.external_id,
+        "bank_stage": bank.stage if bank else None,
+        "jinius_sync_status": bank.jinius_sync_status if bank else None,
     }
 
 
@@ -32,6 +46,10 @@ def operation_view(operation: Operation):
         "error": operation.error,
         "created_at": iso(operation.created_at),
         "updated_at": iso(operation.updated_at),
+        "payment_executor": operation.request.get("payment_executor"),
+        "bank_stage": (operation.response or {}).get("bank_stage")
+        if isinstance(operation.response, dict)
+        else None,
     }
 
 
@@ -134,6 +152,7 @@ def invoice_view(db, invoice, *, detail=False):
         "pending_operation_id": invoice.pending_operation_id,
         "created_at": iso(invoice.created_at),
         "updated_at": iso(invoice.updated_at),
+        "payment_reconciliation_required": payment_reconciliation_required(db, invoice.id),
     }
     if detail:
         run = db.get(VerificationRun, invoice.latest_run_id) if invoice.latest_run_id else None
@@ -162,7 +181,10 @@ def invoice_view(db, invoice, *, detail=False):
             }
             for line in lines
         ]
-        result["payments"] = [payment_view(p) for p in payments]
+        result["payments"] = [
+            payment_view(p, db.get(BocPayment, p.operation_id) if p.operation_id else None)
+            for p in payments
+        ]
         result["events"] = [
             {
                 "id": e.id,

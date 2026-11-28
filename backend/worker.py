@@ -53,6 +53,7 @@ def run_cycle(app, stopping=None):
         if stopping.is_set():
             return
         app.state.analysis.process(analysis_id)
+    app.state.boc.reconcile_pending()  # GET only; never initiate or execute a bank payment.
 
 
 def main():
@@ -74,6 +75,8 @@ def main():
         app.state.jinius.close()
         if app.state.llm:
             app.state.llm.close()
+        if app.state.boc.client:
+            app.state.boc.client.close()
         app.state.engine.dispose()
 
 

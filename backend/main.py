@@ -23,11 +23,15 @@ from .api_models import (
     RunOut,
     SyncOut,
 )
+from .bank_repository import payment_reconciliation_required
+from .boc_api import BocPrivateHeaders, register_boc_routes
+from .boc_service import BocService
 from .config import Settings
 from .db import create_schema, make_database
 from .errors import DomainError, UpstreamError
 from .evidence import EvidenceService
 from .integrations import smart_nicosia
+from .integrations.boc import BocClient
 from .integrations.demo import DemoJinius, DemoSensors
 from .integrations.jinius import JiniusClient
 from .integrations.openai import OpenAIClient
@@ -69,14 +73,16 @@ class Actor:
     role: str
 
 
-def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, llm=None):
+def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, llm=None, boc=None):
     settings = settings or Settings()
-    engine, sessions = make_database(settings.database_url)
+    engine, sessions = make_database(settings.database_url, private=settings.boc_mode == "sandbox")
     create_schema(engine)
     upgrade_publication_history(sessions)
     jinius = jinius or (DemoJinius(sessions) if settings.mode == "demo" else JiniusClient(settings))
     sensors = sensors or (DemoSensors() if settings.smart_city_mode == "demo" else smart_nicosia)
-    workflow = WorkflowService(sessions, jinius, settings)
+    boc_client = boc or (BocClient(settings) if settings.boc_mode == "sandbox" else None)
+    bank = BocService(sessions, settings, boc_client, jinius)
+    workflow = WorkflowService(sessions, jinius, settings, boc=bank)
     evidence = EvidenceService(sessions, sensors, settings)
     llm = llm or (OpenAIClient(settings) if settings.agent_llm_enabled else None)
     analysis = AnalysisService(sessions, sensors, evidence, settings, llm)
@@ -88,6 +94,8 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
         jinius.close()
         if llm:
             llm.close()
+        if boc_client:
+            boc_client.close()
         engine.dispose()
 
     app = FastAPI(
@@ -105,10 +113,12 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
         allow_methods=["GET", "POST", "PATCH"],
         allow_headers=["Content-Type", "X-API-Key", "Idempotency-Key"],
     )
+    app.add_middleware(BocPrivateHeaders)
     app.state.settings, app.state.sessions, app.state.engine = settings, sessions, engine
     app.state.jinius, app.state.sensors = jinius, sensors
     app.state.workflow, app.state.evidence, app.state.sync = workflow, evidence, sync
     app.state.analysis, app.state.llm = analysis, llm
+    app.state.boc = bank
 
     @app.exception_handler(DomainError)
     async def domain_error(_request, error):
@@ -230,6 +240,11 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
                     "provider": "demo" if settings.smart_city_mode == "demo" else "smart_nicosia"
                 },
                 "ai": analysis.status(),
+                "boc": {
+                    key: value
+                    for key, value in bank.connection().items()
+                    if key in {"mode", "api_family", "status", "jinius_external_settlement"}
+                },
             }
 
     @app.post("/api/sync/jinius", response_model=SyncOut, tags=["integrations"])
@@ -503,6 +518,10 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
         with sessions() as db:
             invoice = require_invoice(db, invoice_id)
             require_version(invoice, request.version)
+            if payment_reconciliation_required(db, invoice_id):
+                raise DomainError(
+                    "payment_reconciliation_required", "Correlate bank and Jinius receipts first"
+                )
             if not invoice.source_conflict or invoice.pending_operation_id:
                 raise DomainError(
                     "source_not_resolvable",
@@ -558,4 +577,5 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
             return public_page(db, limit, offset)
 
     register_sensor_routes(app, sensors, settings, actor)
+    register_boc_routes(app, bank, Officer)
     return app

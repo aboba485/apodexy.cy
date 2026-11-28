@@ -2,6 +2,7 @@ from datetime import date
 
 from sqlalchemy import func, select
 
+from .bank_repository import observe_boc_jinius_receipt
 from .errors import DomainError
 from .models import Event, Invoice, InvoiceLine, Payment, SourceSnapshot, VerificationRun
 from .normalization import money, normalize_invoice, normalize_payment, payment_records
@@ -51,6 +52,8 @@ def sync_payments(db, invoice, raw):
         if payment is not None and payment.amount_cents != data["amount_cents"]:
             invoice.source_conflict = True
             add_event(db, invoice.id, "payment_conflict", "jinius", payment_id=payment.id)
+            continue
+        if observe_boc_jinius_receipt(db, invoice, payment, data):
             continue
         if payment is None:
             payment = Payment(invoice_id=invoice.id, currency=invoice.currency, **data)

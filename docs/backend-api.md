@@ -109,6 +109,8 @@
 | Платёж | `sending`, `submitted`, `pending`, `completed`, `rejected`, `unknown` |
 
 `Operation.succeeded` означает, что Jinius принял соответствующее действие.
+Для BoC это также может означать принятое initiate с ожиданием SCA:
+проверяйте `bank_stage` и отдельный статус Payment, а не только Operation.
 Для оплаты всегда смотрите `Payment.status`: принятый pending-платёж ещё не
 выполнен, сумма зарезервирована, публичной публикации нет.
 
@@ -180,6 +182,21 @@ evidence и резюме модели в публичный ответ не вк
 `remittance_advice=unverified`, `remittance_delivery_tracking=unavailable`.
 Успешный платёж не меняет последние два поля на «доставлено».
 Подробности: [сверка шага 8](jinius-remittance-advice.md).
+
+## Прямой BoC PSD2 sandbox
+
+Полный контракт и порядок настройки: [BoC sandbox](boc-sandbox.md).
+Все `/api/boc/*`, кроме callback с одноразовым state, доступны только officer.
+Новые поля операции: `payment_executor`, `bank_stage`. У Payment дополнительно
+`executor`, `provider_payment_id`, `bank_stage`, `jinius_sync_status`.
+В карточке/списке `payment_reconciliation_required` сигнализирует об отдельных
+неподтверждённых Jinius receipts на счёте с BoC-платежом.
+
+`Payment.external_id` продолжает означать Jinius ID; BoC ID хранится отдельно.
+Банковское `completed` не приравнивается к Jinius `source_status=Paid`.
+Неизвестный Jinius receipt не импортируется вторым расходом. Сотрудник может
+локально связать его через `POST /api/boc/payments/{operation_id}/link-jinius`
+только после проверки суммы, валюты и точной банковской reference/endToEndId.
 
 Внешнее действие обычно возвращает HTTP 200 с operation; `sending`/`unknown`
 возвращаются с HTTP 202. HTTP 200 сам по себе не означает успешную оплату:

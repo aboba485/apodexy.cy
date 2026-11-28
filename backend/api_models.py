@@ -57,6 +57,8 @@ class OperationOut(BaseModel):
     error: str | None
     created_at: datetime
     updated_at: datetime
+    payment_executor: Literal["jinius", "boc"] | None = None
+    bank_stage: str | None = None
 
 
 class PaymentOut(BaseModel):
@@ -68,6 +70,10 @@ class PaymentOut(BaseModel):
     reference: str | None
     created_at: datetime
     updated_at: datetime
+    executor: Literal["jinius", "boc"] = "jinius"
+    provider_payment_id: str | None = None
+    bank_stage: str | None = None
+    jinius_sync_status: str | None = None
 
 
 class EvidenceOut(BaseModel):
@@ -105,6 +111,7 @@ class AnalysisOut(BaseModel):
 
 
 class InvoiceSummary(BaseModel):
+    payment_reconciliation_required: bool = False
     id: str
     external_id: str
     number: str
