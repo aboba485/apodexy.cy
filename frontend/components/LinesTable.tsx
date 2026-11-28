@@ -2,6 +2,7 @@ import type { InvoiceLine } from "@/lib/api/types";
 import { describeEvidence, rawEvidence, sortLines } from "@/lib/evidence";
 import { formatEUR } from "@/lib/format";
 import { VerdictBadge } from "./badges";
+import { FillChart, FillChartLegend } from "./evidence/FillChart";
 
 const headClass = "border-b border-ink/10 text-left text-xs text-silent";
 
@@ -33,6 +34,7 @@ export function PlainLinesTable({ lines }: { lines: InvoiceLine[] }) {
 
 /** Invoice lines with the verdict and one plain-English sentence of evidence, problem lines first. */
 export function LinesTable({ lines }: { lines: InvoiceLine[] }) {
+  const bins = lines.length > 0 && lines.every((line) => line.evidence.kind === "bin");
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-sm">
@@ -60,13 +62,19 @@ export function LinesTable({ lines }: { lines: InvoiceLine[] }) {
               <td className="px-3 py-2.5">
                 <VerdictBadge verdict={line.verdict} />
               </td>
-              <td className="py-2.5 pl-3 pr-5 text-ink" title={rawEvidence(line)}>
-                {describeEvidence(line)}
+              <td className="py-2.5 pl-3 pr-5 text-ink">
+                {bins && <FillChart line={line} />}
+                <p title={rawEvidence(line)}>{describeEvidence(line)}</p>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      {bins && (
+        <div className="border-t border-ink/10 px-5 py-3">
+          <FillChartLegend />
+        </div>
+      )}
     </div>
   );
 }

@@ -122,14 +122,6 @@ export function addDays(day: string, delta: number): string {
   return new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
 }
 
-/** Midnight at the start of a calendar day (YYYY-MM-DD) in Nicosia, as ms UTC. */
-export function startOfDayMs(day: string): number {
-  const [y, m, d] = day.split("-").map(Number);
-  const guess = Date.UTC(y, m - 1, d, -2); // right in winter time
-  const hour = Number(parts(guess, { hour: "2-digit", hourCycle: "h23" }).hour);
-  return guess - hour * 3_600_000; // one hour earlier in summer time
-}
-
 /** Current month as YYYY-MM (Nicosia time). */
 export function currentMonth(now: Date = new Date()): string {
   const p = parts(now.getTime(), { year: "numeric", month: "2-digit" });

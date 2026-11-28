@@ -15,6 +15,7 @@ import type {
   Verdict,
   VerdictCounts,
 } from "../types";
+import { addDays } from "../../format";
 
 const HOUR = 3_600_000;
 
@@ -58,12 +59,6 @@ function ymd(y: number, m: number, d: number): string {
 function parseYmd(day: string): [number, number, number] {
   const [y, m, d] = day.split("-").map(Number);
   return [y, m, d];
-}
-
-function addDays(day: string, delta: number): string {
-  const [y, m, d] = parseYmd(day);
-  const date = new Date(Date.UTC(y, m - 1, d + delta));
-  return ymd(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
 }
 
 /** Every date from `first` to `last`, inclusive. */

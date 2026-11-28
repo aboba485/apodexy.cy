@@ -66,19 +66,22 @@ function wattsAfterRepair(ev: Evidence): number | undefined {
 export function describeEvidence(line: InvoiceLine): string {
   const ev = line.evidence;
   const last = ev.last_data_ts;
-  const deadline = formatDay(cutoffDate(ev.cutoff));
 
   if (ev.kind === "bin") {
     if (line.verdict === "confirmed" && ev.pickups.length > 0) {
       const p = ev.pickups[ev.pickups.length - 1];
-      return `Collected on ${formatDay(p.ts)}. Fill level fell from ${p.level_before}% to ${p.level_after}%.`;
+      return `Emptied on ${formatDay(p.ts)}. Level fell from ${p.level_before}% to ${p.level_after}%.`;
     }
     if (line.verdict === "no_data") {
       return last
         ? `No sensor data since ${formatDate(last)}. The collection cannot be checked.`
         : "No sensor data. The collection cannot be checked.";
     }
-    return `No collection recorded by ${deadline}. The fill level kept rising.`;
+    const first = ev.readings[0];
+    const latest = ev.readings[ev.readings.length - 1];
+    return first && latest && latest.value > first.value
+      ? `No pickup in the period. Level rose from ${first.value}% to ${latest.value}%.`
+      : "No pickup in the period.";
   }
 
   if (ev.kind === "screen") {
@@ -115,7 +118,6 @@ export function panelNote(line: InvoiceLine): string | null {
   if (line.verdict === "no_data") {
     return ev.last_data_ts ? `silent since ${formatDay(ev.last_data_ts)}` : "no sensor data";
   }
-  if (ev.kind === "bin") return "no collection";
   if (ev.kind === "screen") {
     const offline = ev.nights.filter((n) => n.state === "dark").length;
     return `offline ${offline} of ${ev.nights.length} days`;
