@@ -9,6 +9,18 @@ Backend данных на Python/FastAPI: Jinius → счета → снимки
 Вердикты и цены модель не определяет. Без результата проверки
 `verified_amount` остаётся `null`, одобрение заблокировано.
 
+## Подключение frontend
+
+[Порядок слияния с `feature/arseny`](docs/frontend-integration.md): конкретные
+расхождения контрактов, четыре конфликта merge и изменения HTTP-адаптера.
+[Готовый TypeScript-клиент и fixtures](integration/frontend/README.md)
+генерируются из OpenAPI и проверяются вместе с backend в GitHub Actions.
+
+Для первого подключения UI есть отдельный demo-профиль и база:
+`make demo-seed`, затем `make demo-api` и во втором терминале `make demo-worker`.
+API будет на порту **8002**, синтетические провайдеры не требуют ключей внешних
+сервисов. Проверки: `make check` и `make frontend-check` (для клиента нужен npm).
+
 ## Быстрый запуск
 
 Python 3.11+; проверено на Python 3.14. Команды выполняются из корня репозитория.

@@ -15,3 +15,5 @@ data/
 *.db-shm
 *.db-wal
 jinius.env
+node_modules/
+.test-build/

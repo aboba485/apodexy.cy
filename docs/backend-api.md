@@ -4,6 +4,10 @@
 Машинный контракт генерируется из работающего FastAPI в `docs/openapi.json`.
 Пути здесь — API Apodeixi, а не прямые адреса Jinius.
 
+Для frontend из `feature/arseny`: [план слияния и адаптация экранов](frontend-integration.md),
+[TypeScript-клиент](../integration/frontend/README.md), synthetic fixtures и demo-профиль
+на порту 8002. Схемы и клиент проверяются в CI на актуальность.
+
 ## Основные соглашения
 
 - Закрытые маршруты используют заголовок `X-API-Key`.

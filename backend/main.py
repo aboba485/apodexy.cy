@@ -105,7 +105,9 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
         description="Jinius invoices, immutable sensor evidence, human decisions and partial payments. "
         "Deterministic sensor verification with optional OpenAI mapping and summaries. "
         "Demo providers are explicitly synthetic.",
-        responses={code: {"model": ErrorEnvelope} for code in (401, 403, 404, 409, 422, 502)},
+        responses={
+            code: {"model": ErrorEnvelope} for code in (400, 401, 403, 404, 409, 422, 502, 503)
+        },
     )
     app.add_middleware(
         CORSMiddleware,
