@@ -3,15 +3,18 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
-import type { Workspace } from "@/lib/api/types";
+import type { SessionRole, Workspace } from "@/lib/api/types";
 import { sensorsInUse } from "@/lib/cityStatus";
+import { DEMO_MODE } from "@/lib/config";
+import { useSession } from "@/lib/session";
 import { useFormat } from "@/lib/useFormat";
 import { usePartyName } from "@/lib/usePartyName";
 import { usePolling } from "@/lib/usePolling";
-import { Dot } from "./Dots";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { RoleLink } from "./RoleLink";
+import { Wordmark } from "./Wordmark";
 
-export type Role = "officer" | "contractor" | "public";
+export type Role = SessionRole | "public";
 
 const ROLES: { role: Role; href: string }[] = [
   { role: "officer", href: "/officer/invoices" },
@@ -19,14 +22,14 @@ const ROLES: { role: Role; href: string }[] = [
   { role: "public", href: "/public" },
 ];
 
-/** The workspace and the moment it was fetched, so "synced 2 min ago" is worked out without reading the clock in render. */
+/** The platform status and the moment it was fetched, so "synced 2 min ago" needs no clock in render. */
 interface HeaderData {
   workspace: Workspace;
   fetchedAt: number;
 }
 
 /**
- * The last workspace seen in this tab. The header remounts when the role changes;
+ * The last status seen in this tab. The header remounts when the page changes;
  * showing the last answer until the fresh one arrives keeps it from jumping.
  */
 let lastSeen: HeaderData | null = null;
@@ -36,34 +39,73 @@ async function loadHeader(): Promise<HeaderData> {
   return lastSeen;
 }
 
-/** Wordmark with the lamp-dot mark. Only for the night header. */
-function Wordmark() {
-  const t = useTranslations("common");
+/** Demo mode: Officer | Contractor | Public. Each one signs in as its demo account. */
+function RoleSwitcher({ role }: { role?: Role }) {
+  const t = useTranslations("header");
   return (
-    <span className="inline-flex items-center gap-2 text-base font-extrabold tracking-tight text-paper">
-      <Dot state="lit" size={10} />
-      {t("brand")}
-    </span>
+    <nav aria-label={t("switchRole")} className="hidden shrink-0 rounded-md bg-paper/10 p-0.5 md:flex">
+      {ROLES.map((r) => (
+        <RoleLink
+          key={r.role}
+          role={r.role === "public" ? null : r.role}
+          href={r.href}
+          current={r.role === role}
+          className={`whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-semibold ${
+            r.role === role ? "bg-paper text-night" : "text-paper/75 hover:text-paper"
+          }`}
+        >
+          {t(`roles.${r.role}`)}
+        </RoleLink>
+      ))}
+    </nav>
   );
 }
 
-/** Night header bar shared by every screen: wordmark, workspace, role switcher, live status, language. */
+/**
+ * Without demo mode: the signed-in user and Sign out, or Sign in. Signing out on a
+ * workspace page leads to the login page through the route guard.
+ */
+function UserMenu() {
+  const t = useTranslations("session");
+  const { session, status, signOut } = useSession();
+  if (status !== "ready") return null;
+  if (!session) {
+    return (
+      <Link href="/login" className="shrink-0 rounded-md border border-paper/25 px-2.5 py-1 text-sm font-semibold hover:bg-paper/10">
+        {t("signIn")}
+      </Link>
+    );
+  }
+  return (
+    <div className="flex shrink-0 items-center gap-3 text-sm">
+      <span className="hidden font-semibold text-paper sm:inline">{session.user.name}</span>
+      <button
+        type="button"
+        onClick={() => void signOut()}
+        className="rounded-md border border-paper/25 px-2.5 py-1 font-semibold text-paper hover:bg-paper/10"
+      >
+        {t("signOut")}
+      </button>
+    </div>
+  );
+}
+
+/** Night header bar shared by every screen: wordmark, workspace, role or user, live status, language. */
 export function SiteHeader({ role }: { role?: Role }) {
   const t = useTranslations("header");
   const f = useFormat();
   const nameOf = usePartyName();
+  const { session } = useSession();
   const { data, error } = usePolling("workspace", loadHeader);
   const header = data ?? lastSeen;
 
-  // Whose workspace this is: the names come from the data layer, the role is the screen's own.
+  // Whose workspace this is: the organisation comes from the session, the role is the screen's own.
   const workspace =
-    role && header
-      ? role === "public"
-        ? t("workspace.public")
-        : t(`workspace.${role}`, {
-            organisation: nameOf(role === "officer" ? header.workspace.municipality : header.workspace.contractor),
-          })
-      : null;
+    role === "public"
+      ? t("workspace.public")
+      : role && session?.role === role
+        ? t(`workspace.${role}`, { organisation: nameOf(session.organisation) })
+        : null;
 
   return (
     <header className="bg-night text-paper">
@@ -73,22 +115,12 @@ export function SiteHeader({ role }: { role?: Role }) {
         </Link>
         {workspace && (
           // Shrinks last (factor 1 against the chip's 10): the status chip wraps onto two lines first.
-          <p className="min-w-0 shrink truncate border-l border-paper/20 pl-3 text-sm text-paper/80 min-[1280px]:shrink-0">{workspace}</p>
+          <p className="min-w-0 shrink truncate border-l border-paper/20 pl-3 text-sm text-paper/80 min-[1280px]:shrink-0">
+            {workspace}
+          </p>
         )}
-        <nav aria-label={t("switchRole")} className="ml-auto hidden shrink-0 rounded-md bg-paper/10 p-0.5 md:flex">
-          {ROLES.map((r) => (
-            <Link
-              key={r.role}
-              href={r.href}
-              aria-current={r.role === role ? "page" : undefined}
-              className={`whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-semibold ${
-                r.role === role ? "bg-paper text-night" : "text-paper/75 hover:text-paper"
-              }`}
-            >
-              {t(`roles.${r.role}`)}
-            </Link>
-          ))}
-        </nav>
+        <span className="ml-auto" aria-hidden />
+        {DEMO_MODE && <RoleSwitcher role={role} />}
         {header && (
           <p className="hidden min-w-[18rem] shrink-[10] items-center gap-2 text-xs text-paper/75 min-[1180px]:flex">
             <span className="h-2 w-2 shrink-0 rounded-full bg-confirmed ring-2 ring-confirmed/40" aria-hidden />
@@ -107,7 +139,8 @@ export function SiteHeader({ role }: { role?: Role }) {
             {t("unreachable")}
           </p>
         )}
-        <span className="ml-auto shrink-0 md:ml-0">
+        {!DEMO_MODE && <UserMenu />}
+        <span className="shrink-0">
           <LanguageSwitcher />
         </span>
       </div>

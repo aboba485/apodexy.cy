@@ -3,16 +3,22 @@
  * POST /api/financing/{offer_id}/accept is named in app-workflow.md.
  */
 
-import type { Api, Invoice, InvoiceListItem, PublicSummary, Workspace } from "./types";
+import type { Api, Invoice, InvoiceListItem, PublicSummary, Session, Workspace } from "./types";
 
 const BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${BASE_URL}${path}`, {
+function call(path: string, init?: RequestInit): Promise<Response> {
+  return fetch(`${BASE_URL}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", Accept: "application/json" },
+    // The session is a cookie set by the backend.
+    credentials: "include",
     cache: "no-store",
   });
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await call(path, init);
   if (!response.ok) {
     let detail = "";
     try {
@@ -27,12 +33,25 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** Null instead of an error when the backend answers 401 (not signed in, wrong password). */
+async function requestOrNull<T>(path: string, init?: RequestInit): Promise<T | null> {
+  const response = await call(path, init);
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`Request failed (${response.status})`);
+  return (await response.json()) as T;
+}
+
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
 const enc = encodeURIComponent;
 
 export const httpApi: Api = {
+  // Auth paths are provisional until the AGENTS.md contract names them.
+  getSession: () => requestOrNull<Session>("/api/auth/session"),
+  signIn: (input) => requestOrNull<Session>("/api/auth/sign-in", { method: "POST", body: JSON.stringify(input) }),
+  signOut: () => post<void>("/api/auth/sign-out"),
+  signInAsDemo: (role) => post<Session>("/api/demo/sign-in", { role }),
   getWorkspace: () => request<Workspace>("/api/workspace"),
   listInvoices: () => request<InvoiceListItem[]>("/api/invoices"),
   listContractorInvoices: (contractorId) =>

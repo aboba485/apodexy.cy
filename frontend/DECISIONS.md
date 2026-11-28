@@ -14,9 +14,9 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 ## Visual system
 - "Night proof" tokens: night #0F1B2D, ink #1A2333, lamp #F5B53F, paper #FFFFFF, limestone #EEF1F4, confirmed #1E7A5A, withheld #B5463C, silent #8B95A5. Tabular figures, sentence case, no monospace.
 - Font: IBM Plex Sans, subsets latin + greek, weights 400 / 600 / 700. Public Sans has no Greek glyphs, so Greek fell back to a system font; IBM Plex Sans was the first of the candidates (IBM Plex Sans, Commissioner, Noto Sans) that builds with both subsets. Its heaviest weight is 700, so extra-bold headlines render at 700.
-- Night header with role switcher and the "Smart Nicosia connected" chip.
+- Night header with the "Smart Nicosia connected" chip. The role switcher is a demo control (see Sign-in and demo mode).
 - Header chip: "Smart Nicosia connected · 425 sensors in use · synced 2 min ago". The count is the sum of city_status over the four services, the same number as the public hero; the sync time comes from synced_at. No literals in the header component.
-- Workspace names in the header (municipality, contractor) come from the workspace object of the API (getWorkspace), which also says which contractor the contractor screens belong to.
+- Workspace names in the header come from the session: the signed-in user's organisation and the screen's role ("Nicosia Municipality · Officer"). getWorkspace now carries only the platform status (city_status, synced_at). The contractor screens list the invoices of the signed-in contractor.
 - Motion: night-panel light-up on the officer card, seal on Approve.
 - Lamp colour: lit street-light glyphs, advance amounts, "Advance available" badge.
 - Device glyphs (components/DeviceGlyph.tsx): shape = service, fill = status. Circle = street light (lamp, the only glyph that glows), rounded square = bin (`waste` #5CC29A), diamond = camera (`signal` #8FC4F2), 16:10 rectangle = info screen (`signal`). Filled = working, confirmed, online; outline at 60 % = not working, not confirmed, offline; dashed silent grey = no data.
@@ -49,6 +49,16 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Officer card columns are 66 / 34 (were 68 / 32) so the Greek payment order stays above the fold at 1280 × 720 with the payee on one line.
 - Phones: card grids cap their column at the screen width (evidence panels scroll inside themselves); a service name is never narrower than its longest word; inbox line glyphs never wrap; a hero heading keeps its count after the last word.
 - Open: agent summaries, line descriptions and the mock API's error messages arrive in English. The backend should return them in the requested language.
+
+## Sign-in and demo mode
+- Feature flag NEXT_PUBLIC_DEMO_MODE (lib/config.ts), on unless set to "false". On: the role switcher in the header, the demo-account shortcuts on the login page and the "Reset demo" link. Off: none of them; the header shows the signed-in user and Sign out (or Sign in on open pages). Turning the backend on means setting the flag to false, with no code change.
+- Auth is part of the data layer (Api.getSession, signIn, signOut, signInAsDemo). signIn returns null for a wrong email or password and throws for anything else. httpApi has the same methods on provisional paths (/api/auth/session, /api/auth/sign-in, /api/auth/sign-out, /api/demo/sign-in) until the AGENTS.md contract names them; it sends cookies (credentials: include).
+- Mock accounts live in lib/api/mock/seed.ts: one officer of Nicosia Municipality (Eleni Georgiou) and one person at the demo lighting contractor (Andreas Christou). Their emails end in .test and their passwords are mock test values, not real credentials. No tokens or secrets are in the repo.
+- The mock keeps the signed-in account per browser tab (sessionStorage), so an officer tab and a contractor tab of one browser stay two people, as on two devices. Invoice state stays shared across tabs (localStorage).
+- SessionProvider (lib/session.tsx) holds the session for the whole app; RequireSession guards the officer and contractor workspaces inside AppShell. Anyone without the right role goes to /login?next=<page> and returns there after signing in; a next path into the other role's area, or outside the app, falls back to the role's home. Right after Sign out the guard opens a plain /login.
+- In demo mode the role switcher, the landing page cards and the reset page links sign in as the matching demo account before opening the workspace (RoleLink): one click, as before. Public stays open without a session, and so does /login.
+- The guarded layouts and pages set `instant = false` (Cache Components): they wait for the session check by design, so Next does not flag them in dev. The two list pages are therefore thin server pages around client views (InvoiceInbox, ContractorInvoiceList), like the invoice pages. The client guard only hides UI; protecting data is the API's job.
+- Login page /[locale]/login on the night colour: wordmark, a row of five lit lamps, title, one sentence, email and password, Sign in (busy and error states, "Email or password is incorrect"), language switcher, and in demo mode two quiet demo-account links. No sign-up and no password reset.
 
 ## Dates
 - Always day and month ("13 Nov"); ranges "13–19 Nov 2026". One shared formatter.

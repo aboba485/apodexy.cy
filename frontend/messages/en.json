@@ -112,10 +112,22 @@
     "evidence": "Evidence"
   },
   "services": {
-    "lighting": { "label": "Street lights", "devices": "Street lights" },
-    "waste": { "label": "Waste collection", "devices": "Bins" },
-    "camera": { "label": "Cameras", "devices": "Cameras" },
-    "info_screen": { "label": "Info screens", "devices": "Info screens" }
+    "lighting": {
+      "label": "Street lights",
+      "devices": "Street lights"
+    },
+    "waste": {
+      "label": "Waste collection",
+      "devices": "Bins"
+    },
+    "camera": {
+      "label": "Cameras",
+      "devices": "Cameras"
+    },
+    "info_screen": {
+      "label": "Info screens",
+      "devices": "Info screens"
+    }
   },
   "evidence": {
     "watts": "{watts} W",
@@ -303,10 +315,22 @@
     "subline": "Nicosia pays contractors only for work these sensors confirm.",
     "gridLabel": "{devices}: {total}. {caption}",
     "status": {
-      "lighting": { "active": "{count} on last night", "faulty": "{count} dark" },
-      "waste": { "active": "{count} reporting", "faulty": "{count} faulty" },
-      "camera": { "active": "{count} online", "faulty": "{count} offline" },
-      "info_screen": { "active": "{count} healthy", "faulty": "{count} offline" }
+      "lighting": {
+        "active": "{count} on last night",
+        "faulty": "{count} dark"
+      },
+      "waste": {
+        "active": "{count} reporting",
+        "faulty": "{count} faulty"
+      },
+      "camera": {
+        "active": "{count} online",
+        "faulty": "{count} offline"
+      },
+      "info_screen": {
+        "active": "{count} healthy",
+        "faulty": "{count} offline"
+      }
     },
     "silent": "{count} silent",
     "legend": "filled = working · outline = not working · dashed = no data",
@@ -333,5 +357,20 @@
     "step3Title": "City pays only what's confirmed",
     "step3Text": "Work the sensors cannot confirm is not paid.",
     "stepNumber": "{number}. {title}"
+  },
+  "login": {
+    "title": "Sign in",
+    "intro": "Apodeixi checks every invoice against city sensors, so Nicosia pays only for confirmed work.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "invalid": "Email or password is incorrect",
+    "demoOfficer": "Use demo officer account",
+    "demoContractor": "Use demo contractor account"
+  },
+  "session": {
+    "signIn": "Sign in",
+    "signOut": "Sign out"
   }
 }

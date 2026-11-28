@@ -1,0 +1,161 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { AmountChange } from "@/components/AmountChange";
+import { ErrorState, LoadingState } from "@/components/states";
+import { AdvanceAvailableBadge, StatusBadge } from "@/components/badges";
+import { Link, useRouter } from "@/i18n/navigation";
+import { api } from "@/lib/api";
+import type { InvoiceListItem } from "@/lib/api/types";
+import { useSession } from "@/lib/session";
+import { useFormat } from "@/lib/useFormat";
+import { usePolling } from "@/lib/usePolling";
+
+const DAY_MS = 86_400_000;
+
+const advanceOpen = (inv: InvoiceListItem) => inv.status === "approved" && inv.financing?.status === "offered";
+const awaitingDecision = (inv: InvoiceListItem) => inv.status === "received" || inv.status === "verified";
+
+/** Advance available first, then awaiting decision, then awaiting payment, closed last. */
+function rank(inv: InvoiceListItem): number {
+  if (advanceOpen(inv)) return 0;
+  if (awaitingDecision(inv)) return 1;
+  if (inv.status === "approved" || inv.status === "financed") return 2;
+  return 3;
+}
+
+/** Money that reached the contractor in the last 30 days: municipality payments and bank advances. */
+function receivedLast30Days(invoices: InvoiceListItem[], now: number): number {
+  let total = 0;
+  for (const inv of invoices) {
+    const advance = inv.financing;
+    if (advance?.paid_at && now - Date.parse(advance.paid_at) <= 30 * DAY_MS) total += advance.net_amount;
+    const p = inv.payment;
+    if (p && p.payee === "contractor" && now - Date.parse(p.paid_at) <= 30 * DAY_MS) total += p.amount;
+  }
+  return total;
+}
+
+function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <div className="rounded-xl border border-ink/10 bg-paper px-5 py-4">
+      <p className="text-sm text-ink/70">{label}</p>
+      <p className="mt-1 text-xl font-semibold text-ink">{value}</p>
+      <p className="mt-1 text-xs text-silent">{hint}</p>
+    </div>
+  );
+}
+
+/** "Available today" is the hero only while an advance offer is open. */
+function AvailableToday({ amount }: { amount: number }) {
+  const t = useTranslations("contractorList");
+  const tc = useTranslations("common");
+  const f = useFormat();
+  if (amount <= 0) {
+    return <Stat label={t("availableToday")} value={t("noAdvance")} hint={t("noAdvanceHint")} />;
+  }
+  return (
+    <div className="rounded-xl bg-night px-5 py-4 text-paper">
+      <p className="text-sm text-paper/75">{t("availableToday")}</p>
+      <p className="mt-1 text-5xl font-extrabold tracking-tight text-lamp">{f.eur(amount)}</p>
+      <p className="mt-1 text-xs text-paper/75">{t("advanceHint", { bank: tc("bank") })}</p>
+    </div>
+  );
+}
+
+export function ContractorInvoiceList() {
+  const t = useTranslations("contractorList");
+  const tc = useTranslations("common");
+  const f = useFormat();
+  const router = useRouter();
+  // The route guard renders this page only for a signed-in contractor: these are their invoices.
+  const contractorId = useSession().session?.organisation.id ?? "";
+  // The clock is read with each fetch, not during render, so the page shell stays static.
+  const { data: result, error, loading } = usePolling(`contractor-invoices-${contractorId}`, async () => ({
+    invoices: await api.listContractorInvoices(contractorId),
+    fetchedAt: Date.now(),
+  }));
+
+  if (loading) return <LoadingState />;
+  if (!result) return <ErrorState message={error ?? tc("couldNotLoad")} />;
+  const data = result.invoices;
+
+  const invoices = [...data].sort((a, b) => rank(a) - rank(b) || b.received_at.localeCompare(a.received_at));
+  const availableToday = data.filter(advanceOpen).reduce((s, i) => s + (i.financing?.net_amount ?? 0), 0);
+  const awaitingPayment = data
+    .filter((i) => i.status === "approved")
+    .reduce((s, i) => s + (i.approved_amount ?? i.verified_amount), 0);
+  const paidRecently = receivedLast30Days(data, result.fetchedAt);
+
+  return (
+    <>
+      <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("title")}</h1>
+
+      <div className="mt-5 grid items-stretch gap-3 md:grid-cols-3">
+        <AvailableToday amount={availableToday} />
+        <Stat label={t("awaitingPayment")} value={f.eur(awaitingPayment)} hint={t("awaitingPaymentHint")} />
+        <Stat label={t("paidRecently")} value={f.eur(paidRecently)} hint={t("paidRecentlyHint")} />
+      </div>
+
+      {error && (
+        <div className="mt-4">
+          <ErrorState message={tc("couldNotRefresh", { error })} />
+        </div>
+      )}
+
+      <div className="mt-5 overflow-x-auto rounded-xl bg-paper">
+        <table className="w-full min-w-[820px] text-sm">
+          <thead>
+            <tr className="border-b border-ink/10 text-left text-xs text-silent">
+              <th className="py-3 pl-5 pr-3 font-semibold">{t("invoice")}</th>
+              <th className="px-3 py-3 font-semibold">{t("contract")}</th>
+              <th className="px-3 py-3 font-semibold">{t("period")}</th>
+              <th className="px-3 py-3 text-right font-semibold">{t("amounts")}</th>
+              <th className="py-3 pl-3 pr-5 font-semibold">{t("status")}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-ink/10">
+            {invoices.map((inv) => {
+              const closed = rank(inv) === 3;
+              return (
+                <tr
+                  key={inv.id}
+                  onClick={() => router.push(`/contractor/invoices/${inv.id}`)}
+                  className={`cursor-pointer hover:bg-limestone/60 ${closed ? "text-ink/70" : "text-ink"}`}
+                >
+                  <td className="py-3.5 pl-5 pr-3">
+                    <Link
+                      href={`/contractor/invoices/${inv.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="whitespace-nowrap font-semibold text-ink hover:underline"
+                    >
+                      {inv.number}
+                    </Link>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3.5">{inv.contract_number}</td>
+                  <td className="whitespace-nowrap px-3 py-3.5">{f.period(inv.period_start, inv.period_end)}</td>
+                  <td className="px-3 py-3.5 text-right">
+                    {awaitingDecision(inv) ? (
+                      // The sensor result is shown only after the municipality decides.
+                      <span className="font-semibold">{f.eur(inv.amount)}</span>
+                    ) : (
+                      <AmountChange amount={inv.amount} verified={inv.verified_amount} />
+                    )}
+                  </td>
+                  <td className="py-3.5 pl-3 pr-5">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge status={inv.status} />
+                      {advanceOpen(inv) && inv.financing && (
+                        <AdvanceAvailableBadge amount={f.eur(inv.financing.net_amount)} />
+                      )}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

@@ -3,7 +3,7 @@
 import { RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Link } from "@/i18n/navigation";
+import { RoleLink } from "@/components/RoleLink";
 import { api } from "@/lib/api";
 
 type State = "idle" | "working" | "done" | "error";
@@ -48,15 +48,15 @@ export default function ResetDemoPage() {
         </p>
       )}
       <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink">
-        <Link href="/officer/invoices" className="hover:underline">
+        <RoleLink role="officer" href="/officer/invoices" className="hover:underline">
           {t("officer")}
-        </Link>
-        <Link href="/contractor/invoices" className="hover:underline">
+        </RoleLink>
+        <RoleLink role="contractor" href="/contractor/invoices" className="hover:underline">
           {t("contractor")}
-        </Link>
-        <Link href="/public" className="hover:underline">
+        </RoleLink>
+        <RoleLink role={null} href="/public" className="hover:underline">
           {t("public")}
-        </Link>
+        </RoleLink>
       </nav>
     </main>
   );

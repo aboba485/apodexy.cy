@@ -4,7 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ErrorState, LoadingState } from "@/components/AppShell";
+import { ErrorState, LoadingState } from "@/components/states";
 import { StatusBadge } from "@/components/badges";
 import { EvidenceView } from "@/components/evidence/EvidenceView";
 import { ConfirmedOf, LinesHeading } from "@/components/InvoiceParts";

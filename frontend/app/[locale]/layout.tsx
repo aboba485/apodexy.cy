@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { isLocale, LOCALES } from "@/i18n/routing";
+import { SessionProvider } from "@/lib/session";
 import "../globals.css";
 
 /**
@@ -35,7 +36,9 @@ export default async function LocaleLayout({ children }: { children: ReactNode }
     <html lang={locale} className={`${uiSans.variable} h-full antialiased`}>
       {/* Browser extensions add attributes to <body>; that must not count as a hydration error. */}
       <body className="flex min-h-full flex-col font-sans" suppressHydrationWarning>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          <SessionProvider>{children}</SessionProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

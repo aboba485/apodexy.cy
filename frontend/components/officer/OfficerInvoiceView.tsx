@@ -3,7 +3,8 @@
 import { ChevronLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
-import { ErrorState, LoadingState, Panel } from "@/components/AppShell";
+import { Panel } from "@/components/AppShell";
+import { ErrorState, LoadingState } from "@/components/states";
 import { FinancedBadge, StatusBadge, VerificationBadge } from "@/components/badges";
 import { ConfirmedOf, LinesHeading } from "@/components/InvoiceParts";
 import { EventHistory } from "@/components/EventHistory";

@@ -216,16 +216,34 @@ export interface CityServiceStatus {
   silent: number;
 }
 
-/** Whose workspace the app shows and the state of the city platform behind it. Shown in the header. */
+/** The state of the city platform, shown in the header chip. */
 export interface Workspace {
-  /** The municipality the officer works for. */
-  municipality: Party;
-  /** The contractor the contractor screens belong to. */
-  contractor: Party;
   /** Devices of each verified service on the city platform, in display order. */
   city_status: CityServiceStatus[];
   /** When the platform data was last synced, ISO 8601. */
   synced_at: string;
+}
+
+/** Who may use a workspace. The public pages need no session. */
+export type SessionRole = "officer" | "contractor";
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
+/** The signed-in user, their role and the organisation they act for. */
+export interface Session {
+  user: SessionUser;
+  role: SessionRole;
+  /** The municipality for an officer, the company for a contractor. */
+  organisation: Party;
+}
+
+export interface SignInInput {
+  email: string;
+  password: string;
 }
 
 export interface PublicSummary {
@@ -253,7 +271,14 @@ export interface RejectInput {
 }
 
 export interface Api {
-  /** Names for the header, the contractor of the contractor screens, platform status. */
+  /** The signed-in user, or null when nobody is signed in. */
+  getSession(): Promise<Session | null>;
+  /** Null when the email or password is wrong; throws on any other failure. */
+  signIn(input: SignInInput): Promise<Session | null>;
+  signOut(): Promise<void>;
+  /** Demo helper: sign in as the demo account of a role. Used only when NEXT_PUBLIC_DEMO_MODE is on. */
+  signInAsDemo(role: SessionRole): Promise<Session>;
+  /** City platform status for the header chip. */
   getWorkspace(): Promise<Workspace>;
   /** Officer inbox: every invoice. */
   listInvoices(): Promise<InvoiceListItem[]>;

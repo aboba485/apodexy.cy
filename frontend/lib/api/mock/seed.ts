@@ -5,6 +5,8 @@
 
 import type {
   CityServiceStatus,
+  SessionRole,
+  SessionUser,
   Evidence,
   EvidenceKind,
   Invoice,
@@ -48,6 +50,35 @@ export const CITY_STATUS: CityServiceStatus[] = [
   { service_type: "info_screen", total: 15, active: 15, faulty: 0, silent: 0 },
 ];
 export const BANK_NAME = "Bank of Cyprus";
+
+/**
+ * Mock sign-in accounts: one officer of the municipality and one person at the demo
+ * contractor. Test values for the mock data layer only; the real backend has its own accounts.
+ */
+export interface MockAccount extends SessionUser {
+  password: string;
+  role: SessionRole;
+  organisation: Party;
+}
+
+export const MOCK_ACCOUNTS: MockAccount[] = [
+  {
+    id: "usr-officer",
+    name: "Eleni Georgiou",
+    email: "officer@demo.apodeixi.test",
+    password: "demo-officer",
+    role: "officer",
+    organisation: CUSTOMER,
+  },
+  {
+    id: "usr-contractor",
+    name: "Andreas Christou",
+    email: "contractor@demo.apodeixi.test",
+    password: "demo-contractor",
+    role: "contractor",
+    organisation: CONTRACTOR_LIGHTING,
+  },
+];
 export const OFFICER_NAME = "Eleni Georgiou, Finance Officer";
 export const AGENT_NAME = "Apodeixi agent";
 

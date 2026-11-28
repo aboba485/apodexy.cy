@@ -19,14 +19,14 @@ import type {
   PublicSummary,
   RejectInput,
   ServiceType,
+  Session,
   Workspace,
 } from "../types";
 import {
   ADVANCE_RATE,
   BANK_NAME,
   CITY_STATUS,
-  CONTRACTOR_LIGHTING,
-  CUSTOMER,
+  MOCK_ACCOUNTS,
   FEE_RATE,
   OFFICER_NAME,
   advanceReference,
@@ -35,6 +35,11 @@ import {
 } from "./seed";
 
 const STORAGE_KEY = "apodeixi-mock-state-v1";
+/**
+ * The signed-in mock account, per browser tab (sessionStorage): an officer tab and a
+ * contractor tab of the same browser stay two people, as on two devices.
+ */
+const SESSION_KEY = "apodeixi-mock-session-v1";
 const LATENCY_MS = 120;
 /** The mock city platform always synced two minutes ago. */
 const SYNC_AGE_MS = 2 * 60_000;
@@ -57,6 +62,7 @@ type Overlays = Record<string, Overlay>;
 
 let seedCache: Invoice[] | null = null;
 let memoryFallback: Overlays = {};
+let memorySession: string | null = null;
 
 function seed(): Invoice[] {
   if (!seedCache) seedCache = buildSeed();
@@ -79,6 +85,30 @@ function writeOverlays(overlays: Overlays): void {
   } catch {
     // Storage unavailable (private mode): state stays in this tab only.
   }
+}
+
+function readSessionAccount(): string | null {
+  try {
+    return window.sessionStorage.getItem(SESSION_KEY);
+  } catch {
+    return memorySession;
+  }
+}
+
+function writeSessionAccount(id: string | null): void {
+  memorySession = id;
+  try {
+    if (id) window.sessionStorage.setItem(SESSION_KEY, id);
+    else window.sessionStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Storage unavailable: the session lives in memory for this tab.
+  }
+}
+
+function toSession(account: (typeof MOCK_ACCOUNTS)[number]): Session {
+  const { password: _password, role, organisation, ...user } = account;
+  void _password;
+  return { user, role, organisation };
 }
 
 function applyOverlay(invoice: Invoice, overlay: Overlay | undefined): Invoice {
@@ -125,11 +155,34 @@ function fail(message: string): never {
 }
 
 export const mockApi: Api = {
+  async getSession() {
+    const account = MOCK_ACCOUNTS.find((a) => a.id === readSessionAccount());
+    return delay(account ? toSession(account) : null);
+  },
+
+  async signIn({ email, password }) {
+    const account = MOCK_ACCOUNTS.find(
+      (a) => a.email.toLowerCase() === email.trim().toLowerCase() && a.password === password,
+    );
+    if (!account) return delay(null);
+    writeSessionAccount(account.id);
+    return delay(toSession(account));
+  },
+
+  async signOut() {
+    writeSessionAccount(null);
+    return delay(undefined);
+  },
+
+  async signInAsDemo(role) {
+    const account = MOCK_ACCOUNTS.find((a) => a.role === role);
+    if (!account) fail(`No demo account for ${role}.`);
+    writeSessionAccount(account.id);
+    return delay(toSession(account));
+  },
+
   async getWorkspace() {
     const workspace: Workspace = {
-      municipality: CUSTOMER,
-      // The contractor screens have no login yet: they belong to the demo contractor.
-      contractor: CONTRACTOR_LIGHTING,
       city_status: CITY_STATUS,
       synced_at: new Date(Date.now() - SYNC_AGE_MS).toISOString(),
     };

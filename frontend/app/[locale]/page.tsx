@@ -1,13 +1,14 @@
 import { Building2, Globe, HardHat, type LucideIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { SiteFooter } from "@/components/AppShell";
+import { RoleLink } from "@/components/RoleLink";
 import { SiteHeader } from "@/components/SiteHeader";
-import { Link } from "@/i18n/navigation";
+import type { SessionRole } from "@/lib/api/types";
 
-const VIEWS: { href: string; icon: LucideIcon; key: "officer" | "contractor" | "public" }[] = [
-  { href: "/officer/invoices", icon: Building2, key: "officer" },
-  { href: "/contractor/invoices", icon: HardHat, key: "contractor" },
-  { href: "/public", icon: Globe, key: "public" },
+const VIEWS: { href: string; icon: LucideIcon; key: "officer" | "contractor" | "public"; role: SessionRole | null }[] = [
+  { href: "/officer/invoices", icon: Building2, key: "officer", role: "officer" },
+  { href: "/contractor/invoices", icon: HardHat, key: "contractor", role: "contractor" },
+  { href: "/public", icon: Globe, key: "public", role: null },
 ];
 
 export default async function Home() {
@@ -21,7 +22,7 @@ export default async function Home() {
         <ul className="mt-6 divide-y divide-ink/10 rounded-xl border border-ink/10 bg-paper">
           {VIEWS.map((view) => (
             <li key={view.href}>
-              <Link href={view.href} className="flex items-center gap-4 px-5 py-4 hover:bg-limestone/60">
+              <RoleLink role={view.role} href={view.href} className="flex items-center gap-4 px-5 py-4 hover:bg-limestone/60">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-night text-paper">
                   <view.icon className="h-5 w-5" aria-hidden />
                 </span>
@@ -29,7 +30,7 @@ export default async function Home() {
                   <span className="block text-base font-semibold text-ink">{t(`${view.key}Title`)}</span>
                   <span className="block text-sm text-ink/70">{t(`${view.key}Text`)}</span>
                 </span>
-              </Link>
+              </RoleLink>
             </li>
           ))}
         </ul>
