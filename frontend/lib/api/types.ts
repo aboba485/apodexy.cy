@@ -145,6 +145,8 @@ export interface InvoiceEvent {
 export interface Party {
   id: string;
   name: string;
+  /** The name in other languages, keyed by language code ("el"). Shown instead of name when present. */
+  names?: Record<string, string>;
 }
 
 export type VerdictCounts = Record<Verdict, number>;

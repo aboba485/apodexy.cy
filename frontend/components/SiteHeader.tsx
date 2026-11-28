@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import type { Workspace } from "@/lib/api/types";
 import { sensorsInUse } from "@/lib/cityStatus";
 import { useFormat } from "@/lib/useFormat";
+import { usePartyName } from "@/lib/usePartyName";
 import { usePolling } from "@/lib/usePolling";
 import { Dot } from "./Dots";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -50,6 +51,7 @@ function Wordmark() {
 export function SiteHeader({ role }: { role?: Role }) {
   const t = useTranslations("header");
   const f = useFormat();
+  const nameOf = usePartyName();
   const { data, error } = usePolling("workspace", loadHeader);
   const header = data ?? lastSeen;
 
@@ -59,20 +61,21 @@ export function SiteHeader({ role }: { role?: Role }) {
       ? role === "public"
         ? t("workspace.public")
         : t(`workspace.${role}`, {
-            organisation: role === "officer" ? header.workspace.municipality.name : header.workspace.contractor.name,
+            organisation: nameOf(role === "officer" ? header.workspace.municipality : header.workspace.contractor),
           })
       : null;
 
   return (
     <header className="bg-night text-paper">
       <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-3 px-4 sm:px-8">
-        <Link href="/" aria-label={t("home")}>
+        <Link href="/" aria-label={t("home")} className="shrink-0">
           <Wordmark />
         </Link>
         {workspace && (
-          <p className="min-w-0 truncate border-l border-paper/20 pl-3 text-sm text-paper/80">{workspace}</p>
+          // Shrinks last (factor 1 against the chip's 10): the status chip wraps onto two lines first.
+          <p className="min-w-0 shrink truncate border-l border-paper/20 pl-3 text-sm text-paper/80 min-[1280px]:shrink-0">{workspace}</p>
         )}
-        <nav aria-label={t("switchRole")} className="ml-auto hidden rounded-md bg-paper/10 p-0.5 md:flex">
+        <nav aria-label={t("switchRole")} className="ml-auto hidden shrink-0 rounded-md bg-paper/10 p-0.5 md:flex">
           {ROLES.map((r) => (
             <Link
               key={r.role}
@@ -87,12 +90,15 @@ export function SiteHeader({ role }: { role?: Role }) {
           ))}
         </nav>
         {header && (
-          <p className="hidden shrink-0 items-center gap-2 text-xs text-paper/75 min-[1180px]:flex">
-            <span className="h-2 w-2 rounded-full bg-confirmed ring-2 ring-confirmed/40" aria-hidden />
-            {t("connected", {
-              count: sensorsInUse(header.workspace.city_status),
-              ago: f.ago(header.workspace.synced_at, header.fetchedAt),
-            })}
+          <p className="hidden min-w-[18rem] shrink-[10] items-center gap-2 text-xs text-paper/75 min-[1180px]:flex">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-confirmed ring-2 ring-confirmed/40" aria-hidden />
+            {/* One line when there is room; two balanced lines when the language is longer. */}
+            <span className="line-clamp-2 text-balance leading-4">
+              {t("connected", {
+                count: sensorsInUse(header.workspace.city_status),
+                ago: f.ago(header.workspace.synced_at, header.fetchedAt),
+              })}
+            </span>
           </p>
         )}
         {!header && error && (
@@ -101,7 +107,7 @@ export function SiteHeader({ role }: { role?: Role }) {
             {t("unreachable")}
           </p>
         )}
-        <span className="ml-auto md:ml-0">
+        <span className="ml-auto shrink-0 md:ml-0">
           <LanguageSwitcher />
         </span>
       </div>

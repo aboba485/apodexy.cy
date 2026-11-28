@@ -15,6 +15,7 @@ import { api } from "@/lib/api";
 import type { FinancingOffer, Invoice } from "@/lib/api/types";
 import { amountsByVerdict } from "@/lib/evidence";
 import { useFormat } from "@/lib/useFormat";
+import { usePartyName } from "@/lib/usePartyName";
 import { usePolling } from "@/lib/usePolling";
 
 function Notice({ title, children }: { title: string; children?: ReactNode }) {
@@ -83,6 +84,7 @@ function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted
 
 export function ContractorInvoiceView() {
   const t = useTranslations("contractorCard");
+  const nameOf = usePartyName();
   const tcard = useTranslations("card");
   const tc = useTranslations("common");
   const f = useFormat();
@@ -114,7 +116,7 @@ export function ContractorInvoiceView() {
   const offer = invoice.financing;
   const payment = invoice.payment;
   const bank = tc("bank");
-  const customer = invoice.customer.name;
+  const customer = nameOf(invoice.customer);
 
   return (
     <>
@@ -141,7 +143,7 @@ export function ContractorInvoiceView() {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-5">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5">
         {/* The advance offer is the hero while it is open */}
         {invoice.status === "approved" && offer && offer.status === "offered" && (
           <AdvanceOffer offer={offer} onAccepted={setData} />
@@ -176,7 +178,7 @@ export function ContractorInvoiceView() {
         {/* Result of the sensor check */}
         {decided && (
           <div>
-            <div className="grid items-end gap-x-8 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
+            <div className="grid items-end gap-x-6 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
               <ConfirmedOf confirmed={invoice.verified_amount} total={invoice.amount} />
               <div className="pb-1">
                 <TotalsBar amounts={amountsByVerdict(invoice.lines)} />

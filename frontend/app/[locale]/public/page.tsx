@@ -48,9 +48,8 @@ function ServiceGrid({ status }: { status: CityServiceStatus }) {
   const devices = ts(`${type}.devices`);
   return (
     <div>
-      <h2 className="flex items-baseline gap-2">
-        <span className="text-sm font-semibold text-paper">{devices}</span>
-        <span className="text-xl font-extrabold text-paper">{status.total}</span>
+      <h2 className="text-sm font-semibold text-paper">
+        {devices} <span className="ml-1 text-xl font-extrabold">{status.total}</span>
       </h2>
       <div
         role="img"
@@ -116,13 +115,14 @@ function ServiceRow({ total }: { total: PublicServiceTotal }) {
       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${empty ? "bg-limestone text-silent" : "bg-night text-paper"}`}>
         <Icon className="h-4 w-4" aria-hidden />
       </span>
-      <span className={`min-w-0 flex-1 text-sm font-semibold ${empty ? "text-silent" : "text-ink"}`}>
+      {/* Never narrower than its longest word ("απορριμμάτων"): the amounts wrap instead. */}
+      <span className={`flex-1 text-sm font-semibold ${empty ? "text-silent" : "text-ink"}`}>
         {ts(`${total.service_type}.label`)}
       </span>
       {empty ? (
         <span className="text-sm text-silent">{t("noPayments")}</span>
       ) : (
-        <span className="text-right text-sm text-ink/70">
+        <span className="min-w-0 text-right text-sm text-ink/70">
           {t.rich("servicePaid", {
             amount: f.eurRound(total.paid_amount),
             strong: (chunks) => <span className="text-base font-extrabold text-ink">{chunks}</span>,

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import type { Invoice } from "@/lib/api/types";
+import { parseAmount } from "@/lib/format";
 import { useFormat } from "@/lib/useFormat";
 
 const inputClass =
@@ -208,13 +209,13 @@ function AwaitingDecision({
 }) {
   const t = useTranslations("order");
   const f = useFormat();
-  const [amountText, setAmountText] = useState(invoice.verified_amount.toFixed(2));
+  const [amountText, setAmountText] = useState(f.amountInput(invoice.verified_amount));
   const [note, setNote] = useState("");
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
 
-  const amount = Number(amountText.replace(",", "."));
-  const amountValid = amountText.trim() !== "" && Number.isFinite(amount) && amount > 0 && amount <= invoice.amount;
+  const amount = parseAmount(amountText);
+  const amountValid = Number.isFinite(amount) && amount > 0 && amount <= invoice.amount;
   const differs = amountValid && Math.abs(amount - invoice.verified_amount) >= 0.005;
   const noteMissing = differs && note.trim() === "";
   const canApprove = amountValid && !noteMissing && !busy;

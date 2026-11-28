@@ -39,7 +39,7 @@ export function LineGlyphs({ service, counts, size = 8 }: { service: ServiceType
         notConfirmed: counts.not_confirmed,
         noData: counts.no_data,
       })}
-      className="inline-flex flex-wrap items-center gap-[3px]"
+      className="inline-flex items-center gap-[3px] whitespace-nowrap"
     >
       {glyphs.map((glyph, i) => (
         <DeviceGlyph key={i} service={service} status={glyph.status} size={size} color={glyph.color} />

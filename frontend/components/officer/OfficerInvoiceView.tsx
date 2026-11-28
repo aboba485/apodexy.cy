@@ -75,7 +75,7 @@ export function OfficerInvoiceView() {
       </div>
 
       {/* Confirmed amount */}
-      <div className="mt-3 grid items-end gap-x-8 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
+      <div className="mt-3 grid items-end gap-x-6 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
         <ConfirmedOf confirmed={invoice.verified_amount} total={invoice.amount} />
         <div className="pb-1">
           <TotalsBar amounts={amountsByVerdict(invoice.lines)} />
@@ -85,8 +85,8 @@ export function OfficerInvoiceView() {
         {tt("counts", { confirmed: counts.confirmed, notConfirmed: counts.not_confirmed, noData: counts.no_data })}
       </p>
 
-      <div className="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]">
-        <div className="grid min-w-0 gap-5">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,66fr)_minmax(0,34fr)]">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
           {/* Sensor evidence for the whole invoice, in the view of its service */}
           <EvidenceView lines={invoice.lines} animate />
 

@@ -12,7 +12,8 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Apodeixi verifies all city services. Street lights are one of four (lights, bins, cameras, info screens), never the default framing: shared screens, copy and empty states speak about "work" and "sensors", not lamps.
 
 ## Visual system
-- "Night proof" tokens: night #0F1B2D, ink #1A2333, lamp #F5B53F, paper #FFFFFF, limestone #EEF1F4, confirmed #1E7A5A, withheld #B5463C, silent #8B95A5. Public Sans, tabular figures, sentence case, no monospace.
+- "Night proof" tokens: night #0F1B2D, ink #1A2333, lamp #F5B53F, paper #FFFFFF, limestone #EEF1F4, confirmed #1E7A5A, withheld #B5463C, silent #8B95A5. Tabular figures, sentence case, no monospace.
+- Font: IBM Plex Sans, subsets latin + greek, weights 400 / 600 / 700. Public Sans has no Greek glyphs, so Greek fell back to a system font; IBM Plex Sans was the first of the candidates (IBM Plex Sans, Commissioner, Noto Sans) that builds with both subsets. Its heaviest weight is 700, so extra-bold headlines render at 700.
 - Night header with role switcher and the "Smart Nicosia connected" chip.
 - Header chip: "Smart Nicosia connected · 425 sensors in use · synced 2 min ago". The count is the sum of city_status over the four services, the same number as the public hero; the sync time comes from synced_at. No literals in the header component.
 - Workspace names in the header (municipality, contractor) come from the workspace object of the API (getWorkspace), which also says which contractor the contractor screens belong to.
@@ -38,6 +39,16 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Invoice history builds each entry from its fields (amount, actor, payee). System notes sent with events are not shown; notes written by people (approval note, rejection reason) are.
 - Raw tooltips (verdict = ..., status = ..., sensor values) are API field names and stay untranslated.
 - Header spacing is tighter (12 px gaps, narrower switcher padding) so the English header still fits at 1280 px with the language switcher.
+- Greek: messages/el.json, marked "_review": machine-assisted translation. **Native review by a Greek speaker is pending.**
+- Greek glossary: Δήμος Λευκωσίας, Λειτουργός Δήμου, Ανάδοχος, Τιμολόγιο, Επιβεβαιώθηκε / Δεν επιβεβαιώθηκε / Χωρίς δεδομένα, Οδικός φωτισμός / Κάδοι απορριμμάτων / Κάμερες / Οθόνες πληροφόρησης, Έγκριση / Απόρριψη / Πληρωμή, Πληρωθείτε σήμερα, Τράπεζα Κύπρου, Δημόσιες δαπάνες. Apodeixi stays in Latin. "Public" in the role switcher is Κοινό.
+- Greek sentences place inserted names where they stay in the nominative or accusative (Τράπεζα Κύπρου, Δήμος Λευκωσίας), never in the genitive, which a single string cannot inflect.
+- A month name stands next to its year in Greek ("Νοέμβριος 2026"); alone Intl gives the genitive "Νοεμβρίου", so formatMonthName takes the month from the month-and-year format.
+- Organisation names can come in other languages from the API: Party.names keyed by language ("el": "Δήμος Λευκωσίας"); usePartyName picks it, else name. Contractor names are registered in Latin and have none.
+- The amount field shows the reader's convention ("680.00" / "680,00") and parseAmount reads either, with or without thousands separators.
+- Header layout for longer languages: the status chip may wrap onto two balanced lines and absorbs the squeeze (shrink 10 against the workspace's 1); from 1280 px the workspace never shrinks. Wording is never shortened.
+- Officer card columns are 66 / 34 (were 68 / 32) so the Greek payment order stays above the fold at 1280 × 720 with the payee on one line.
+- Phones: card grids cap their column at the screen width (evidence panels scroll inside themselves); a service name is never narrower than its longest word; inbox line glyphs never wrap; a hero heading keeps its count after the last word.
+- Open: agent summaries, line descriptions and the mock API's error messages arrive in English. The backend should return them in the requested language.
 
 ## Dates
 - Always day and month ("13 Nov"); ranges "13–19 Nov 2026". One shared formatter.

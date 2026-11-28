@@ -53,8 +53,10 @@ export interface Format {
   period(start: string, end: string): string;
   /** "2026-11" -> "November 2026" */
   month(month: string): string;
-  /** "2026-11" -> "November" */
+  /** "2026-11" -> "November" (Greek in the nominative, "Νοέμβριος", as it stands next to a year). */
   monthName(month: string): string;
+  /** An amount as typed in an input: "680.00" in English, "680,00" in Greek, no grouping. */
+  amountInput(amount: number): string;
   /** How long ago, against a clock reading `now` (ms UTC): "2 min ago", then the date after a day. */
   ago(value: DateInput, now: number): string;
 }
@@ -91,7 +93,7 @@ function createFormat(locale: Locale): Format {
     hourCycle: "h23",
   });
   const monthYear = new Intl.DateTimeFormat(dates, { month: "long", year: "numeric", timeZone: "UTC" });
-  const monthOnly = new Intl.DateTimeFormat(dates, { month: "long", timeZone: "UTC" });
+  const plain = new Intl.NumberFormat(dates, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
   const relative = new Intl.RelativeTimeFormat(dates, { numeric: "auto", style: "short" });
   const midMonth = (month: string) => new Date(`${month}-15T12:00:00Z`);
 
@@ -128,7 +130,9 @@ function createFormat(locale: Locale): Format {
       return `${a.day} ${a.month} ${a.year} – ${b.day} ${b.month} ${b.year}`;
     },
     month: (month) => monthYear.format(midMonth(month)),
-    monthName: (month) => monthOnly.format(midMonth(month)),
+    // A month name alone is genitive in Greek ("Νοεμβρίου"); next to a year it is nominative.
+    monthName: (month) => partsOf(monthYear, midMonth(month).getTime()).month,
+    amountInput: (amount) => plain.format(amount),
     ago(value, now) {
       const minutes = Math.max(0, Math.floor((now - toDate(value).getTime()) / 60_000));
       if (minutes < 60) return relative.format(-minutes, "minute");
@@ -149,6 +153,21 @@ export function formatFor(locale: Locale): Format {
     cache.set(locale, format);
   }
   return format;
+}
+
+/**
+ * Reads an amount typed in either convention: "680.00", "680,00", "1,234.50" or "1.234,50".
+ * The last separator followed by one or two digits is the decimal point. NaN when unreadable.
+ */
+export function parseAmount(text: string): number {
+  const s = text.trim().replace(/[\s\u00a0]/g, "");
+  if (!/^\d[\d.,]*$/.test(s)) return NaN;
+  const last = Math.max(s.lastIndexOf(","), s.lastIndexOf("."));
+  const decimals = last < 0 ? 0 : s.length - last - 1;
+  if (last >= 0 && decimals > 0 && decimals <= 2) {
+    return Number(`${s.slice(0, last).replace(/[.,]/g, "")}.${s.slice(last + 1)}`);
+  }
+  return Number(s.replace(/[.,]/g, ""));
 }
 
 // ---------------------------------------------------------------- calendar helpers (no language)

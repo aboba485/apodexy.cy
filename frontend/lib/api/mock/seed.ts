@@ -38,7 +38,7 @@ export const CONTRACTOR_SECURITY: Party = {
   id: "ctr-security",
   name: "Nicosia Security Systems Ltd",
 };
-export const CUSTOMER: Party = { id: "nicosia", name: "Nicosia Municipality" };
+export const CUSTOMER: Party = { id: "nicosia", name: "Nicosia Municipality", names: { el: "Δήμος Λευκωσίας" } };
 
 /** Current state of the devices of each service on the city platform (static, for the public page). */
 export const CITY_STATUS: CityServiceStatus[] = [
