@@ -20,7 +20,7 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Lamp colour: lit street-light glyphs, advance amounts, "Advance available" badge.
 - Device glyphs (components/DeviceGlyph.tsx): shape = service, fill = status. Circle = street light (lamp, the only glyph that glows), rounded square = bin (`waste` #5CC29A), diamond = camera (`signal` #8FC4F2), 16:10 rectangle = info screen (`signal`). Filled = working, confirmed, online; outline at 60 % = not working, not confirmed, offline; dashed silent grey = no data.
 - The glyph is used for every device drawn as a dot: the public hero, the inbox "Lines" column, and the night panel (lamp glyphs). Inbox lines are drawn on paper with the verdict colours and no dark pill. The public hero has a legend under the grids.
-- Night panel: lamp outlines are now amber at 60 %, not the former paper ring, so the glyph rule is the same everywhere.
+- Exception, street-light night panel only: a dark night is a paper ring at 60 % (as before 579c83f), not an amber outline. The "lamp is dark" row is the key demo moment and must read instantly as "off"; an amber outline reads as "dim". The amber-outline rule stays for DeviceGlyph everywhere else (public hero, inbox lines).
 - Not glyphs: verdict icons in the uptime rows (they judge the device, they are not the device) and the pickup markers on bin charts (events, not devices).
 
 ## Dates

@@ -3,9 +3,14 @@ import { DeviceGlyph, type DeviceStatus } from "./DeviceGlyph";
 
 const NIGHT: Record<NightState, DeviceStatus> = { lit: "working", dark: "not_working", no_data: "no_data" };
 
-/** A street light on one night: lit, dark or no data. Used by the night panel and the wordmark. */
+/**
+ * A street light on one night: lit, dark or no data. Used by the night panel and the wordmark.
+ * A dark night is a paper ring, not the amber outline other glyphs use: the dark lamp is the
+ * key demo moment and must read as "off" at a glance, where a faint amber ring reads as "dim".
+ */
 export function Dot({ state, size }: { state: NightState; size?: number }) {
-  return <DeviceGlyph service="lighting" status={NIGHT[state]} size={size} />;
+  const color = state === "dark" ? "var(--color-paper)" : undefined;
+  return <DeviceGlyph service="lighting" status={NIGHT[state]} size={size} color={color} />;
 }
 
 /** Per verdict: the glyph status and the colour it is drawn in on paper. */
