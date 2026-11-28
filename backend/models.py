@@ -190,6 +190,31 @@ class SyncState(Base):
     last_error: Mapped[str | None] = mapped_column(String(300))
 
 
+class InvoicePublication(Base):
+    """Immutable public-safe metadata frozen at human approval, not at later sync."""
+
+    __tablename__ = "invoice_publications"
+    __table_args__ = (UniqueConstraint("invoice_id", "invoice_version"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    invoice_id: Mapped[str] = mapped_column(ForeignKey("invoices.id"), index=True)
+    invoice_version: Mapped[int] = mapped_column(Integer)
+    operation_id: Mapped[str] = mapped_column(ForeignKey("operations.id"), unique=True)
+    snapshot: Mapped[dict] = mapped_column(JSON)
+    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PublishedPayment(Base):
+    """One completed provider payment can contribute to public spending only once."""
+
+    __tablename__ = "published_payments"
+
+    payment_id: Mapped[str] = mapped_column(ForeignKey("payments.id"), primary_key=True)
+    publication_id: Mapped[str] = mapped_column(ForeignKey("invoice_publications.id"), index=True)
+    amount_cents: Mapped[int] = mapped_column(BigInteger)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class DemoDocument(Base):
     """Persistent isolated fake provider; never used in live mode."""
 

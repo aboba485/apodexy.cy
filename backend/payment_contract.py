@@ -46,6 +46,9 @@ def payment_capabilities(settings):
         "beneficiary_account_status": "not_checked",
         "external_settlement_recording": "not_implemented",
         "jinius_payment_endpoint_effect": "initiates_bank_payment",
+        "invoice_payment_notifications": "documented_provider_managed",
+        "remittance_advice": "unverified",
+        "remittance_delivery_tracking": "unavailable",
     }
 
 

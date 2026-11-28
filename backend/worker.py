@@ -15,6 +15,46 @@ from .models import VerificationRun, now
 logger = logging.getLogger(__name__)
 
 
+def run_cycle(app, stopping=None):
+    """One recoverable polling/analysis cycle, shared by CLI and integration tests."""
+    stopping = stopping or threading.Event()
+    try:
+        result = app.state.sync.run()
+        logger.info(
+            "Jinius sync: imported=%s refreshed=%s", result["imported"], result["refreshed"]
+        )
+    except (DomainError, UpstreamError):
+        logger.warning("Jinius sync incomplete; previous cursor retained")
+    with app.state.sessions() as db:
+        queued = list(
+            db.scalars(
+                select(VerificationRun.id)
+                .where(
+                    or_(
+                        VerificationRun.status == "queued",
+                        and_(
+                            VerificationRun.status == "collecting",
+                            VerificationRun.lease_until < now(),
+                        ),
+                    )
+                )
+                .limit(20)
+            )
+        )
+    for run_id in queued:
+        if stopping.is_set():
+            return
+        try:
+            app.state.evidence.collect(run_id)
+        except Exception:
+            logger.warning("Evidence collection failed for run %s", run_id)
+    app.state.analysis.enqueue_unverified()
+    for analysis_id in app.state.analysis.pending_ids():
+        if stopping.is_set():
+            return
+        app.state.analysis.process(analysis_id)
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Poll Jinius and process sensor verification/OpenAI analysis jobs"
@@ -28,42 +68,7 @@ def main():
         signal.signal(sig, lambda *_: stopping.set())
     try:
         while not stopping.is_set():
-            try:
-                result = app.state.sync.run()
-                logger.info(
-                    "Jinius sync: imported=%s refreshed=%s", result["imported"], result["refreshed"]
-                )
-            except (DomainError, UpstreamError):
-                logger.warning("Jinius sync incomplete; previous cursor retained")
-            with app.state.sessions() as db:
-                queued = list(
-                    db.scalars(
-                        select(VerificationRun.id)
-                        .where(
-                            or_(
-                                VerificationRun.status == "queued",
-                                and_(
-                                    VerificationRun.status == "collecting",
-                                    VerificationRun.lease_until < now(),
-                                ),
-                            )
-                        )
-                        .limit(20)
-                    )
-                )
-            for run_id in queued:
-                if stopping.is_set():
-                    break
-                try:
-                    app.state.evidence.collect(run_id)
-                except Exception:
-                    logger.warning("Evidence collection failed for run %s", run_id)
-            if app.state.settings.agent_auto_analyze:
-                app.state.analysis.enqueue_unverified()
-            for analysis_id in app.state.analysis.pending_ids():
-                if stopping.is_set():
-                    break
-                app.state.analysis.process(analysis_id)
+            run_cycle(app, stopping)
             stopping.wait(app.state.settings.poll_seconds)
     finally:
         app.state.jinius.close()

@@ -1,7 +1,7 @@
 """Pure, replayable rules. Model output never enters the verdict or money calculation.
 
 Invoice dates are inclusive in Asia/Nicosia. For lighting, the repair cutoff is
-midnight after period_end, with one calendar day of post-repair observations.
+midnight after period_end; fresh observations may arrive on any later day.
 Freshness is measured at snapshot capture, so replaying a snapshot is stable.
 """
 
@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 from .normalization import money
 from .schemas import LineVerdict, VerificationResult
 
-RULES_VERSION = "nicosia-mvp-1"
+RULES_VERSION = "nicosia-mvp-2"
 
 
 def timestamp(value):
@@ -65,7 +65,7 @@ def _captured_ms(data):
 
 
 def _lamp(invoice, line, data, captured_ms, hours):
-    _, cutoff, hi = _bounds(invoice)
+    _, cutoff, _ = _bounds(invoice)
     latest = data.get("latest", {}).get("last_lamp_status", {})
     if not _fresh(timestamp(latest.get("ts")), captured_ms, hours):
         return (
@@ -80,7 +80,7 @@ def _lamp(invoice, line, data, captured_ms, hours):
         if (
             point.get("key") == "last_lamp_status"
             and ts is not None
-            and cutoff <= ts < hi
+            and cutoff <= ts
             and ts <= captured_ms
             and ts <= data.get("window", {}).get("end_ms", 0)
         ):
@@ -89,7 +89,7 @@ def _lamp(invoice, line, data, captured_ms, hours):
         return (
             "no_data",
             "post_repair_reading_missing",
-            "Нет показания состояния лампы в течение календарного дня после окончания работ.",
+            "Нет актуального показания состояния лампы после окончания работ.",
         )
     ts = max(samples)
     if not _fresh(ts, captured_ms, hours):

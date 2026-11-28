@@ -21,6 +21,7 @@ from .normalization import (
     unwrap_invoice,
 )
 from .payment_contract import payment_context, require_jinius_executor
+from .publication import record_approval, record_completed_payments
 from .repository import (
     add_event,
     check_payment_limits,
@@ -322,6 +323,7 @@ class WorkflowService:
                         operation_id=operation.id,
                     )
                     check_payment_limits(db, invoice)
+                    record_completed_payments(db, invoice.id)
                     db.commit()
                 return
             if action == "approve":
@@ -367,6 +369,9 @@ class WorkflowService:
                 invoice.state = "rejected"
                 invoice.decision_note = operation.request["rejection_reason"]
             operation.status, operation.error, operation.response = "succeeded", None, raw
+            if operation.action == "approve":
+                record_approval(db, operation)
+                record_completed_payments(db, invoice.id)
             add_event(
                 db,
                 invoice.id,
@@ -507,6 +512,7 @@ class WorkflowService:
                     payment_id=payment.id,
                     status=payment.status,
                 )
+                record_completed_payments(db, invoice.id)
                 db.commit()
             self.refresh(invoice.id)
         with self.sessions() as db:

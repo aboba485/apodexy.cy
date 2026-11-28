@@ -12,7 +12,7 @@ from copy import deepcopy
 from datetime import timedelta
 from uuid import uuid4
 
-from sqlalchemy import and_, or_, select, update
+from sqlalchemy import and_, exists, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 
@@ -20,7 +20,7 @@ from .errors import DomainError, UpstreamError
 from .integrations.llm import ModelError
 from .integrations.smart_nicosia import SmartNicosiaError
 from .mapping import apply_mapping
-from .models import AnalysisJob, Evidence, Invoice, VerificationRun, now
+from .models import AnalysisJob, Evidence, Invoice, InvoiceLine, VerificationRun, now
 from .normalization import fingerprint, money
 from .repository import add_event, current_lines, require_invoice, require_version
 from .schemas import VerificationResult
@@ -455,6 +455,8 @@ class AnalysisService:
             )
 
     def enqueue_unverified(self):
+        if not self.settings.agent_auto_analyze:
+            return
         with self.sessions() as db:
             invoices = list(
                 db.execute(
@@ -465,7 +467,20 @@ class AnalysisService:
                         Invoice.verification_status == "pending",
                         Invoice.source_conflict.is_(False),
                         Invoice.pending_operation_id.is_(None),
+                        select(func.count(InvoiceLine.id))
+                        .where(
+                            InvoiceLine.invoice_id == Invoice.id,
+                            InvoiceLine.invoice_version == Invoice.version,
+                        )
+                        .scalar_subquery()
+                        <= self.settings.agent_max_lines,
+                        ~exists().where(
+                            AnalysisJob.invoice_id == Invoice.id,
+                            AnalysisJob.invoice_version == Invoice.version,
+                            AnalysisJob.status != "superseded",
+                        ),
                     )
+                    .order_by(Invoice.created_at, Invoice.id)
                     .limit(20)
                 )
             )
@@ -474,6 +489,34 @@ class AnalysisService:
                 self.enqueue(invoice_id, version, "system")
             except DomainError:
                 continue
+
+    def enqueue_imported(self, invoice_id):
+        """Import hook: queue only a new, eligible version; never approve or pay."""
+        if not self.settings.agent_auto_analyze:
+            return
+        with self.sessions() as db:
+            invoice = require_invoice(db, invoice_id)
+            if (
+                invoice.state != "received"
+                or invoice.source_status != "WaitingApproval"
+                or invoice.verification_status != "pending"
+                or invoice.source_conflict
+                or invoice.pending_operation_id
+                or db.scalar(
+                    select(AnalysisJob.id).where(
+                        AnalysisJob.invoice_id == invoice.id,
+                        AnalysisJob.invoice_version == invoice.version,
+                        AnalysisJob.status != "superseded",
+                    )
+                )
+            ):
+                return
+            version = invoice.version
+        try:
+            self.enqueue(invoice_id, version, "system")
+        except DomainError:
+            # A concurrent decision or unsupported invoice must not abort import.
+            return
 
     def status(self):
         state = self._llm_state()

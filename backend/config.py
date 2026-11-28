@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     poll_seconds: int = 15
     max_evidence_days: int = 93
     sensor_freshness_hours: int = 24
-    agent_auto_analyze: bool = False
+    agent_auto_analyze: bool = True
     agent_llm_enabled: bool = False
     agent_max_lines: int = 50
     openai_model: str = Field(default="gpt-6-luna", min_length=1, max_length=200)

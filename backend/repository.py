@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from .errors import DomainError
 from .models import Event, Invoice, InvoiceLine, Payment, SourceSnapshot, VerificationRun
 from .normalization import money, normalize_invoice, normalize_payment, payment_records
+from .publication import record_completed_payments
 
 
 def add_event(db, invoice_id, kind, actor, **data):
@@ -79,6 +80,7 @@ def sync_payments(db, invoice, raw):
             )
             invoice.revision += 1
     check_payment_limits(db, invoice)
+    record_completed_payments(db, invoice.id)
 
 
 def check_payment_limits(db, invoice):

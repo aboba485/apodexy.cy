@@ -24,7 +24,7 @@ from .api_models import (
     SyncOut,
 )
 from .config import Settings
-from .db import Base, make_database
+from .db import create_schema, make_database
 from .errors import DomainError, UpstreamError
 from .evidence import EvidenceService
 from .integrations import smart_nicosia
@@ -43,6 +43,7 @@ from .models import (
 )
 from .normalization import cents, normalize_invoice
 from .payment_contract import PaymentContextOut, payment_capabilities
+from .publication import public_page, upgrade_publication_history
 from .repository import add_event, ingest_invoice, require_invoice, require_version
 from .schemas import (
     AdoptSourceRequest,
@@ -58,6 +59,7 @@ from .schemas import (
 )
 from .sensor_api import register_sensor_routes
 from .sync import SyncService
+from .verification import RULES_VERSION
 from .views import analysis_view, invoice_view, iso, operation_view, run_view
 from .workflow import WorkflowService
 
@@ -70,14 +72,15 @@ class Actor:
 def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, llm=None):
     settings = settings or Settings()
     engine, sessions = make_database(settings.database_url)
-    Base.metadata.create_all(engine)
+    create_schema(engine)
+    upgrade_publication_history(sessions)
     jinius = jinius or (DemoJinius(sessions) if settings.mode == "demo" else JiniusClient(settings))
     sensors = sensors or (DemoSensors() if settings.smart_city_mode == "demo" else smart_nicosia)
     workflow = WorkflowService(sessions, jinius, settings)
     evidence = EvidenceService(sessions, sensors, settings)
-    sync = SyncService(sessions, jinius)
     llm = llm or (OpenAIClient(settings) if settings.agent_llm_enabled else None)
     analysis = AnalysisService(sessions, sensors, evidence, settings, llm)
+    sync = SyncService(sessions, jinius, on_import=analysis.enqueue_imported)
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -208,7 +211,7 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
             "mode": settings.mode,
             "smart_city_mode": settings.smart_city_mode,
             "ai_verifier_connected": analysis.status()["connected"],
-            "verification_rules": "nicosia-mvp-1",
+            "verification_rules": RULES_VERSION,
         }
 
     @app.get("/api/integrations/status", tags=["integrations"])
@@ -552,37 +555,7 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
     @app.get("/api/public/invoices", response_model=PublicPage, tags=["public"])
     def public_invoices(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
         with sessions() as db:
-            paid_ids = select(Payment.invoice_id).where(Payment.status == "completed")
-            query = select(Invoice).where(
-                Invoice.id.in_(paid_ids),
-                Invoice.approved_cents.is_not(None),
-                Invoice.source_conflict.is_(False),
-            )
-            total = db.scalar(select(func.count()).select_from(query.subquery()))
-            items = []
-            for invoice in db.scalars(
-                query.order_by(Invoice.created_at.desc(), Invoice.id).limit(limit).offset(offset)
-            ):
-                view = invoice_view(db, invoice)
-                items.append(
-                    {
-                        key: view[key]
-                        for key in (
-                            "id",
-                            "number",
-                            "contractor",
-                            "contract_number",
-                            "period",
-                            "currency",
-                            "verified_amount",
-                            "approved_amount",
-                            "paid_amount",
-                            "outstanding_amount",
-                        )
-                    }
-                    | {"billed_amount": view["amount"]}
-                )
-            return {"items": items, "total": total, "limit": limit, "offset": offset}
+            return public_page(db, limit, offset)
 
     register_sensor_routes(app, sensors, settings, actor)
     return app

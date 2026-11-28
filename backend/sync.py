@@ -10,8 +10,8 @@ from .repository import ingest_invoice
 
 
 class SyncService:
-    def __init__(self, sessions, jinius):
-        self.sessions, self.jinius = sessions, jinius
+    def __init__(self, sessions, jinius, on_import=None):
+        self.sessions, self.jinius, self.on_import = sessions, jinius, on_import
 
     def run(self):
         started, token = now(), str(uuid4())
@@ -47,6 +47,8 @@ class SyncService:
                     db.commit()
                     seen.add(invoice.external_id)
                     imported += 1
+                if self.on_import:
+                    self.on_import(invoice.id)
             # A WaitingApproval poll cannot observe partial/late payments by itself.
             with self.sessions() as db:
                 tracked = list(
@@ -58,9 +60,11 @@ class SyncService:
                 self._renew(token)
                 raw = self.jinius.get_invoice(external_id)
                 with self.sessions() as db:
-                    ingest_invoice(db, raw)
+                    invoice = ingest_invoice(db, raw)
                     db.commit()
                     refreshed += 1
+                if self.on_import:
+                    self.on_import(invoice.id)
             with self.sessions() as db:
                 released = db.execute(
                     update(SyncState)

@@ -9,6 +9,16 @@ class Base(DeclarativeBase):
     pass
 
 
+def create_schema(engine):
+    # API and worker may start together on the same existing SQLite file.
+    # Serialize check-first DDL so both cannot try to create the new tables.
+    with engine.connect() as connection:
+        if engine.dialect.name == "sqlite":
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
+        Base.metadata.create_all(connection)
+        connection.commit()
+
+
 def make_database(url: str):
     kwargs = {}
     if url.startswith("sqlite"):

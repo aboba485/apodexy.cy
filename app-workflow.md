@@ -22,6 +22,15 @@ Related docs: `claude/jinius-handoff.md` (Jinius details), `prompts/smart-nicosi
 ## 3. End-to-end flow (happy path)
 Numbers match the communication diagram.
 
+**Backend scope, updated 28 Nov 2026:** automatic import → durable analysis queue
+→ sensor evidence/rules → human approve/reject → contractor polling → immutable
+public spending after confirmed payment is implemented. Run API and worker with
+the same settings/database; automatic scheduling is enabled by default and can
+be explicitly disabled. BoC, advances, FinancingOffer and routing after financing
+below remain future scope, not implemented behavior. Approval does not automatically
+execute a payment. Ordinary Jinius payment notifications are documented, but step 8
+remittance advice/delivery remains unverified: see [contract review](docs/jinius-remittance-advice.md).
+
 1. **Contractor issues an invoice in Jinius** (`POST /v3/invoices`, contractor token). Status `WaitingApproval`.
 2. **Backend imports it:** polls `GET /v3/invoices/payable?status=WaitingApproval&modifiedAfterDate=…` (municipality token). New invoice → our status `received`.
 3. **Agent verifies each line against sensors** (section 5). Result: verdict per line, `verified_amount`, invoice status `fully_verified` or `needs_review`, short LLM summary.
@@ -69,9 +78,14 @@ offered → accepted → paid (advance disbursed) → repaid (municipality paid)
 | Info-screen maintenance | `InfoPoints` | share of `HEALTHY` readings over the period ≥ SLA | stretch |
 
 - **History limit:** `getTelemetryRange` returns at most 1000 records; the client must split the time window (see the client prompt).
+- **Lighting cutoff (rules v2):** midnight after `period.end_date` in Asia/Nicosia.
+  Fresh observations through snapshot capture are accepted even days later;
+  there is no first-post-repair-day restriction. Saved runs/results are not rewritten.
 
 ## 6. What the frontend needs from the backend
-Exact paths and field names follow the API contract in `AGENTS.md`.
+Exact implemented paths and fields: [`docs/backend-api.md`](docs/backend-api.md)
+and generated [`docs/openapi.json`](docs/openapi.json). Financing fields in the
+draft screens below remain outside the implemented scope.
 
 | Screen | Reads | Actions |
 |---|---|---|
@@ -79,7 +93,7 @@ Exact paths and field names follow the API contract in `AGENTS.md`.
 | Contractor: invoice | `Invoice` with lines + verdicts, approved amount + `note`, `financing` | accept financing |
 | Officer: inbox | all invoices with `amount → verified_amount`, verification status, invoice status, financed flag | — |
 | Officer: invoice card | `Invoice`, lines with **evidence** (repair window, latest value, last data time), LLM summary, event history, decision state | approve (`amount`, `note`), reject (`rejectionReason`), pay |
-| Public | paid invoices: contractor, type of work, billed / verified / paid | — |
+| Public | historical paid versions: publication_id, version, safe work_types/work_description, contractor, billed / verified / approved / paid / previously_paid / outstanding | — |
 
 - **Evidence per line** should include the raw data behind the verdict (timestamps + values), so the frontend can draw a small before/after timeline.
 - **Event history** per invoice: received → verified → approved / rejected (who, amount, note) → advance → paid. The unpaid part stays in history with its reason.
@@ -90,6 +104,6 @@ Exact paths and field names follow the API contract in `AGENTS.md`.
    - `specs/ui-screens.md`: payment via BoC B2B API, then `markAsPaid` in Jinius with the BoC reference.
    - **Research update, 28 Nov 2026:** Jinius already initiates payments through BoC/1bank. The current executor is Jinius; a direct BoC executor must be mutually exclusive. No record-only `markAsPaid` contract has been verified. See [integration research and BoC handoff](docs/jinius-boc-integration.md) before implementing the direct path.
 2. **Line granularity.** The Jinius e2e test uses one line `YL1508 × 10`. **Per-device verification needs one line per device** (10 lines, `quantity = 1`, `code` = device ID).
-3. **Repair date per line.** Jinius lines have no date; only the invoice has `deliveryDetails.period`. Proposal: use the period end as the repair cutoff.
+3. **Repair date per line.** Jinius lines have no date; only the invoice has `deliveryDetails.period`. Implemented: midnight after the inclusive period end in Asia/Nicosia; accept fresh later observations through capture.
 4. **Who receives Pay after financing**, and how the advance is marked as repaid.
-5. **Polling interval** for Jinius (no webhooks). Proposal: every 10–15 s during the demo.
+5. **Polling interval** for Jinius (no webhooks): worker defaults to 15 seconds; contractor/officer status updates use polling APIs.

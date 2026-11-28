@@ -695,6 +695,104 @@
         }
       }
     },
+    "/api/invoices/{invoice_id}/payment-context": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Invoice Payment Context",
+        "description": "Refresh Jinius and return a read-only bank integration snapshot. Does not reserve funds or authorize payment; bank/account readiness is not checked.",
+        "operationId": "invoice_payment_context_api_invoices__invoice_id__payment_context_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentContextOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
     "/api/invoices/{invoice_id}/source": {
       "get": {
         "tags": [
@@ -4147,6 +4245,148 @@
         ],
         "title": "PayRequest"
       },
+      "PaymentContextOut": {
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Schema Version",
+            "default": 1
+          },
+          "invoice_id": {
+            "type": "string",
+            "title": "Invoice Id"
+          },
+          "jinius_invoice_id": {
+            "type": "string",
+            "title": "Jinius Invoice Id"
+          },
+          "invoice_number": {
+            "type": "string",
+            "title": "Invoice Number"
+          },
+          "invoice_version": {
+            "type": "integer",
+            "title": "Invoice Version"
+          },
+          "invoice_revision": {
+            "type": "integer",
+            "title": "Invoice Revision"
+          },
+          "executor": {
+            "type": "string",
+            "enum": [
+              "jinius",
+              "boc"
+            ],
+            "title": "Executor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "billed_amount": {
+            "type": "string",
+            "title": "Billed Amount"
+          },
+          "approved_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Amount"
+          },
+          "paid_amount": {
+            "type": "string",
+            "title": "Paid Amount"
+          },
+          "reserved_amount": {
+            "type": "string",
+            "title": "Reserved Amount"
+          },
+          "available_amount": {
+            "type": "string",
+            "title": "Available Amount"
+          },
+          "payer_tin": {
+            "type": "string",
+            "title": "Payer Tin"
+          },
+          "beneficiary_tin": {
+            "type": "string",
+            "title": "Beneficiary Tin"
+          },
+          "beneficiary_name": {
+            "type": "string",
+            "title": "Beneficiary Name"
+          },
+          "pending_operation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Operation Id"
+          },
+          "local_checks_passed": {
+            "type": "boolean",
+            "title": "Local Checks Passed"
+          },
+          "blockers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Blockers"
+          },
+          "bank_connection_status": {
+            "type": "string",
+            "const": "not_checked",
+            "title": "Bank Connection Status",
+            "default": "not_checked"
+          },
+          "beneficiary_account_status": {
+            "type": "string",
+            "const": "not_checked",
+            "title": "Beneficiary Account Status",
+            "default": "not_checked"
+          },
+          "context_hash": {
+            "type": "string",
+            "title": "Context Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invoice_id",
+          "jinius_invoice_id",
+          "invoice_number",
+          "invoice_version",
+          "invoice_revision",
+          "executor",
+          "currency",
+          "billed_amount",
+          "approved_amount",
+          "paid_amount",
+          "reserved_amount",
+          "available_amount",
+          "payer_tin",
+          "beneficiary_tin",
+          "beneficiary_name",
+          "pending_operation_id",
+          "local_checks_passed",
+          "blockers",
+          "context_hash"
+        ],
+        "title": "PaymentContextOut"
+      },
       "PaymentOut": {
         "properties": {
           "id": {
@@ -4336,10 +4576,6 @@
       },
       "PublicInvoice": {
         "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
           "number": {
             "type": "string",
             "title": "Number"
@@ -4385,6 +4621,38 @@
             "type": "string",
             "title": "Approved Amount"
           },
+          "previously_paid_amount": {
+            "type": "string",
+            "title": "Previously Paid Amount"
+          },
+          "work_types": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "lighting",
+                "waste_collection",
+                "other"
+              ]
+            },
+            "type": "array",
+            "title": "Work Types"
+          },
+          "work_description": {
+            "type": "string",
+            "title": "Work Description"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "publication_id": {
+            "type": "string",
+            "title": "Publication Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "paid_amount": {
             "type": "string",
             "title": "Paid Amount"
@@ -4396,7 +4664,6 @@
         },
         "type": "object",
         "required": [
-          "id",
           "number",
           "contractor",
           "contract_number",
@@ -4405,6 +4672,12 @@
           "billed_amount",
           "verified_amount",
           "approved_amount",
+          "previously_paid_amount",
+          "work_types",
+          "work_description",
+          "id",
+          "publication_id",
+          "version",
           "paid_amount",
           "outstanding_amount"
         ],

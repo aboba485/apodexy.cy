@@ -165,3 +165,27 @@ def test_same_snapshot_replays_identically_without_wall_clock():
     second = evaluate(deepcopy(invoice), [deepcopy(line)], [deepcopy(item)])
     assert first == second
     assert first[1]["amount_match_percent"] == "100.00"
+
+
+@pytest.mark.parametrize(("value", "expected"), [("True", "confirmed"), ("False", "not_confirmed")])
+def test_late_invoice_accepts_fresh_post_repair_observation(value, expected):
+    invoice, line, item = case(value=value)
+    invoice.period_start, invoice.period_end = date(2026, 11, 23), date(2026, 11, 24)
+    item.data["window"]["start_ms"] = TS - 7 * DAY
+    before = deepcopy(item.data)
+    assert decision(invoice, line, item)[0] == expected
+    assert item.data == before
+
+
+def test_late_invoice_still_requires_current_lamp_data():
+    invoice, line, item = case()
+    invoice.period_start, invoice.period_end = date(2026, 11, 23), date(2026, 11, 24)
+    item.data["window"]["start_ms"] = TS - 7 * DAY
+    item.data["latest"]["last_lamp_status"]["ts"] = TS - 2 * DAY
+    assert decision(invoice, line, item) == ("no_data", "stale_lamp")
+
+
+def test_fresh_reading_before_end_of_work_is_not_confirmation():
+    invoice, line, item = case()
+    invoice.period_end = date(2026, 11, 28)
+    assert decision(invoice, line, item) == ("no_data", "post_repair_reading_missing")

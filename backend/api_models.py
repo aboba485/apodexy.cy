@@ -170,8 +170,7 @@ class InvoicePage(BaseModel):
     offset: int
 
 
-class PublicInvoice(BaseModel):
-    id: str
+class PublicInvoiceSnapshot(BaseModel):
     number: str
     contractor: str
     contract_number: str | None
@@ -180,6 +179,15 @@ class PublicInvoice(BaseModel):
     billed_amount: str
     verified_amount: str | None
     approved_amount: str
+    previously_paid_amount: str
+    work_types: list[Literal["lighting", "waste_collection", "other"]]
+    work_description: str
+
+
+class PublicInvoice(PublicInvoiceSnapshot):
+    id: str
+    publication_id: str
+    version: int
     paid_amount: str
     outstanding_amount: str
 

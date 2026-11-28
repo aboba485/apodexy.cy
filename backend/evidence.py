@@ -200,9 +200,14 @@ class EvidenceService:
                 return "period_required", data
             if start and end:
                 zone = ZoneInfo("Asia/Nicosia")
-                # Include one day after the work window for the future agent's repair checks.
+                # Lighting can be checked days after repair: collect through capture time.
+                # Other rules retain their period-based event window.
                 lo = datetime.combine(start, time.min, zone)
-                hi = min(datetime.combine(end + timedelta(days=2), time.min, zone), captured)
+                hi = (
+                    captured
+                    if device["type"] == "Lighting"
+                    else min(datetime.combine(end + timedelta(days=2), time.min, zone), captured)
+                )
                 original_lo = lo
                 lo = max(lo, hi - timedelta(days=self.settings.max_evidence_days))
                 data["window"] = {
@@ -211,6 +216,7 @@ class EvidenceService:
                     "truncated": lo > original_lo,
                     "timezone": "Asia/Nicosia",
                     "includes_post_period_day": True,
+                    "observations_through_capture": device["type"] == "Lighting",
                 }
                 if lo <= hi:
                     data["history"] = self.sensors.get_history(

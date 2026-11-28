@@ -1,7 +1,9 @@
 from copy import deepcopy
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
-from backend.models import VerificationRun, now
+from sqlalchemy import select
+
+from backend.models import DemoDocument, Evidence, VerificationRun, now
 
 from .conftest import OFFICER, SERVICE, prepare_result
 
@@ -115,3 +117,50 @@ def test_worker_recovers_abandoned_read_job(client, app, invoice):
     run = client.get(f"/api/verification-runs/{run_id}", headers=SERVICE).json()
     assert run["status"] == "ready"
     assert len(run["evidence"]) == 10
+
+
+def test_late_lighting_collection_extends_to_capture_and_preserves_old_runs(
+    client, app, invoice, monkeypatch
+):
+    captured = datetime(2026, 11, 28, 12, tzinfo=UTC)
+    monkeypatch.setattr("backend.evidence.now", lambda: captured)
+    original = app.state.sensors.get_latest
+
+    def fresh_latest(name, keys=None):
+        latest = original(name, keys)
+        for metric in latest.values():
+            metric["ts"] = int((captured - timedelta(minutes=5)).timestamp() * 1000)
+        return latest
+
+    monkeypatch.setattr(app.state.sensors, "get_latest", fresh_latest)
+    # Store an earlier completed run and ensure the new evidence never replaces it.
+    from .conftest import verify
+
+    verify(client, invoice)
+    with app.state.sessions() as db:
+        old = db.scalar(select(VerificationRun).where(VerificationRun.status == "completed"))
+        old_id, old_result = old.id, deepcopy(old.result)
+        old_data = {e.id: deepcopy(e.data) for e in db.scalars(select(Evidence))}
+        document = db.get(DemoDocument, invoice["external_id"])
+        raw = deepcopy(document.raw)
+        raw["deliveryDetails"]["period"] = {"startDate": "2026-11-23", "endDate": "2026-11-24"}
+        document.raw = raw
+        db.commit()
+    assert client.post("/api/sync/jinius", headers=OFFICER).status_code == 200
+    current = client.get(f"/api/invoices/{invoice['id']}", headers=OFFICER).json()
+    queued = client.post(
+        f"/api/invoices/{invoice['id']}/analyze",
+        headers=OFFICER,
+        json={"version": current["version"]},
+    )
+    assert queued.status_code == 202, queued.text
+    view = client.get(f"/api/invoices/{invoice['id']}", headers=OFFICER).json()
+    assert view["verified_amount"] == "680.00"
+    snapshot = view["verification"]["evidence"][0]["data"]
+    assert snapshot["window"]["end_ms"] == int(captured.timestamp() * 1000)
+    assert snapshot["window"]["observations_through_capture"] is True
+    assert view["analysis"]["report"]["rules_version"] == "nicosia-mvp-2"
+    with app.state.sessions() as db:
+        assert db.get(VerificationRun, old_id).result == old_result
+        for evidence_id, data in old_data.items():
+            assert db.get(Evidence, evidence_id).data == data
