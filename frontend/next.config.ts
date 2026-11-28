@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Hide the dev-mode badge so it never shows up in the demo.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

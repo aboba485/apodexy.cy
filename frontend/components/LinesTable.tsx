@@ -27,7 +27,7 @@ export function LinesTable({ lines }: { lines: InvoiceLine[] }) {
                 <td className="py-3 pl-5 pr-3 align-top font-mono text-[13px] font-medium text-slate-900">
                   {line.device_id}
                 </td>
-                <td className="px-3 py-3 align-top text-slate-600">{line.description}</td>
+                <td className="whitespace-nowrap px-3 py-3 align-top text-slate-600">{line.description}</td>
                 <td
                   className={`px-3 py-3 text-right align-top tabular-nums ${
                     line.verdict === "confirmed" ? "text-slate-900" : "text-slate-400 line-through"

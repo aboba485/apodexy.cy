@@ -43,6 +43,17 @@ function lightSegments(readings: Reading[], start: number, end: number): Segment
   return segments;
 }
 
+/** Join touching segments of the same state so the bar is drawn without seams. */
+function mergeSegments(segments: Segment[]): Segment[] {
+  const merged: Segment[] = [];
+  for (const s of segments) {
+    const prev = merged[merged.length - 1];
+    if (prev && prev.on === s.on && s.from - prev.to < 1000) prev.to = s.to;
+    else merged.push({ ...s });
+  }
+  return merged;
+}
+
 /** Small evidence chart for a table row: what the sensor said before and after the repair cutoff. */
 export function MiniTimeline({ readings, cutoff, start, end, kind, width = 160, height = 24 }: Props) {
   const [tip, setTip] = useState<{ x: number; y: number; text: string; cursor: number } | null>(null);
@@ -94,7 +105,7 @@ export function MiniTimeline({ readings, cutoff, start, end, kind, width = 160, 
         {kind === "light" ? (
           <>
             <rect x={0} y={7} width={width} height={10} rx={3} fill="#e2e8f0" />
-            {segments.map((s, i) => (
+            {mergeSegments(segments).map((s, i) => (
               <rect
                 key={i}
                 x={xOf(s.from)}
