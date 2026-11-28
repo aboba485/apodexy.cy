@@ -1,39 +1,45 @@
-import { formatEUR } from "@/lib/format";
+import { useTranslations } from "next-intl";
+import type { Verdict } from "@/lib/api/types";
+import { useFormat } from "@/lib/useFormat";
 
-interface Props {
-  confirmed: number;
-  notConfirmed: number;
-  noData: number;
-}
-
-const SEGMENTS = [
-  { key: "confirmed", label: "Confirmed", color: "bg-confirmed" },
-  { key: "notConfirmed", label: "Not confirmed", color: "bg-withheld" },
-  { key: "noData", label: "No data", color: "bg-silent" },
-] as const;
+const SEGMENTS: { verdict: Verdict; color: string }[] = [
+  { verdict: "confirmed", color: "bg-confirmed" },
+  { verdict: "not_confirmed", color: "bg-withheld" },
+  { verdict: "no_data", color: "bg-silent" },
+];
 
 /** One bar for the invoice amount, split by verdict, with a legend. */
-export function TotalsBar(props: Props) {
-  const total = props.confirmed + props.notConfirmed + props.noData;
+export function TotalsBar({ amounts }: { amounts: Record<Verdict, number> }) {
+  const t = useTranslations("totals");
+  const tv = useTranslations("verdict");
+  const f = useFormat();
+  const total = amounts.confirmed + amounts.not_confirmed + amounts.no_data;
   return (
     <div>
       <div
         className="flex h-3 w-full gap-0.5 overflow-hidden rounded-md bg-ink/10"
         role="img"
-        aria-label={`Confirmed ${formatEUR(props.confirmed)}, not confirmed ${formatEUR(props.notConfirmed)}, no data ${formatEUR(props.noData)}`}
+        aria-label={t("label", {
+          confirmed: f.eur(amounts.confirmed),
+          notConfirmed: f.eur(amounts.not_confirmed),
+          noData: f.eur(amounts.no_data),
+        })}
       >
         {SEGMENTS.map((s) =>
-          props[s.key] > 0 && total > 0 ? (
-            <div key={s.key} className={s.color} style={{ width: `${(props[s.key] / total) * 100}%` }} />
+          amounts[s.verdict] > 0 && total > 0 ? (
+            <div key={s.verdict} className={s.color} style={{ width: `${(amounts[s.verdict] / total) * 100}%` }} />
           ) : null,
         )}
       </div>
       <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
         {SEGMENTS.map((s) => (
-          <li key={s.key} className={`flex items-center gap-1.5 ${props[s.key] > 0 ? "text-ink" : "text-silent"}`}>
+          <li
+            key={s.verdict}
+            className={`flex items-center gap-1.5 ${amounts[s.verdict] > 0 ? "text-ink" : "text-silent"}`}
+          >
             <span className={`h-2.5 w-2.5 rounded-full ${s.color}`} aria-hidden />
-            {s.label}
-            <span className="font-semibold">{formatEUR(props[s.key])}</span>
+            {tv(s.verdict)}
+            <span className="font-semibold">{f.eur(amounts[s.verdict])}</span>
           </li>
         ))}
       </ul>

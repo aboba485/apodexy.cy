@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { AmountChange } from "@/components/AmountChange";
 import { ErrorState, LoadingState } from "@/components/AppShell";
 import { AdvanceAvailableBadge, StatusBadge } from "@/components/badges";
+import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import type { InvoiceListItem } from "@/lib/api/types";
-import { formatEUR, formatPeriod } from "@/lib/format";
+import { useFormat } from "@/lib/useFormat";
 import { usePolling } from "@/lib/usePolling";
 
 const DAY_MS = 86_400_000;
@@ -47,25 +47,25 @@ function Stat({ label, value, hint }: { label: string; value: string; hint: stri
 
 /** "Available today" is the hero only while an advance offer is open. */
 function AvailableToday({ amount }: { amount: number }) {
+  const t = useTranslations("contractorList");
+  const tc = useTranslations("common");
+  const f = useFormat();
   if (amount <= 0) {
-    return (
-      <Stat
-        label="Available today"
-        value="No advance available right now"
-        hint="An offer appears when an invoice is approved"
-      />
-    );
+    return <Stat label={t("availableToday")} value={t("noAdvance")} hint={t("noAdvanceHint")} />;
   }
   return (
     <div className="rounded-xl bg-night px-5 py-4 text-paper">
-      <p className="text-sm text-paper/75">Available today</p>
-      <p className="mt-1 text-5xl font-extrabold tracking-tight text-lamp">{formatEUR(amount)}</p>
-      <p className="mt-1 text-xs text-paper/75">Advance from Bank of Cyprus on your approved invoices</p>
+      <p className="text-sm text-paper/75">{t("availableToday")}</p>
+      <p className="mt-1 text-5xl font-extrabold tracking-tight text-lamp">{f.eur(amount)}</p>
+      <p className="mt-1 text-xs text-paper/75">{t("advanceHint", { bank: tc("bank") })}</p>
     </div>
   );
 }
 
 export default function ContractorInvoicesPage() {
+  const t = useTranslations("contractorList");
+  const tc = useTranslations("common");
+  const f = useFormat();
   const router = useRouter();
   // The clock is read with each fetch, not during render, so the page shell stays static.
   const { data: result, error, loading } = usePolling("contractor-invoices", async () => {
@@ -75,7 +75,7 @@ export default function ContractorInvoicesPage() {
   });
 
   if (loading) return <LoadingState />;
-  if (!result) return <ErrorState message={error ?? "Could not load invoices."} />;
+  if (!result) return <ErrorState message={error ?? tc("couldNotLoad")} />;
   const data = result.invoices;
 
   const invoices = [...data].sort((a, b) => rank(a) - rank(b) || b.received_at.localeCompare(a.received_at));
@@ -87,21 +87,17 @@ export default function ContractorInvoicesPage() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold tracking-tight text-ink">My invoices</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("title")}</h1>
 
       <div className="mt-5 grid items-stretch gap-3 md:grid-cols-3">
         <AvailableToday amount={availableToday} />
-        <Stat
-          label="Awaiting payment from the municipality"
-          value={formatEUR(awaitingPayment)}
-          hint="Approved, not yet paid"
-        />
-        <Stat label="Paid in the last 30 days" value={formatEUR(paidRecently)} hint="Payments and advances received" />
+        <Stat label={t("awaitingPayment")} value={f.eur(awaitingPayment)} hint={t("awaitingPaymentHint")} />
+        <Stat label={t("paidRecently")} value={f.eur(paidRecently)} hint={t("paidRecentlyHint")} />
       </div>
 
       {error && (
         <div className="mt-4">
-          <ErrorState message={`Could not refresh: ${error}`} />
+          <ErrorState message={tc("couldNotRefresh", { error })} />
         </div>
       )}
 
@@ -109,11 +105,11 @@ export default function ContractorInvoicesPage() {
         <table className="w-full min-w-[820px] text-sm">
           <thead>
             <tr className="border-b border-ink/10 text-left text-xs text-silent">
-              <th className="py-3 pl-5 pr-3 font-semibold">Invoice</th>
-              <th className="px-3 py-3 font-semibold">Contract</th>
-              <th className="px-3 py-3 font-semibold">Work period</th>
-              <th className="px-3 py-3 text-right font-semibold">Invoiced and confirmed</th>
-              <th className="py-3 pl-3 pr-5 font-semibold">Status</th>
+              <th className="py-3 pl-5 pr-3 font-semibold">{t("invoice")}</th>
+              <th className="px-3 py-3 font-semibold">{t("contract")}</th>
+              <th className="px-3 py-3 font-semibold">{t("period")}</th>
+              <th className="px-3 py-3 text-right font-semibold">{t("amounts")}</th>
+              <th className="py-3 pl-3 pr-5 font-semibold">{t("status")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-ink/10">
@@ -135,11 +131,11 @@ export default function ContractorInvoicesPage() {
                     </Link>
                   </td>
                   <td className="whitespace-nowrap px-3 py-3.5">{inv.contract_number}</td>
-                  <td className="whitespace-nowrap px-3 py-3.5">{formatPeriod(inv.period_start, inv.period_end)}</td>
+                  <td className="whitespace-nowrap px-3 py-3.5">{f.period(inv.period_start, inv.period_end)}</td>
                   <td className="px-3 py-3.5 text-right">
                     {awaitingDecision(inv) ? (
                       // The sensor result is shown only after the municipality decides.
-                      <span className="font-semibold">{formatEUR(inv.amount)}</span>
+                      <span className="font-semibold">{f.eur(inv.amount)}</span>
                     ) : (
                       <AmountChange amount={inv.amount} verified={inv.verified_amount} />
                     )}
@@ -148,7 +144,7 @@ export default function ContractorInvoicesPage() {
                     <span className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge status={inv.status} />
                       {advanceOpen(inv) && inv.financing && (
-                        <AdvanceAvailableBadge amount={formatEUR(inv.financing.net_amount)} />
+                        <AdvanceAvailableBadge amount={f.eur(inv.financing.net_amount)} />
                       )}
                     </span>
                   </td>

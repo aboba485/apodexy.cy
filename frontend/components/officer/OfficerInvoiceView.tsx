@@ -1,27 +1,33 @@
 "use client";
 
 import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { ErrorState, LoadingState, Panel } from "@/components/AppShell";
 import { FinancedBadge, StatusBadge, VerificationBadge } from "@/components/badges";
+import { ConfirmedOf, LinesHeading } from "@/components/InvoiceParts";
 import { EventHistory } from "@/components/EventHistory";
 import { EvidenceView } from "@/components/evidence/EvidenceView";
 import { LinesTable } from "@/components/LinesTable";
 import { TotalsBar } from "@/components/TotalsBar";
+import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { amountsByVerdict } from "@/lib/evidence";
-import { formatDate, formatEURShort, formatPeriod } from "@/lib/format";
+import { useFormat } from "@/lib/useFormat";
 import { usePolling } from "@/lib/usePolling";
 import { PaymentOrder } from "./PaymentOrder";
 
 export function OfficerInvoiceView() {
+  const t = useTranslations("card");
+  const tc = useTranslations("common");
+  const tt = useTranslations("totals");
+  const f = useFormat();
   const { id } = useParams<{ id: string }>();
   const { data: invoice, error, loading, setData } = usePolling(`invoice-${id}`, () => api.getInvoice(id));
 
   const back = (
     <Link href="/officer/invoices" className="inline-flex items-center gap-1 text-sm font-semibold text-ink hover:underline">
-      <ChevronLeft className="h-4 w-4" aria-hidden /> Inbox
+      <ChevronLeft className="h-4 w-4" aria-hidden /> {t("inbox")}
     </Link>
   );
 
@@ -30,14 +36,12 @@ export function OfficerInvoiceView() {
     return (
       <div className="grid gap-4">
         {back}
-        <ErrorState message={error ?? "Invoice not found."} />
+        <ErrorState message={error ?? tc("invoiceNotFound")} />
       </div>
     );
   }
 
-  const totals = amountsByVerdict(invoice.lines);
   const counts = invoice.line_counts;
-  const work = invoice.lines[0]?.description;
 
   return (
     <>
@@ -50,9 +54,12 @@ export function OfficerInvoiceView() {
           <h1 className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <span className="text-3xl font-semibold tracking-tight text-ink">{invoice.number}</span>
             <span className="text-sm font-normal text-ink/70">
-              {work ? `${work} · ` : ""}
-              {formatPeriod(invoice.period_start, invoice.period_end)} · contract {invoice.contract_number} · received{" "}
-              {formatDate(invoice.received_at)}
+              {t("metaOfficer", {
+                work: invoice.lines[0]?.description ?? "",
+                period: f.period(invoice.period_start, invoice.period_end),
+                contract: invoice.contract_number,
+                date: f.date(invoice.received_at),
+              })}
             </span>
           </h1>
         </div>
@@ -69,16 +76,13 @@ export function OfficerInvoiceView() {
 
       {/* Confirmed amount */}
       <div className="mt-3 grid items-end gap-x-8 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
-        <p className="text-5xl font-extrabold tracking-tight text-ink">
-          Confirmed <span className="text-confirmed">{formatEURShort(invoice.verified_amount)}</span>{" "}
-          <span className="font-normal text-silent">of</span> {formatEURShort(invoice.amount)}
-        </p>
+        <ConfirmedOf confirmed={invoice.verified_amount} total={invoice.amount} />
         <div className="pb-1">
-          <TotalsBar confirmed={totals.confirmed} notConfirmed={totals.not_confirmed} noData={totals.no_data} />
+          <TotalsBar amounts={amountsByVerdict(invoice.lines)} />
         </div>
       </div>
       <p className="mt-1 text-sm text-ink/70">
-        {counts.confirmed} confirmed, {counts.not_confirmed} not confirmed, {counts.no_data} no data
+        {tt("counts", { confirmed: counts.confirmed, notConfirmed: counts.not_confirmed, noData: counts.no_data })}
       </p>
 
       <div className="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]">
@@ -88,16 +92,14 @@ export function OfficerInvoiceView() {
 
           {/* Agent summary */}
           <div>
-            <h2 className="text-base font-semibold text-ink">Agent summary</h2>
+            <h2 className="text-base font-semibold text-ink">{t("agentSummary")}</h2>
             <p className="mt-1 text-base text-ink">{invoice.summary}</p>
-            <p className="mt-1 text-xs text-silent">AI-written summary. Verdicts come from fixed rules on sensor data.</p>
+            <p className="mt-1 text-xs text-silent">{t("agentNote")}</p>
           </div>
 
-          {/* Lines with plain-English evidence */}
+          {/* Lines with plain evidence */}
           <div className="rounded-xl bg-paper">
-            <h2 className="px-5 pb-1 pt-4 text-base font-semibold text-ink">
-              Invoice lines <span className="font-normal text-silent">({invoice.lines.length})</span>
-            </h2>
+            <LinesHeading count={invoice.lines.length} />
             <LinesTable lines={invoice.lines} />
           </div>
 

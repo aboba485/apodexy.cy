@@ -1,16 +1,18 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, type CSSProperties, type MouseEvent } from "react";
 import type { InvoiceLine } from "@/lib/api/types";
-import { cutoffDate, describeNight, panelNote } from "@/lib/evidence";
-import { dayAndMonth, formatDay, formatPeriod } from "@/lib/format";
+import { cutoffDate } from "@/lib/evidence";
+import { useEvidenceText } from "@/lib/useEvidenceText";
+import { useFormat } from "@/lib/useFormat";
 import { Dot } from "../Dots";
 import { EvidencePanel, LegendItem, ROW, RowLabel, RowNote } from "./panel";
 import { Tooltip, type Tip } from "./Tooltip";
 
 /** One date on the axis: the day over its month, so every column carries both ("30" / "Nov", "1" / "Dec"). */
 function AxisDate({ date, className = "" }: { date: string; className?: string }) {
-  const { day, month } = dayAndMonth(date);
+  const { day, month } = useFormat().dayAndMonth(date);
   return (
     <span className={`flex h-9 flex-col items-center justify-center text-xs leading-4 text-paper/60 ${className}`}>
       <span>{day}</span>
@@ -25,6 +27,9 @@ function AxisDate({ date, className = "" }: { date: string; className?: string }
  * left to right once, on mount.
  */
 export function NightPanel({ lines, animate }: { lines: InvoiceLine[]; animate: boolean }) {
+  const t = useTranslations("evidence");
+  const f = useFormat();
+  const text = useEvidenceText();
   const [tip, setTip] = useState<Tip | null>(null);
   if (lines.length === 0) return null;
 
@@ -35,9 +40,9 @@ export function NightPanel({ lines, animate }: { lines: InvoiceLine[]; animate: 
   const hasDeadline = firstAfter > 0;
   const edge = (i: number) => (hasDeadline && i === firstAfter ? "border-l border-paper/60" : "");
 
-  function show(event: MouseEvent<HTMLSpanElement>, text: string) {
+  function show(event: MouseEvent<HTMLSpanElement>, label: string) {
     const box = event.currentTarget.getBoundingClientRect();
-    setTip({ x: box.left + box.width / 2, y: box.top, text });
+    setTip({ x: box.left + box.width / 2, y: box.top, text: label });
   }
 
   const grid: CSSProperties = {
@@ -48,13 +53,13 @@ export function NightPanel({ lines, animate }: { lines: InvoiceLine[]; animate: 
 
   return (
     <EvidencePanel
-      title={`Nights ${formatPeriod(dates[0], dates[dates.length - 1])}`}
+      title={t("nights", { period: f.period(dates[0], dates[dates.length - 1]) })}
       className={animate ? "light-up" : ""}
       legend={
         <>
-          <LegendItem swatch={<Dot state="lit" size={10} />}>Lit at night</LegendItem>
-          <LegendItem swatch={<Dot state="dark" size={10} />}>Dark at night</LegendItem>
-          <LegendItem swatch={<Dot state="no_data" size={10} />}>No data</LegendItem>
+          <LegendItem swatch={<Dot state="lit" size={10} />}>{t("litAtNight")}</LegendItem>
+          <LegendItem swatch={<Dot state="dark" size={10} />}>{t("darkAtNight")}</LegendItem>
+          <LegendItem swatch={<Dot state="no_data" size={10} />}>{t("noData")}</LegendItem>
         </>
       }
     >
@@ -76,13 +81,13 @@ export function NightPanel({ lines, animate }: { lines: InvoiceLine[]; animate: 
                   key={date}
                   className={`${ROW} justify-center ${edge(i)}`}
                   style={{ ["--col" as string]: i }}
-                  onMouseEnter={(e) => show(e, describeNight(night))}
+                  onMouseEnter={(e) => show(e, text.night(night))}
                 >
                   <Dot state={night.state} />
                 </span>
               );
             })}
-            <RowNote>{panelNote(line)}</RowNote>
+            <RowNote>{text.panelNote(line)}</RowNote>
           </div>
         ))}
 
@@ -94,7 +99,7 @@ export function NightPanel({ lines, animate }: { lines: InvoiceLine[]; animate: 
               className="flex h-7 items-end whitespace-nowrap border-l border-paper/60 pl-2 text-xs text-paper/75"
               style={{ gridColumn: `${firstAfter + 3} / -1` }}
             >
-              Repair deadline {formatDay(deadline)}
+              {t("deadline", { date: f.day(deadline) })}
             </span>
           </>
         )}

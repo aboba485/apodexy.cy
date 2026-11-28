@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
 import { SiteHeader, type Role } from "./SiteHeader";
 
 /** Page frame for the officer and contractor workspaces. */
@@ -14,11 +15,12 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
 }
 
 export function SiteFooter() {
+  const t = useTranslations("common");
   return (
     <footer className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 pb-5 text-xs text-silent sm:px-8">
-      <span>Demo build. All figures are illustrative.</span>
+      <span>{t("demoBuild")}</span>
       <Link href="/demo/reset" className="text-silent/70 hover:text-ink">
-        Reset demo
+        {t("resetDemo")}
       </Link>
     </footer>
   );
@@ -29,10 +31,11 @@ export function Panel({ children, className = "" }: { children: ReactNode; class
   return <section className={`rounded-xl border border-ink/10 bg-paper ${className}`}>{children}</section>;
 }
 
-export function LoadingState({ label = "Loading…" }: { label?: string }) {
+export function LoadingState() {
+  const t = useTranslations("common");
   return (
     <div className="flex items-center justify-center py-24 text-sm text-silent" role="status">
-      {label}
+      {t("loading")}
     </div>
   );
 }

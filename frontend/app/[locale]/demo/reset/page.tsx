@@ -1,13 +1,15 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 
 type State = "idle" | "working" | "done" | "error";
 
 export default function ResetDemoPage() {
+  const t = useTranslations("reset");
   const [state, setState] = useState<State>("idle");
   const [error, setError] = useState("");
 
@@ -17,18 +19,15 @@ export default function ResetDemoPage() {
       await api.resetDemo();
       setState("done");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Reset failed");
+      setError(e instanceof Error ? e.message : t("failed"));
       setState("error");
     }
   }
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12">
-      <h1 className="text-xl font-semibold tracking-tight text-ink">Reset demo</h1>
-      <p className="mt-2 text-sm text-ink/70">
-        Restores every invoice to its starting state. Approvals, advances and payments made during the
-        demo are removed.
-      </p>
+      <h1 className="text-xl font-semibold tracking-tight text-ink">{t("title")}</h1>
+      <p className="mt-2 text-sm text-ink/70">{t("text")}</p>
       <button
         type="button"
         onClick={reset}
@@ -36,11 +35,11 @@ export default function ResetDemoPage() {
         className="mt-6 inline-flex items-center justify-center gap-2 rounded-md bg-night px-4 py-2.5 text-sm font-semibold text-paper hover:bg-night disabled:opacity-50"
       >
         <RotateCcw className="h-4 w-4" aria-hidden />
-        {state === "working" ? "Resetting…" : "Reset demo"}
+        {state === "working" ? t("working") : t("button")}
       </button>
       {state === "done" && (
         <p role="status" className="mt-4 rounded-md bg-confirmed/10 px-3 py-2 text-sm text-confirmed">
-          Demo restored to the starting state.
+          {t("done")}
         </p>
       )}
       {state === "error" && (
@@ -50,13 +49,13 @@ export default function ResetDemoPage() {
       )}
       <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink">
         <Link href="/officer/invoices" className="hover:underline">
-          Officer inbox
+          {t("officer")}
         </Link>
         <Link href="/contractor/invoices" className="hover:underline">
-          Contractor invoices
+          {t("contractor")}
         </Link>
         <Link href="/public" className="hover:underline">
-          Public page
+          {t("public")}
         </Link>
       </nav>
     </main>

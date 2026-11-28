@@ -1,38 +1,23 @@
 "use client";
 
 import { Banknote, ChevronLeft, ChevronRight, FileText, Radio, type LucideIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { SiteHeader } from "@/components/SiteHeader";
 import { DeviceGlyph, type DeviceStatus } from "@/components/DeviceGlyph";
-import { CITY_WORDS, SERVICES } from "@/components/services";
+import { SERVICE_ICONS } from "@/components/services";
+import { SiteHeader } from "@/components/SiteHeader";
 import { api } from "@/lib/api";
 import type { CityServiceStatus, PublicPayment, PublicServiceTotal } from "@/lib/api/types";
 import { sensorsInUse } from "@/lib/cityStatus";
-import { currentMonth, formatDay, formatEURRound, formatMonth, formatMonthName, plural } from "@/lib/format";
+import { currentMonth } from "@/lib/format";
+import { useFormat } from "@/lib/useFormat";
 import { usePolling } from "@/lib/usePolling";
 
-const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
-  {
-    icon: FileText,
-    title: "Contractor sends invoice",
-    text: "Each job names the device it was done on: a street light, a bin, a camera or an info screen.",
-  },
-  {
-    icon: Radio,
-    title: "City sensors check the work",
-    text: "Was the lamp lit at night? Was the bin emptied? Was the camera online? Was the screen working?",
-  },
-  { icon: Banknote, title: "City pays only what's confirmed", text: "Work the sensors cannot confirm is not paid." },
+const STEPS: { icon: LucideIcon; key: "step1" | "step2" | "step3" }[] = [
+  { icon: FileText, key: "step1" },
+  { icon: Radio, key: "step2" },
+  { icon: Banknote, key: "step3" },
 ];
-
-/** "214 on last night, 3 dark, 23 silent": zero counts are left out. */
-function statusCaption(status: CityServiceStatus): string {
-  const words = CITY_WORDS[status.service_type];
-  const parts = [`${status.active} ${words.working}`];
-  if (status.faulty > 0) parts.push(`${status.faulty} ${words.notWorking}`);
-  if (status.silent > 0) parts.push(`${status.silent} silent`);
-  return parts.join(", ");
-}
 
 /** One status per device, in a fixed pseudo-random order (same on every load). */
 function deviceStatuses(status: CityServiceStatus): DeviceStatus[] {
@@ -52,8 +37,15 @@ function deviceStatuses(status: CityServiceStatus): DeviceStatus[] {
 
 /** One service of the city: its device count, a glyph per device and what the glyphs say. */
 function ServiceGrid({ status }: { status: CityServiceStatus }) {
-  const caption = statusCaption(status);
-  const { devices } = SERVICES[status.service_type];
+  const t = useTranslations("public");
+  const ts = useTranslations("services");
+  const type = status.service_type;
+  // "214 on last night, 3 dark, 23 silent": zero counts are left out.
+  const parts = [t(`status.${type}.active`, { count: status.active })];
+  if (status.faulty > 0) parts.push(t(`status.${type}.faulty`, { count: status.faulty }));
+  if (status.silent > 0) parts.push(t("silent", { count: status.silent }));
+  const caption = parts.join(", ");
+  const devices = ts(`${type}.devices`);
   return (
     <div>
       <h2 className="flex items-baseline gap-2">
@@ -62,11 +54,11 @@ function ServiceGrid({ status }: { status: CityServiceStatus }) {
       </h2>
       <div
         role="img"
-        aria-label={`${status.total} ${devices.toLowerCase()}: ${caption}`}
+        aria-label={t("gridLabel", { devices, total: status.total, caption })}
         className="mt-2 flex flex-wrap gap-1.5"
       >
         {deviceStatuses(status).map((state, i) => (
-          <DeviceGlyph key={i} service={status.service_type} status={state} size={10} />
+          <DeviceGlyph key={i} service={type} status={state} size={10} />
         ))}
       </div>
       <p className="mt-2 text-xs text-paper/75">{caption}</p>
@@ -76,28 +68,31 @@ function ServiceGrid({ status }: { status: CityServiceStatus }) {
 
 /** Key for the hero: one shape per service, and what the fill means. */
 function CityLegend({ services }: { services: CityServiceStatus[] }) {
+  const t = useTranslations("public");
+  const ts = useTranslations("services");
   return (
     <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-paper/15 pt-4 text-xs text-paper/80">
       {services.map((status) => (
         <span key={status.service_type} className="flex items-center gap-2">
           <DeviceGlyph service={status.service_type} status="working" size={10} />
-          {SERVICES[status.service_type].devices}
+          {ts(`${status.service_type}.devices`)}
         </span>
       ))}
-      <span>filled = working · outline = not working · dashed = no data</span>
+      <span>{t("legend")}</span>
     </div>
   );
 }
 
 /** Hero: every connected device of the four services as a glyph, on the night colour. */
 function CityStatus({ services }: { services: CityServiceStatus[] }) {
+  const t = useTranslations("public");
   return (
     <section className="bg-night text-paper">
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 lg:py-10">
         <h1 className="text-3xl font-extrabold tracking-tight lg:text-5xl">
-          {sensorsInUse(services)} city sensors check the work Nicosia pays for.
+          {t("headline", { count: sensorsInUse(services) })}
         </h1>
-        <p className="mt-3 text-base text-paper/80">Nicosia pays contractors only for work these sensors confirm.</p>
+        <p className="mt-3 text-base text-paper/80">{t("subline")}</p>
         {/* Column widths follow the device counts, so the glyphs are equally dense in every grid. */}
         <div className="mt-7 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-[40fr_26fr_17fr_17fr]">
           {services.map((status) => (
@@ -111,21 +106,33 @@ function CityStatus({ services }: { services: CityServiceStatus[] }) {
 }
 
 function ServiceRow({ total }: { total: PublicServiceTotal }) {
-  const service = SERVICES[total.service_type];
+  const t = useTranslations("public");
+  const ts = useTranslations("services");
+  const f = useFormat();
+  const Icon = SERVICE_ICONS[total.service_type];
   const empty = total.jobs === 0;
   return (
     <li className="flex items-center gap-3 px-4 py-3 sm:px-5">
       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${empty ? "bg-limestone text-silent" : "bg-night text-paper"}`}>
-        <service.icon className="h-4 w-4" aria-hidden />
+        <Icon className="h-4 w-4" aria-hidden />
       </span>
-      <span className={`min-w-0 flex-1 text-sm font-semibold ${empty ? "text-silent" : "text-ink"}`}>{service.label}</span>
+      <span className={`min-w-0 flex-1 text-sm font-semibold ${empty ? "text-silent" : "text-ink"}`}>
+        {ts(`${total.service_type}.label`)}
+      </span>
       {empty ? (
-        <span className="text-sm text-silent">No payments this month</span>
+        <span className="text-sm text-silent">{t("noPayments")}</span>
       ) : (
         <span className="text-right text-sm text-ink/70">
-          <span className="text-base font-extrabold text-ink">{formatEURRound(total.paid_amount)}</span> paid
+          {t.rich("servicePaid", {
+            amount: f.eurRound(total.paid_amount),
+            strong: (chunks) => <span className="text-base font-extrabold text-ink">{chunks}</span>,
+          })}
           <span className="block text-xs">
-            <span className="font-semibold text-confirmed">{total.jobs_confirmed}</span> of {plural(total.jobs, "job")} confirmed
+            {t.rich("jobsConfirmed", {
+              confirmed: total.jobs_confirmed,
+              total: total.jobs,
+              green: (chunks) => <span className="font-semibold text-confirmed">{chunks}</span>,
+            })}
           </span>
         </span>
       )}
@@ -134,27 +141,42 @@ function ServiceRow({ total }: { total: PublicServiceTotal }) {
 }
 
 function PaymentRow({ payment }: { payment: PublicPayment }) {
-  const service = SERVICES[payment.service_type];
+  const t = useTranslations("public");
+  const ts = useTranslations("services");
+  const f = useFormat();
+  const Icon = SERVICE_ICONS[payment.service_type];
+  const service = ts(`${payment.service_type}.label`);
   return (
     <li className="flex items-center gap-3 px-4 py-3 sm:px-5">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-limestone text-ink" title={service.label}>
-        <service.icon className="h-4 w-4" aria-hidden />
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-limestone text-ink" title={service}>
+        <Icon className="h-4 w-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-ink">{payment.contractor_name}</p>
         <p className="text-xs text-ink/70">
-          {formatDay(payment.paid_at)} · {service.label} · {payment.jobs_confirmed} of {payment.jobs} confirmed
+          {t("paymentLine", {
+            date: f.day(payment.paid_at),
+            service,
+            confirmed: payment.jobs_confirmed,
+            total: payment.jobs,
+          })}
         </p>
       </div>
       <p className="shrink-0 text-right text-sm text-ink/70">
-        <span className="font-extrabold text-ink">{formatEURRound(payment.paid_amount)}</span> paid
-        <span className="block text-xs">of {formatEURRound(payment.amount)}</span>
+        {t.rich("paymentPaid", {
+          amount: f.eurRound(payment.paid_amount),
+          strong: (chunks) => <span className="font-extrabold text-ink">{chunks}</span>,
+        })}
+        <span className="block text-xs">{t("paymentOf", { amount: f.eurRound(payment.amount) })}</span>
       </p>
     </li>
   );
 }
 
 export default function PublicPage() {
+  const t = useTranslations("public");
+  const tc = useTranslations("common");
+  const f = useFormat();
   // null = the current month; otherwise a month picked with the switcher.
   const [picked, setPicked] = useState<string | null>(null);
   // The clock is read with each fetch, not during render, so the page shell stays static and loads fast.
@@ -181,42 +203,41 @@ export default function PublicPage() {
         <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-7 px-4 py-7 sm:px-8">
           <section>
             <div className="inline-flex items-center gap-1 rounded-md border border-ink/10 bg-paper p-0.5">
-              <button type="button" onClick={() => previous && setPicked(previous)} disabled={!previous} aria-label="Previous month" className={switchButton}>
+              <button type="button" onClick={() => previous && setPicked(previous)} disabled={!previous} aria-label={t("previousMonth")} className={switchButton}>
                 <ChevronLeft className="h-5 w-5" aria-hidden />
               </button>
               <span className="min-w-36 px-2 text-center text-sm font-semibold text-ink" aria-live="polite">
-                {data ? formatMonth(data.month) : "…"}
+                {data ? f.month(data.month) : "…"}
               </span>
-              <button type="button" onClick={() => next && setPicked(next)} disabled={!next} aria-label="Next month" className={switchButton}>
+              <button type="button" onClick={() => next && setPicked(next)} disabled={!next} aria-label={t("nextMonth")} className={switchButton}>
                 <ChevronRight className="h-5 w-5" aria-hidden />
               </button>
             </div>
 
             {error && !summary && (
               <p role="alert" className="mt-4 text-base text-ink">
-                The figures could not be loaded. Please try again in a moment.
+                {t("loadFailed")}
               </p>
             )}
             {!summary && !error && (
               <p role="status" className="mt-4 text-base text-silent">
-                Loading…
+                {tc("loading")}
               </p>
             )}
-            {summary && empty && data && (
-              <p className="mt-4 text-base text-ink">No payments published for {formatMonth(data.month)}.</p>
-            )}
+            {summary && empty && data && <p className="mt-4 text-base text-ink">{t("empty", { month: f.month(data.month) })}</p>}
             {summary && !empty && data && (
               <p className="mt-4 text-xl font-semibold text-ink sm:text-3xl sm:leading-10">
-                In {formatMonthName(data.month)}, Nicosia paid{" "}
-                <span className="font-extrabold text-confirmed">{formatEURRound(summary.paid_amount)}</span> to contractors.{" "}
-                {summary.not_paid_amount > 0 ? (
-                  <>
-                    <span className="font-extrabold">{formatEURRound(summary.not_paid_amount)}</span> of claimed work
-                    wasn&apos;t confirmed by sensors, so it wasn&apos;t paid.
-                  </>
-                ) : (
-                  <>All the claimed work was confirmed by sensors.</>
-                )}
+                {t.rich("paid", {
+                  month: f.monthName(data.month),
+                  amount: f.eurRound(summary.paid_amount),
+                  green: (chunks) => <span className="font-extrabold text-confirmed">{chunks}</span>,
+                })}{" "}
+                {summary.not_paid_amount > 0
+                  ? t.rich("notPaid", {
+                      amount: f.eurRound(summary.not_paid_amount),
+                      strong: (chunks) => <span className="font-extrabold">{chunks}</span>,
+                    })
+                  : t("allConfirmed")}
               </p>
             )}
           </section>
@@ -224,7 +245,7 @@ export default function PublicPage() {
           {summary && !empty && (
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-7 lg:grid-cols-2">
               <section>
-                <h2 className="text-base font-semibold text-ink">By service</h2>
+                <h2 className="text-base font-semibold text-ink">{t("byService")}</h2>
                 <ul className="mt-2 divide-y divide-ink/10 rounded-xl bg-paper">
                   {summary.services.map((total) => (
                     <ServiceRow key={total.service_type} total={total} />
@@ -233,7 +254,7 @@ export default function PublicPage() {
               </section>
 
               <section>
-                <h2 className="text-base font-semibold text-ink">Recent payments</h2>
+                <h2 className="text-base font-semibold text-ink">{t("recentPayments")}</h2>
                 <ul className="mt-2 divide-y divide-ink/10 rounded-xl bg-paper">
                   {summary.payments.map((payment) => (
                     <PaymentRow key={payment.invoice_id} payment={payment} />
@@ -244,25 +265,25 @@ export default function PublicPage() {
           )}
 
           <section>
-            <h2 className="text-base font-semibold text-ink">How it works</h2>
+            <h2 className="text-base font-semibold text-ink">{t("howItWorks")}</h2>
             <ol className="mt-2 grid gap-x-6 gap-y-4 sm:grid-cols-3">
               {STEPS.map((step, i) => (
-                <li key={step.title} className="flex gap-3">
+                <li key={step.key} className="flex gap-3">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-night text-paper">
                     <step.icon className="h-4 w-4" aria-hidden />
                   </span>
                   <div>
                     <p className="text-sm font-semibold text-ink">
-                      {i + 1}. {step.title}
+                      {t("stepNumber", { number: i + 1, title: t(`${step.key}Title`) })}
                     </p>
-                    <p className="text-sm text-ink/70">{step.text}</p>
+                    <p className="text-sm text-ink/70">{t(`${step.key}Text`)}</p>
                   </div>
                 </li>
               ))}
             </ol>
           </section>
 
-          <p className="text-xs text-silent">Demo build. All figures are illustrative.</p>
+          <p className="text-xs text-silent">{tc("demoBuild")}</p>
         </div>
       </main>
     </>

@@ -1,8 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, type MouseEvent } from "react";
-import type { InvoiceLine, Pickup } from "@/lib/api/types";
-import { formatDayTime } from "@/lib/format";
+import type { InvoiceLine } from "@/lib/api/types";
+import { useFormat } from "@/lib/useFormat";
 import { Tooltip, type Tip } from "./Tooltip";
 
 /** Size of the plot in px. The label of a late pickup may run into the gutter on the right. */
@@ -15,15 +16,13 @@ const PLOT_BOTTOM = HEIGHT - 5;
 /** How close the pointer must be to a pickup, in px, to show the pickup instead of the level. */
 const PICKUP_REACH = 8;
 
-function pickupLabel(pickup: Pickup): string {
-  return `${pickup.level_before}% → ${pickup.level_after}%`;
-}
-
 /**
  * Bin evidence for one invoice line: the fill level over the work period, with each
  * collection the sensor recorded and the level before and after it.
  */
 export function FillChart({ line }: { line: InvoiceLine }) {
+  const t = useTranslations("evidence.fill");
+  const f = useFormat();
   const [tip, setTip] = useState<(Tip & { cursor: number }) | null>(null);
   const { cutoff, pickups } = line.evidence;
   const readings = [...line.evidence.readings].sort((a, b) => a.ts - b.ts);
@@ -48,15 +47,17 @@ export function FillChart({ line }: { line: InvoiceLine }) {
     const ts = start + (cursor / WIDTH) * span;
     const reading = readings.filter((r) => r.ts <= ts).pop() ?? readings[0];
     const text = near
-      ? `Emptied ${formatDayTime(near.ts)} · ${pickupLabel(near)}`
-      : `Fill level ${reading.value}% · ${formatDayTime(ts)}`;
+      ? t("emptiedTip", { date: f.dayTime(near.ts), before: near.level_before, after: near.level_after })
+      : t("levelTip", { value: reading.value, date: f.dayTime(ts) });
     setTip({ x: box.left + (near ? xOf(near.ts) : cursor), y: box.top, text, cursor: near ? xOf(near.ts) : cursor });
   }
 
   const summary =
     pickups.length > 0
-      ? pickups.map((p) => `emptied ${formatDayTime(p.ts)}, ${pickupLabel(p)}`).join("; ")
-      : `no collection, level ${readings[0].value}% to ${readings[readings.length - 1].value}%`;
+      ? pickups
+          .map((p) => t("emptiedSummary", { date: f.dayTime(p.ts), before: p.level_before, after: p.level_after }))
+          .join("; ")
+      : t("noCollectionSummary", { first: readings[0].value, last: readings[readings.length - 1].value });
 
   return (
     <span className="relative inline-block align-middle" style={{ width: WIDTH + LABEL_GUTTER }}>
@@ -65,7 +66,7 @@ export function FillChart({ line }: { line: InvoiceLine }) {
         height={HEIGHT}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
-        aria-label={`Fill level of bin ${line.device_id}: ${summary}`}
+        aria-label={t("label", { device: line.device_id, summary })}
         className="block cursor-crosshair overflow-visible"
         onMouseMove={onMove}
         onMouseLeave={() => setTip(null)}
@@ -104,7 +105,7 @@ export function FillChart({ line }: { line: InvoiceLine }) {
             strokeWidth={4}
             paintOrder="stroke"
           >
-            {pickupLabel(p)}
+            {t("pickup", { before: p.level_before, after: p.level_after })}
           </text>
         ))}
         {tip && <line x1={tip.cursor} y1={0} x2={tip.cursor} y2={HEIGHT} className="stroke-ink/40" strokeWidth={1} />}
@@ -116,16 +117,17 @@ export function FillChart({ line }: { line: InvoiceLine }) {
 
 /** Key for the fill-level charts of a table. */
 export function FillChartLegend() {
+  const t = useTranslations("evidence.fill");
   return (
     <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink/70">
       <span className="flex items-center gap-2">
-        <span className="h-0.5 w-4 bg-silent" aria-hidden /> Fill level
+        <span className="h-0.5 w-4 bg-silent" aria-hidden /> {t("legendLevel")}
       </span>
       <span className="flex items-center gap-2">
-        <span className="h-2 w-2 rounded-full bg-confirmed" aria-hidden /> Collection, with the level before and after
+        <span className="h-2 w-2 rounded-full bg-confirmed" aria-hidden /> {t("legendCollection")}
       </span>
       <span className="flex items-center gap-2">
-        <span className="h-3 border-l border-ink/30" aria-hidden /> End of work period
+        <span className="h-3 border-l border-ink/30" aria-hidden /> {t("legendPeriodEnd")}
       </span>
     </p>
   );

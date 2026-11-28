@@ -1,26 +1,27 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import type { Workspace } from "@/lib/api/types";
 import { sensorsInUse } from "@/lib/cityStatus";
-import { formatAgo } from "@/lib/format";
+import { useFormat } from "@/lib/useFormat";
 import { usePolling } from "@/lib/usePolling";
 import { Dot } from "./Dots";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 
 export type Role = "officer" | "contractor" | "public";
 
-const ROLES: { role: Role; label: string; href: string }[] = [
-  { role: "officer", label: "Officer", href: "/officer/invoices" },
-  { role: "contractor", label: "Contractor", href: "/contractor/invoices" },
-  { role: "public", label: "Public", href: "/public" },
+const ROLES: { role: Role; href: string }[] = [
+  { role: "officer", href: "/officer/invoices" },
+  { role: "contractor", href: "/contractor/invoices" },
+  { role: "public", href: "/public" },
 ];
 
-/** What the header knows about the workspace, with the sync time already put in words. */
+/** The workspace and the moment it was fetched, so "synced 2 min ago" is worked out without reading the clock in render. */
 interface HeaderData {
   workspace: Workspace;
-  /** "2 min ago" */
-  synced: string;
+  fetchedAt: number;
 }
 
 /**
@@ -30,71 +31,79 @@ interface HeaderData {
 let lastSeen: HeaderData | null = null;
 
 async function loadHeader(): Promise<HeaderData> {
-  const workspace = await api.getWorkspace();
-  // The clock is read with each fetch, not during render.
-  lastSeen = { workspace, synced: formatAgo(workspace.synced_at, Date.now()) };
+  lastSeen = { workspace: await api.getWorkspace(), fetchedAt: Date.now() };
   return lastSeen;
-}
-
-/** Whose workspace this is: the names come from the data layer, the role is the screen's own. */
-function workspaceName(role: Role, workspace: Workspace): string {
-  if (role === "officer") return `${workspace.municipality.name} · Officer`;
-  if (role === "contractor") return `${workspace.contractor.name} · Contractor`;
-  return "Public spending";
 }
 
 /** Wordmark with the lamp-dot mark. Only for the night header. */
 function Wordmark() {
+  const t = useTranslations("common");
   return (
     <span className="inline-flex items-center gap-2 text-base font-extrabold tracking-tight text-paper">
       <Dot state="lit" size={10} />
-      Apodeixi
+      {t("brand")}
     </span>
   );
 }
 
-/** Night header bar shared by every screen: wordmark, workspace, role switcher, live status. */
+/** Night header bar shared by every screen: wordmark, workspace, role switcher, live status, language. */
 export function SiteHeader({ role }: { role?: Role }) {
+  const t = useTranslations("header");
+  const f = useFormat();
   const { data, error } = usePolling("workspace", loadHeader);
   const header = data ?? lastSeen;
+
+  // Whose workspace this is: the names come from the data layer, the role is the screen's own.
+  const workspace =
+    role && header
+      ? role === "public"
+        ? t("workspace.public")
+        : t(`workspace.${role}`, {
+            organisation: role === "officer" ? header.workspace.municipality.name : header.workspace.contractor.name,
+          })
+      : null;
+
   return (
     <header className="bg-night text-paper">
-      <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-4 px-4 sm:px-8">
-        <Link href="/" aria-label="Apodeixi home">
+      <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-3 px-4 sm:px-8">
+        <Link href="/" aria-label={t("home")}>
           <Wordmark />
         </Link>
-        {role && header && (
-          <p className="min-w-0 truncate border-l border-paper/20 pl-4 text-sm text-paper/80">
-            {workspaceName(role, header.workspace)}
-          </p>
+        {workspace && (
+          <p className="min-w-0 truncate border-l border-paper/20 pl-3 text-sm text-paper/80">{workspace}</p>
         )}
-        <nav aria-label="Switch role" className="ml-auto hidden rounded-md bg-paper/10 p-0.5 md:flex">
+        <nav aria-label={t("switchRole")} className="ml-auto hidden rounded-md bg-paper/10 p-0.5 md:flex">
           {ROLES.map((r) => (
             <Link
               key={r.role}
               href={r.href}
               aria-current={r.role === role ? "page" : undefined}
-              className={`rounded-md px-3 py-1 text-sm font-semibold ${
+              className={`whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-semibold ${
                 r.role === role ? "bg-paper text-night" : "text-paper/75 hover:text-paper"
               }`}
             >
-              {r.label}
+              {t(`roles.${r.role}`)}
             </Link>
           ))}
         </nav>
         {header && (
           <p className="hidden shrink-0 items-center gap-2 text-xs text-paper/75 min-[1180px]:flex">
             <span className="h-2 w-2 rounded-full bg-confirmed ring-2 ring-confirmed/40" aria-hidden />
-            Smart Nicosia connected · {sensorsInUse(header.workspace.city_status)} sensors in use · synced{" "}
-            {header.synced}
+            {t("connected", {
+              count: sensorsInUse(header.workspace.city_status),
+              ago: f.ago(header.workspace.synced_at, header.fetchedAt),
+            })}
           </p>
         )}
         {!header && error && (
           <p role="status" className="hidden shrink-0 items-center gap-2 text-xs text-paper/75 min-[1180px]:flex">
             <span className="h-2 w-2 rounded-full bg-silent" aria-hidden />
-            Smart Nicosia not reachable
+            {t("unreachable")}
           </p>
         )}
+        <span className="ml-auto md:ml-0">
+          <LanguageSwitcher />
+        </span>
       </div>
     </header>
   );

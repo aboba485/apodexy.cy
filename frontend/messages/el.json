@@ -1,0 +1,362 @@
+{
+  "_review": "Placeholder: English copy. The Greek translation replaces it in the next commit.",
+  "meta": {
+    "title": "Apodeixi",
+    "description": "Nicosia pays contractors only for work confirmed by city sensors."
+  },
+  "common": {
+    "brand": "Apodeixi",
+    "loading": "Loading…",
+    "somethingWrong": "Something went wrong",
+    "bank": "Bank of Cyprus",
+    "demoBuild": "Demo build. All figures are illustrative.",
+    "resetDemo": "Reset demo",
+    "invoiceNotFound": "Invoice not found.",
+    "couldNotLoad": "Could not load invoices.",
+    "couldNotRefresh": "Could not refresh: {error}",
+    "linesHeading": "Invoice lines <muted>({count})</muted>",
+    "confirmedOf": "Confirmed <green>{confirmed}</green> <muted>of</muted> {total}"
+  },
+  "header": {
+    "home": "Apodeixi home",
+    "switchRole": "Switch role",
+    "language": "Language",
+    "roles": {
+      "officer": "Officer",
+      "contractor": "Contractor",
+      "public": "Public"
+    },
+    "workspace": {
+      "officer": "{organisation} · Officer",
+      "contractor": "{organisation} · Contractor",
+      "public": "Public spending"
+    },
+    "connected": "Smart Nicosia connected · {count} sensors in use · synced {ago}",
+    "unreachable": "Smart Nicosia not reachable"
+  },
+  "home": {
+    "title": "Nicosia pays contractors only for work confirmed by city sensors.",
+    "choose": "Choose a view to open.",
+    "officerTitle": "Municipality officer",
+    "officerText": "Review invoices checked against city sensors, approve the confirmed amount and pay.",
+    "contractorTitle": "Contractor",
+    "contractorText": "Follow your invoices and get paid today with an advance from Bank of Cyprus.",
+    "publicTitle": "Public page",
+    "publicText": "See where the city's money goes and how much of the work was confirmed."
+  },
+  "reset": {
+    "title": "Reset demo",
+    "text": "Restores every invoice to its starting state. Approvals, advances and payments made during the demo are removed.",
+    "button": "Reset demo",
+    "working": "Resetting…",
+    "done": "Demo restored to the starting state.",
+    "failed": "Reset failed",
+    "officer": "Officer inbox",
+    "contractor": "Contractor invoices",
+    "public": "Public page"
+  },
+  "verdict": {
+    "confirmed": "Confirmed",
+    "not_confirmed": "Not confirmed",
+    "no_data": "No data"
+  },
+  "status": {
+    "received": "Awaiting decision",
+    "verified": "Awaiting decision",
+    "approved": "Approved",
+    "financed": "Advance paid",
+    "paid": "Paid",
+    "rejected": "Rejected"
+  },
+  "badges": {
+    "fullyVerified": "Fully verified",
+    "allConfirmed": "All confirmed",
+    "needsReview": "Needs review",
+    "someConfirmed": "{confirmed} of {total} confirmed",
+    "financed": "Financed by BoC",
+    "advanceAvailable": "Advance available: <lamp>{amount}</lamp>"
+  },
+  "totals": {
+    "label": "Confirmed {confirmed}, not confirmed {notConfirmed}, no data {noData}",
+    "counts": "{confirmed} confirmed, {notConfirmed} not confirmed, {noData} no data"
+  },
+  "amountChange": {
+    "title": "Invoiced amount, then the amount confirmed by sensors",
+    "arrow": "confirmed"
+  },
+  "lineGlyphs": {
+    "label": "{confirmed} of {total} lines confirmed, {notConfirmed} not confirmed, {noData} with no data"
+  },
+  "history": {
+    "title": "History <muted>({count})</muted>",
+    "received": "Received from {actor}",
+    "receivedDetail": "Invoice for {amount}",
+    "verified": "Verified by agent",
+    "verifiedDetail": "{confirmed} of {total} confirmed by sensors",
+    "approved": "Approved",
+    "approvedBy": "{amount} approved by {actor}",
+    "withheld": "{amount} withheld: not confirmed by sensors",
+    "note": "Note: {note}",
+    "rejected": "Rejected",
+    "rejectedBy": "By {actor}",
+    "reason": "Reason: {reason}",
+    "advancePaid": "Advance paid by {bank}",
+    "advancePaidDetail": "{amount} paid to the contractor",
+    "paid": "Paid",
+    "paidTo": "{amount} to {payee}"
+  },
+  "lines": {
+    "device": "Device",
+    "work": "Work",
+    "amount": "Amount",
+    "check": "Sensor check",
+    "evidence": "Evidence"
+  },
+  "services": {
+    "lighting": {
+      "label": "Street lights",
+      "devices": "Street lights"
+    },
+    "waste": {
+      "label": "Waste collection",
+      "devices": "Bins"
+    },
+    "camera": {
+      "label": "Cameras",
+      "devices": "Cameras"
+    },
+    "info_screen": {
+      "label": "Info screens",
+      "devices": "Info screens"
+    }
+  },
+  "evidence": {
+    "watts": "{watts} W",
+    "night": "Night of {date} · {state}",
+    "nightWatts": "Night of {date} · {state} · {watts} W",
+    "nightState": {
+      "lit": "Lit",
+      "dark": "Dark",
+      "no_data": "No data"
+    },
+    "nights": "Nights {period}",
+    "litAtNight": "Lit at night",
+    "darkAtNight": "Dark at night",
+    "noData": "No data",
+    "deadline": "Repair deadline {date}",
+    "note": {
+      "silentSince": "silent since {date}",
+      "noSensorData": "no sensor data",
+      "wattsOffline": "{watts} W, offline",
+      "watts": "{watts} W",
+      "offline": "offline",
+      "dark": "dark at night"
+    },
+    "uptime": {
+      "camera": {
+        "title": "Camera uptime, {period}",
+        "online": "Online",
+        "note": "{up} of {total} days online",
+        "allUp": "Online on all {days} days of the period."
+      },
+      "screen": {
+        "title": "Screen health, {period}",
+        "online": "Healthy",
+        "note": "{up} of {total} days healthy",
+        "allUp": "Healthy on all {days} days of the period."
+      },
+      "offline": "Offline",
+      "noData": "No data",
+      "day": "{date} · {state}",
+      "someDown": "Offline on {down} of {days} days of the period.",
+      "noSensorData": "No sensor data. The maintenance cannot be checked."
+    },
+    "bin": {
+      "emptied": "Emptied on {date}. Level fell from {before}% to {after}%.",
+      "noDataSince": "No sensor data since {date}. The collection cannot be checked.",
+      "noData": "No sensor data. The collection cannot be checked.",
+      "noPickupRose": "No pickup in the period. Level rose from {first}% to {last}%.",
+      "noPickup": "No pickup in the period."
+    },
+    "light": {
+      "noDataSince": "No sensor data since {date}. The repair cannot be checked.",
+      "noData": "No sensor data. The repair cannot be checked.",
+      "litAll": "Lit every night after the repair.",
+      "litSome": "Lit on {count} of {total} nights after the repair.",
+      "darkAll": "Dark every night after the repair.",
+      "darkSome": "Dark on {count} of {total} nights after the repair.",
+      "offline": "Platform reports offline.",
+      "draws": "Draws {watts} W.",
+      "drawsOffline": "Draws {watts} W, platform reports offline."
+    },
+    "fill": {
+      "pickup": "{before}% → {after}%",
+      "emptiedTip": "Emptied {date} · {before}% → {after}%",
+      "levelTip": "Fill level {value}% · {date}",
+      "label": "Fill level of bin {device}: {summary}",
+      "emptiedSummary": "emptied {date}, {before}% → {after}%",
+      "noCollectionSummary": "no collection, level {first}% to {last}%",
+      "legendLevel": "Fill level",
+      "legendCollection": "Collection, with the level before and after",
+      "legendPeriodEnd": "End of work period"
+    }
+  },
+  "card": {
+    "inbox": "Inbox",
+    "allInvoices": "All invoices",
+    "metaOfficer": "{work} · {period} · contract {contract} · received {date}",
+    "metaContractor": "{work} · {period} · contract {contract} · invoiced {amount}",
+    "customer": "Customer: {name}",
+    "agentSummary": "Agent summary",
+    "agentNote": "AI-written summary. Verdicts come from fixed rules on sensor data."
+  },
+  "order": {
+    "title": "Payment order",
+    "payTo": "Pay to",
+    "amountToPay": "Amount to pay",
+    "withheld": "Withheld",
+    "contractorReceives": "Contractor receives",
+    "amountHint": "Enter an amount up to {amount}.",
+    "confirmedBySensors": "Confirmed by sensors: {amount}",
+    "note": "Note",
+    "noteRequired": "(required: the amount differs from the confirmed amount)",
+    "notePlaceholder": "Why are you paying a different amount?",
+    "approve": "Approve",
+    "approveAmount": "Approve {amount}",
+    "approving": "Approving…",
+    "reject": "Reject",
+    "approveHint": "Approving does not pay. Payment is a separate step.",
+    "rejectTitle": "Reject invoice",
+    "reason": "Reason for rejection",
+    "reasonPlaceholder": "The contractor will see this reason.",
+    "confirmRejection": "Confirm rejection",
+    "rejecting": "Rejecting…",
+    "cancel": "Cancel",
+    "financedTitle": "Financed by BoC",
+    "approvedTitle": "Approved, awaiting payment",
+    "financedNote": "The contractor received an advance from {bank}. This payment repays the bank.",
+    "approvedOn": "Approved",
+    "noteText": "Note: {note}",
+    "pay": "Pay {amount} to {payee}",
+    "paying": "Paying…",
+    "advanceHint": "Until you pay, the contractor can take an early advance from {bank}.",
+    "paidTitle": "Paid",
+    "paidTo": "Paid to",
+    "date": "Date",
+    "reference": "Reference",
+    "notPaid": "Not paid",
+    "repaidNote": "This payment repaid the {bank} advance.",
+    "rejectedTitle": "Rejected",
+    "rejectedBy": "Rejected by"
+  },
+  "seal": {
+    "ring": "Apodeixi · Proof verified",
+    "label": "Apodeixi seal: proof verified, {amount}"
+  },
+  "advance": {
+    "title": "{bank} can pay you today",
+    "receive": "You receive today",
+    "breakdown": "Advance {advanceRate} of {financed} = {advance} · Fee {feeRate} = {fee}",
+    "button": "Get paid today",
+    "paying": "Paying…",
+    "note": "Only the amount confirmed by sensors is financed. When the municipality pays, the money goes to the bank to repay the advance."
+  },
+  "contractorCard": {
+    "awaitingTitle": "Sensor check complete. Awaiting the municipality's decision.",
+    "awaitingText": "You will see the result here as soon as the officer decides.",
+    "rejectedTitle": "Rejected by {customer}",
+    "reason": "Reason: {reason}",
+    "paidTitle": "Paid by {customer}: {amount}",
+    "reference": "{date} · Reference {reference}",
+    "paidToBank": "The payment went to {bank} to repay your advance.",
+    "advanceTitle": "Advance of {amount} paid by {bank}",
+    "advanceReference": "Reference {reference}",
+    "advanceAwaiting": "Awaiting payment from the municipality. It will go to {bank} to repay the advance.",
+    "municipalityApproved": "The municipality approved <strong>{amount}</strong>.",
+    "officerNote": "Note from the officer: {note}"
+  },
+  "inbox": {
+    "title": "Invoices",
+    "awaitingDecision": "{count, plural, one {# invoice awaiting your decision} other {# invoices awaiting your decision}}",
+    "awaitingPayment": "{count} approved, awaiting payment",
+    "nothingWaiting": "Nothing is waiting for you",
+    "thisMonth": "This month",
+    "monthLabel": "Totals for {month}",
+    "invoices": "{count, plural, one {invoice} other {invoices}}",
+    "invoiced": "invoiced",
+    "confirmed": "confirmed",
+    "withheld": "withheld",
+    "share": "{percent}% of the invoiced amount is confirmed by sensors",
+    "contractor": "Contractor",
+    "invoice": "Invoice",
+    "period": "Work period",
+    "amounts": "Invoiced and confirmed",
+    "lines": "Lines",
+    "check": "Sensor check",
+    "status": "Status"
+  },
+  "contractorList": {
+    "title": "My invoices",
+    "availableToday": "Available today",
+    "noAdvance": "No advance available right now",
+    "noAdvanceHint": "An offer appears when an invoice is approved",
+    "advanceHint": "Advance from {bank} on your approved invoices",
+    "awaitingPayment": "Awaiting payment from the municipality",
+    "awaitingPaymentHint": "Approved, not yet paid",
+    "paidRecently": "Paid in the last 30 days",
+    "paidRecentlyHint": "Payments and advances received",
+    "invoice": "Invoice",
+    "contract": "Contract",
+    "period": "Work period",
+    "amounts": "Invoiced and confirmed",
+    "status": "Status"
+  },
+  "public": {
+    "headline": "{count} city sensors check the work Nicosia pays for.",
+    "subline": "Nicosia pays contractors only for work these sensors confirm.",
+    "gridLabel": "{devices}: {total}. {caption}",
+    "status": {
+      "lighting": {
+        "active": "{count} on last night",
+        "faulty": "{count} dark"
+      },
+      "waste": {
+        "active": "{count} reporting",
+        "faulty": "{count} faulty"
+      },
+      "camera": {
+        "active": "{count} online",
+        "faulty": "{count} offline"
+      },
+      "info_screen": {
+        "active": "{count} healthy",
+        "faulty": "{count} offline"
+      }
+    },
+    "silent": "{count} silent",
+    "legend": "filled = working · outline = not working · dashed = no data",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "loadFailed": "The figures could not be loaded. Please try again in a moment.",
+    "empty": "No payments published for {month}.",
+    "paid": "In {month}, Nicosia paid <green>{amount}</green> to contractors.",
+    "notPaid": "<strong>{amount}</strong> of claimed work wasn't confirmed by sensors, so it wasn't paid.",
+    "allConfirmed": "All the claimed work was confirmed by sensors.",
+    "byService": "By service",
+    "recentPayments": "Recent payments",
+    "noPayments": "No payments this month",
+    "servicePaid": "<strong>{amount}</strong> paid",
+    "jobsConfirmed": "<green>{confirmed}</green> of {total, plural, one {# job} other {# jobs}} confirmed",
+    "paymentLine": "{date} · {service} · {confirmed} of {total} confirmed",
+    "paymentPaid": "<strong>{amount}</strong> paid",
+    "paymentOf": "of {amount}",
+    "howItWorks": "How it works",
+    "step1Title": "Contractor sends invoice",
+    "step1Text": "Each job names the device it was done on: a street light, a bin, a camera or an info screen.",
+    "step2Title": "City sensors check the work",
+    "step2Text": "Was the lamp lit at night? Was the bin emptied? Was the camera online? Was the screen working?",
+    "step3Title": "City pays only what's confirmed",
+    "step3Text": "Work the sensors cannot confirm is not paid.",
+    "stepNumber": "{number}. {title}"
+  }
+}

@@ -1,6 +1,8 @@
+import { useTranslations } from "next-intl";
 import type { InvoiceLine } from "@/lib/api/types";
-import { describeEvidence, rawEvidence, sortLines } from "@/lib/evidence";
-import { formatEUR } from "@/lib/format";
+import { rawEvidence, sortLines } from "@/lib/evidence";
+import { useEvidenceText } from "@/lib/useEvidenceText";
+import { useFormat } from "@/lib/useFormat";
 import { VerdictBadge } from "./badges";
 import { inlineEvidence } from "./evidence/EvidenceView";
 
@@ -8,14 +10,16 @@ const headClass = "border-b border-ink/10 text-left text-xs text-silent";
 
 /** Plain list of lines without verdicts: used while the decision is still pending. */
 export function PlainLinesTable({ lines }: { lines: InvoiceLine[] }) {
+  const t = useTranslations("lines");
+  const f = useFormat();
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className={headClass}>
-            <th className="py-2.5 pl-5 pr-3 font-semibold">Device</th>
-            <th className="px-3 py-2.5 font-semibold">Work</th>
-            <th className="py-2.5 pl-3 pr-5 text-right font-semibold">Amount</th>
+            <th className="py-2.5 pl-5 pr-3 font-semibold">{t("device")}</th>
+            <th className="px-3 py-2.5 font-semibold">{t("work")}</th>
+            <th className="py-2.5 pl-3 pr-5 text-right font-semibold">{t("amount")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-ink/10">
@@ -23,7 +27,7 @@ export function PlainLinesTable({ lines }: { lines: InvoiceLine[] }) {
             <tr key={line.id}>
               <td className="py-2.5 pl-5 pr-3 font-semibold text-ink">{line.device_id}</td>
               <td className="px-3 py-2.5 text-ink/70">{line.description}</td>
-              <td className="py-2.5 pl-3 pr-5 text-right text-ink">{formatEUR(line.amount)}</td>
+              <td className="py-2.5 pl-3 pr-5 text-right text-ink">{f.eur(line.amount)}</td>
             </tr>
           ))}
         </tbody>
@@ -33,21 +37,24 @@ export function PlainLinesTable({ lines }: { lines: InvoiceLine[] }) {
 }
 
 /**
- * Invoice lines with the verdict and one plain-English sentence of evidence, problem lines first.
+ * Invoice lines with the verdict and one plain sentence of evidence, problem lines first.
  * A service whose evidence is a per-line chart (bins) shows it above the sentence.
  */
 export function LinesTable({ lines }: { lines: InvoiceLine[] }) {
+  const t = useTranslations("lines");
+  const f = useFormat();
+  const text = useEvidenceText();
   const inline = inlineEvidence(lines);
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-sm">
         <thead>
           <tr className={headClass}>
-            <th className="py-2.5 pl-5 pr-3 font-semibold">Device</th>
-            <th className="px-3 py-2.5 font-semibold">Work</th>
-            <th className="px-3 py-2.5 text-right font-semibold">Amount</th>
-            <th className="px-3 py-2.5 font-semibold">Sensor check</th>
-            <th className="py-2.5 pl-3 pr-5 font-semibold">Evidence</th>
+            <th className="py-2.5 pl-5 pr-3 font-semibold">{t("device")}</th>
+            <th className="px-3 py-2.5 font-semibold">{t("work")}</th>
+            <th className="px-3 py-2.5 text-right font-semibold">{t("amount")}</th>
+            <th className="px-3 py-2.5 font-semibold">{t("check")}</th>
+            <th className="py-2.5 pl-3 pr-5 font-semibold">{t("evidence")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-ink/10">
@@ -60,14 +67,14 @@ export function LinesTable({ lines }: { lines: InvoiceLine[] }) {
                   line.verdict === "confirmed" ? "text-ink" : "text-withheld line-through"
                 }`}
               >
-                {formatEUR(line.amount)}
+                {f.eur(line.amount)}
               </td>
               <td className="px-3 py-2.5">
                 <VerdictBadge verdict={line.verdict} />
               </td>
               <td className="py-2.5 pl-3 pr-5 text-ink">
                 {inline && <inline.Chart line={line} />}
-                <p title={rawEvidence(line)}>{describeEvidence(line)}</p>
+                <p title={rawEvidence(line)}>{text.describe(line)}</p>
               </td>
             </tr>
           ))}

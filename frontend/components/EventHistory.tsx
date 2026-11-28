@@ -1,52 +1,73 @@
 import { ChevronDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { Invoice, InvoiceEvent } from "@/lib/api/types";
-import { formatDateTime, formatEUR } from "@/lib/format";
+import { useFormat } from "@/lib/useFormat";
 
-function describe(event: InvoiceEvent, invoice: Invoice): { title: string; detail: string | null } {
+type T = ReturnType<typeof useTranslations<"history">>;
+type F = ReturnType<typeof useFormat>;
+
+/**
+ * Title and detail of one event, built from its fields. Notes written by people
+ * (approval note, rejection reason) are shown as they are; system notes are not.
+ */
+function describe(event: InvoiceEvent, invoice: Invoice, t: T, f: F, bank: string): { title: string; detail: string | null } {
   switch (event.type) {
     case "received":
-      return { title: "Received from Jinius", detail: `Invoice for ${formatEUR(invoice.amount)}` };
+      return { title: t("received", { actor: event.actor }), detail: t("receivedDetail", { amount: f.eur(invoice.amount) }) };
     case "verified":
       return {
-        title: "Verified by agent",
-        detail: `${formatEUR(invoice.verified_amount)} of ${formatEUR(invoice.amount)} confirmed by sensors`,
+        title: t("verified"),
+        detail: t("verifiedDetail", { confirmed: f.eur(invoice.verified_amount), total: f.eur(invoice.amount) }),
       };
     case "approved": {
       const amount = event.amount ?? 0;
       const withheld = invoice.amount - amount;
-      const parts = [`${formatEUR(amount)} approved by ${event.actor}`];
-      if (withheld > 0) parts.push(`${formatEUR(withheld)} withheld: not confirmed by sensors`);
-      if (event.note) parts.push(`Note: ${event.note}`);
-      return { title: "Approved", detail: parts.join(" · ") };
+      const parts = [t("approvedBy", { amount: f.eur(amount), actor: event.actor })];
+      if (withheld > 0) parts.push(t("withheld", { amount: f.eur(withheld) }));
+      if (event.note) parts.push(t("note", { note: event.note }));
+      return { title: t("approved"), detail: parts.join(" · ") };
     }
-    case "rejected":
-      return { title: "Rejected", detail: `By ${event.actor}${event.note ? ` · Reason: ${event.note}` : ""}` };
+    case "rejected": {
+      const parts = [t("rejectedBy", { actor: event.actor })];
+      if (event.note) parts.push(t("reason", { reason: event.note }));
+      return { title: t("rejected"), detail: parts.join(" · ") };
+    }
     case "advance_paid":
       return {
-        title: "Advance paid by Bank of Cyprus",
-        detail: event.amount !== null ? `${formatEUR(event.amount)} paid to the contractor` : null,
+        title: t("advancePaid", { bank }),
+        detail: event.amount !== null ? t("advancePaidDetail", { amount: f.eur(event.amount) }) : null,
       };
-    case "paid":
+    case "paid": {
+      const payment = invoice.payment;
+      if (event.amount === null) return { title: t("paid"), detail: null };
+      const payee = payment ? (payment.payee === "bank" ? bank : payment.payee_name) : null;
       return {
-        title: "Paid",
-        detail: [event.amount !== null ? formatEUR(event.amount) : null, event.note].filter(Boolean).join(" · "),
+        title: t("paid"),
+        detail: payee ? t("paidTo", { amount: f.eur(event.amount), payee }) : f.eur(event.amount),
       };
+    }
   }
 }
 
 /** Collapsed by default. */
 export function EventHistory({ invoice }: { invoice: Invoice }) {
+  const t = useTranslations("history");
+  const tc = useTranslations("common");
+  const f = useFormat();
   return (
     <details className="group">
       <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
         <span>
-          History <span className="font-normal text-silent">({invoice.events.length})</span>
+          {t.rich("title", {
+            count: invoice.events.length,
+            muted: (chunks) => <span className="font-normal text-silent">{chunks}</span>,
+          })}
         </span>
         <ChevronDown className="h-4 w-4 text-silent transition group-open:rotate-180" aria-hidden />
       </summary>
       <ol className="border-t border-ink/10 px-5 py-4">
         {invoice.events.map((event, i) => {
-          const { title, detail } = describe(event, invoice);
+          const { title, detail } = describe(event, invoice, t, f, tc("bank"));
           const last = i === invoice.events.length - 1;
           return (
             <li key={`${event.ts}-${event.type}`} className="relative flex gap-3 pb-4 last:pb-0">
@@ -55,7 +76,7 @@ export function EventHistory({ invoice }: { invoice: Invoice }) {
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-ink">{title}</p>
                 {detail && <p className="text-sm text-ink/70">{detail}</p>}
-                <p className="text-xs text-silent">{formatDateTime(event.ts)}</p>
+                <p className="text-xs text-silent">{f.dateTime(event.ts)}</p>
               </div>
             </li>
           );

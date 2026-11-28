@@ -23,9 +23,25 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Exception, street-light night panel only: a dark night is a paper ring at 60 % (as before 579c83f), not an amber outline. The "lamp is dark" row is the key demo moment and must read instantly as "off"; an amber outline reads as "dim". The amber-outline rule stays for DeviceGlyph everywhere else (public hero, inbox lines).
 - Not glyphs: verdict icons in the uptime rows (they judge the device, they are not the device) and the pickup markers on bin charts (events, not devices).
 
+## Languages
+- English and Greek with next-intl (4.16.2). The language is in the URL: /en/..., /el/... Routes keep their shape under the prefix.
+- proxy.ts sends an unprefixed path (/, /public, /officer/invoices) to the language in the NEXT_LOCALE cookie, else English. The browser's Accept-Language is deliberately not used.
+- The request locale comes from next/root-params (the path next-intl recommends with Cache Components); every language is prerendered through generateStaticParams. `<html lang>` follows the locale.
+- Every UI string lives in messages/<locale>.json, grouped by screen or component. English is the reference: i18n/request.ts types the Greek file against it, so a missing Greek key fails the build; global.d.ts makes every t() key type-checked.
+- Rich-text tags in messages are named by their style (green, muted, strong, lamp), never after an argument, because tags and arguments share one namespace.
+- Plurals use ICU messages ("{count, plural, one {# invoice} other {# invoices}}").
+- Formatting is locale-aware: lib/format.ts builds one formatter per language (formatFor), components use useFormat(). English dates follow en-GB ("13 Nov"), amounts en-IE ("€680.00"); Greek uses el-GR ("13 Νοε", "680,00 €"). "synced 2 min ago" uses Intl.RelativeTimeFormat.
+- Evidence wording lives in lib/useEvidenceText.ts; lib/evidence.ts keeps only facts (sorting, cutoffs, watts, offline).
+- Language switcher "EN | ΕΛ" at the right of the header. It keeps the page and its query and stores the choice in the NEXT_LOCALE cookie for a year. The path is read when the user clicks, not during render, so dynamic pages still prerender.
+- Data stays as the API sends it, in its own language: contractor, device, officer and bank-account names, line descriptions, agent summaries, officer notes, rejection reasons and API error messages.
+- Exception: when a payment goes to the bank, the bank is named from messages ("Bank of Cyprus" / glossary), not from the payee_name field.
+- Invoice history builds each entry from its fields (amount, actor, payee). System notes sent with events are not shown; notes written by people (approval note, rejection reason) are.
+- Raw tooltips (verdict = ..., status = ..., sensor values) are API field names and stay untranslated.
+- Header spacing is tighter (12 px gaps, narrower switcher padding) so the English header still fits at 1280 px with the language switcher.
+
 ## Dates
 - Always day and month ("13 Nov"); ranges "13–19 Nov 2026". One shared formatter.
-- All date formatting lives in lib/format.ts; components never format dates themselves.
+- All date and amount formatting lives in lib/format.ts (useFormat in components); components never format dates themselves.
 - Night-panel axis: every column stacks the day over its month ("16" over "Nov"), so 12 or more columns fit at 1280 px and a window crossing months labels itself.
 - Night-panel header: "Nights 16–27 Nov 2026", with the key on the same line.
 - Date with time: "21 Nov, 03:00".

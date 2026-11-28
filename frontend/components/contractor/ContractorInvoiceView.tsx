@@ -1,18 +1,20 @@
 "use client";
 
 import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ErrorState, LoadingState } from "@/components/AppShell";
 import { StatusBadge } from "@/components/badges";
 import { EvidenceView } from "@/components/evidence/EvidenceView";
+import { ConfirmedOf, LinesHeading } from "@/components/InvoiceParts";
 import { LinesTable, PlainLinesTable } from "@/components/LinesTable";
 import { TotalsBar } from "@/components/TotalsBar";
+import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import type { FinancingOffer, Invoice } from "@/lib/api/types";
 import { amountsByVerdict } from "@/lib/evidence";
-import { formatDateTime, formatEUR, formatEURShort, formatPeriod } from "@/lib/format";
+import { useFormat } from "@/lib/useFormat";
 import { usePolling } from "@/lib/usePolling";
 
 function Notice({ title, children }: { title: string; children?: ReactNode }) {
@@ -26,9 +28,11 @@ function Notice({ title, children }: { title: string; children?: ReactNode }) {
 
 /** "Get paid today": the Bank of Cyprus advance on the confirmed amount. The hero of this screen. */
 function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted: (invoice: Invoice) => void }) {
+  const t = useTranslations("advance");
+  const tc = useTranslations("common");
+  const f = useFormat();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const percent = (rate: number) => `${Math.round(rate * 100)}%`;
 
   async function accept() {
     setBusy(true);
@@ -36,21 +40,26 @@ function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted
     try {
       onAccepted(await api.acceptFinancing(offer.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
+      setError(e instanceof Error ? e.message : tc("somethingWrong"));
       setBusy(false);
     }
   }
 
   return (
     <section className="rounded-xl bg-night px-6 py-5 text-paper">
-      <p className="text-sm font-semibold text-paper/80">Bank of Cyprus can pay you today</p>
+      <p className="text-sm font-semibold text-paper/80">{t("title", { bank: tc("bank") })}</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
-          <p className="text-sm text-paper/75">You receive today</p>
-          <p className="text-6xl font-extrabold tracking-tight text-lamp">{formatEUR(offer.net_amount)}</p>
+          <p className="text-sm text-paper/75">{t("receive")}</p>
+          <p className="text-6xl font-extrabold tracking-tight text-lamp">{f.eur(offer.net_amount)}</p>
           <p className="mt-2 text-xs text-paper/75">
-            Advance {percent(offer.advance_rate)} of {formatEUR(offer.financed_amount)} = {formatEUR(offer.advance_amount)} ·
-            Fee {percent(offer.fee_rate)} = {formatEUR(offer.fee_amount)}
+            {t("breakdown", {
+              advanceRate: f.percent(offer.advance_rate),
+              financed: f.eur(offer.financed_amount),
+              advance: f.eur(offer.advance_amount),
+              feeRate: f.percent(offer.fee_rate),
+              fee: f.eur(offer.fee_amount),
+            })}
           </p>
         </div>
         <button
@@ -59,13 +68,10 @@ function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted
           disabled={busy}
           className="rounded-md bg-paper px-6 py-3 text-base font-semibold text-night hover:bg-paper/90 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {busy ? "Paying…" : "Get paid today"}
+          {busy ? t("paying") : t("button")}
         </button>
       </div>
-      <p className="mt-4 border-t border-paper/15 pt-3 text-xs text-paper/75">
-        Only the amount confirmed by sensors is financed. When the municipality pays, the money goes to the bank
-        to repay the advance.
-      </p>
+      <p className="mt-4 border-t border-paper/15 pt-3 text-xs text-paper/75">{t("note")}</p>
       {error && (
         <p role="alert" className="mt-3 rounded-md bg-paper px-3 py-2 text-sm font-semibold text-ink">
           {error}
@@ -76,6 +82,10 @@ function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted
 }
 
 export function ContractorInvoiceView() {
+  const t = useTranslations("contractorCard");
+  const tcard = useTranslations("card");
+  const tc = useTranslations("common");
+  const f = useFormat();
   const { id } = useParams<{ id: string }>();
   const { data: invoice, error, loading, setData } = usePolling(`invoice-${id}`, () => api.getInvoice(id));
 
@@ -84,7 +94,7 @@ export function ContractorInvoiceView() {
       href="/contractor/invoices"
       className="inline-flex items-center gap-1 text-sm font-semibold text-ink hover:underline"
     >
-      <ChevronLeft className="h-4 w-4" aria-hidden /> All invoices
+      <ChevronLeft className="h-4 w-4" aria-hidden /> {tcard("allInvoices")}
     </Link>
   );
 
@@ -93,18 +103,18 @@ export function ContractorInvoiceView() {
     return (
       <div className="grid gap-4">
         {back}
-        <ErrorState message={error ?? "Invoice not found."} />
+        <ErrorState message={error ?? tc("invoiceNotFound")} />
       </div>
     );
   }
 
   const awaiting = invoice.status === "received" || invoice.status === "verified";
   const decided = !awaiting && invoice.status !== "rejected";
-  const totals = amountsByVerdict(invoice.lines);
   const approved = invoice.approved_amount ?? invoice.verified_amount;
   const offer = invoice.financing;
   const payment = invoice.payment;
-  const work = invoice.lines[0]?.description;
+  const bank = tc("bank");
+  const customer = invoice.customer.name;
 
   return (
     <>
@@ -113,13 +123,16 @@ export function ContractorInvoiceView() {
       {/* Header */}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm text-ink/70">Customer: {invoice.customer.name}</p>
+          <p className="text-sm text-ink/70">{tcard("customer", { name: customer })}</p>
           <h1 className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <span className="text-3xl font-semibold tracking-tight text-ink">{invoice.number}</span>
             <span className="text-sm font-normal text-ink/70">
-              {work ? `${work} · ` : ""}
-              {formatPeriod(invoice.period_start, invoice.period_end)} · contract {invoice.contract_number} · invoiced{" "}
-              {formatEUR(invoice.amount)}
+              {tcard("metaContractor", {
+                work: invoice.lines[0]?.description ?? "",
+                period: f.period(invoice.period_start, invoice.period_end),
+                contract: invoice.contract_number,
+                amount: f.eur(invoice.amount),
+              })}
             </span>
           </h1>
         </div>
@@ -135,35 +148,28 @@ export function ContractorInvoiceView() {
         )}
 
         {/* Awaiting decision: no verdicts, no advance */}
-        {awaiting && (
-          <Notice title="Sensor check complete. Awaiting the municipality's decision.">
-            You will see the result here as soon as the officer decides.
-          </Notice>
-        )}
+        {awaiting && <Notice title={t("awaitingTitle")}>{t("awaitingText")}</Notice>}
 
         {invoice.status === "rejected" && (
-          <Notice title={`Rejected by ${invoice.customer.name}`}>
-            <p className="text-ink">Reason: {invoice.rejection_reason}</p>
-            {invoice.decided_at && <p className="mt-1 text-xs text-silent">{formatDateTime(invoice.decided_at)}</p>}
+          <Notice title={t("rejectedTitle", { customer })}>
+            <p className="text-ink">{t("reason", { reason: invoice.rejection_reason ?? "" })}</p>
+            {invoice.decided_at && <p className="mt-1 text-xs text-silent">{f.dateTime(invoice.decided_at)}</p>}
           </Notice>
         )}
 
         {invoice.status === "paid" && payment && (
-          <Notice title={`Paid by ${invoice.customer.name}: ${formatEUR(payment.amount)}`}>
-            {formatDateTime(payment.paid_at)} · Reference {payment.reference}
-            {payment.payee === "bank" && <p className="mt-1">The payment went to Bank of Cyprus to repay your advance.</p>}
+          <Notice title={t("paidTitle", { customer, amount: f.eur(payment.amount) })}>
+            {t("reference", { date: f.dateTime(payment.paid_at), reference: payment.reference })}
+            {payment.payee === "bank" && <p className="mt-1">{t("paidToBank", { bank })}</p>}
           </Notice>
         )}
 
         {offer && (offer.status === "paid" || offer.status === "repaid") && (
-          <Notice title={`Advance of ${formatEUR(offer.net_amount)} paid by Bank of Cyprus`}>
-            {offer.paid_at && formatDateTime(offer.paid_at)}
-            {offer.reference && ` · Reference ${offer.reference}`}
-            {invoice.status === "financed" && (
-              <p className="mt-1">
-                Awaiting payment from the municipality. It will go to Bank of Cyprus to repay the advance.
-              </p>
-            )}
+          <Notice title={t("advanceTitle", { amount: f.eur(offer.net_amount), bank })}>
+            {[offer.paid_at ? f.dateTime(offer.paid_at) : null, offer.reference ? t("advanceReference", { reference: offer.reference }) : null]
+              .filter(Boolean)
+              .join(" · ")}
+            {invoice.status === "financed" && <p className="mt-1">{t("advanceAwaiting", { bank })}</p>}
           </Notice>
         )}
 
@@ -171,18 +177,18 @@ export function ContractorInvoiceView() {
         {decided && (
           <div>
             <div className="grid items-end gap-x-8 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
-              <p className="text-5xl font-extrabold tracking-tight text-ink">
-                Confirmed <span className="text-confirmed">{formatEURShort(invoice.verified_amount)}</span>{" "}
-                <span className="font-normal text-silent">of</span> {formatEURShort(invoice.amount)}
-              </p>
+              <ConfirmedOf confirmed={invoice.verified_amount} total={invoice.amount} />
               <div className="pb-1">
-                <TotalsBar confirmed={totals.confirmed} notConfirmed={totals.not_confirmed} noData={totals.no_data} />
+                <TotalsBar amounts={amountsByVerdict(invoice.lines)} />
               </div>
             </div>
             {approved !== invoice.verified_amount && (
               <p className="mt-3 rounded-md bg-paper p-3 text-sm text-ink">
-                The municipality approved <span className="font-semibold">{formatEUR(approved)}</span>.
-                {invoice.note && <> Note from the officer: {invoice.note}</>}
+                {t.rich("municipalityApproved", {
+                  amount: f.eur(approved),
+                  strong: (chunks) => <span className="font-semibold">{chunks}</span>,
+                })}
+                {invoice.note && <> {t("officerNote", { note: invoice.note })}</>}
               </p>
             )}
           </div>
@@ -191,9 +197,7 @@ export function ContractorInvoiceView() {
         {/* The same sensor evidence as the officer sees, then one sentence per line */}
         {!awaiting && <EvidenceView lines={invoice.lines} />}
         <div className="rounded-xl bg-paper">
-          <h2 className="px-5 pb-1 pt-4 text-base font-semibold text-ink">
-            Invoice lines <span className="font-normal text-silent">({invoice.lines.length})</span>
-          </h2>
+          <LinesHeading count={invoice.lines.length} />
           {awaiting ? <PlainLinesTable lines={invoice.lines} /> : <LinesTable lines={invoice.lines} />}
         </div>
       </div>

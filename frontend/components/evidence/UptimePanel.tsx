@@ -2,8 +2,9 @@
 
 import { useState, type MouseEvent } from "react";
 import type { InvoiceLine, UptimeState } from "@/lib/api/types";
-import { describeDay, uptimeLabel, uptimeNote, uptimeTitle, type UptimeKind } from "@/lib/evidence";
-import { formatDay, formatPeriod } from "@/lib/format";
+import type { UptimeKind } from "@/lib/evidence";
+import { useEvidenceText } from "@/lib/useEvidenceText";
+import { useFormat } from "@/lib/useFormat";
 import { EvidencePanel, LegendItem, ROW, RowLabel, RowNote } from "./panel";
 import { Tooltip, type Tip } from "./Tooltip";
 
@@ -23,6 +24,8 @@ function Swatch({ state }: { state: UptimeState }) {
  * period, every device on the same dates.
  */
 export function UptimePanel({ lines, kind }: { lines: InvoiceLine[]; kind: UptimeKind }) {
+  const text = useEvidenceText();
+  const f = useFormat();
   const [tip, setTip] = useState<Tip | null>(null);
   if (lines.length === 0) return null;
 
@@ -33,19 +36,19 @@ export function UptimePanel({ lines, kind }: { lines: InvoiceLine[]; kind: Uptim
   const last = dates[dates.length - 1];
   const hasGaps = lines.some((line) => line.evidence.days.some((d) => d.state === "no_data"));
 
-  function show(event: MouseEvent<HTMLSpanElement>, text: string) {
+  function show(event: MouseEvent<HTMLSpanElement>, label: string) {
     const box = event.currentTarget.getBoundingClientRect();
-    setTip({ x: box.left + box.width / 2, y: box.top, text });
+    setTip({ x: box.left + box.width / 2, y: box.top, text: label });
   }
 
   return (
     <EvidencePanel
-      title={`${uptimeTitle(kind)}, ${formatPeriod(first, last)}`}
+      title={text.uptimeTitle(kind, first, last)}
       legend={
         <>
-          <LegendItem swatch={<Swatch state="online" />}>{uptimeLabel("online", kind)}</LegendItem>
-          <LegendItem swatch={<Swatch state="offline" />}>{uptimeLabel("offline", kind)}</LegendItem>
-          {hasGaps && <LegendItem swatch={<Swatch state="no_data" />}>{uptimeLabel("no_data", kind)}</LegendItem>}
+          <LegendItem swatch={<Swatch state="online" />}>{text.uptimeLabel("online", kind)}</LegendItem>
+          <LegendItem swatch={<Swatch state="offline" />}>{text.uptimeLabel("offline", kind)}</LegendItem>
+          {hasGaps && <LegendItem swatch={<Swatch state="no_data" />}>{text.uptimeLabel("no_data", kind)}</LegendItem>}
         </>
       }
     >
@@ -57,8 +60,8 @@ export function UptimePanel({ lines, kind }: { lines: InvoiceLine[]; kind: Uptim
         <span />
         <span />
         <span className={`${ROW} justify-between text-xs text-paper/60`}>
-          <span>{formatDay(first)}</span>
-          <span>{formatDay(last)}</span>
+          <span>{f.day(first)}</span>
+          <span>{f.day(last)}</span>
         </span>
         <span />
 
@@ -75,13 +78,13 @@ export function UptimePanel({ lines, kind }: { lines: InvoiceLine[]; kind: Uptim
                       <span
                         key={date}
                         className={`flex-1 ${SEGMENT[day.state]}`}
-                        onMouseEnter={(e) => show(e, describeDay(day, kind))}
+                        onMouseEnter={(e) => show(e, text.day(day, kind))}
                       />
                     );
                   })}
                 </span>
               </span>
-              <RowNote>{uptimeNote(line, kind)}</RowNote>
+              <RowNote>{text.uptimeNote(line, kind)}</RowNote>
             </div>
           );
         })}

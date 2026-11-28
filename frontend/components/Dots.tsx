@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { NightState, ServiceType, VerdictCounts } from "@/lib/api/types";
 import { DeviceGlyph, type DeviceStatus } from "./DeviceGlyph";
 
@@ -25,13 +26,19 @@ const LINE_GLYPH: { key: keyof VerdictCounts; status: DeviceStatus; color: strin
  * service, the colour and fill carry the verdict.
  */
 export function LineGlyphs({ service, counts, size = 8 }: { service: ServiceType; counts: VerdictCounts; size?: number }) {
+  const t = useTranslations("lineGlyphs");
   const glyphs = LINE_GLYPH.flatMap(({ key, status, color }) =>
     Array.from({ length: counts[key] }, () => ({ status, color })),
   );
   return (
     <span
       role="img"
-      aria-label={`${counts.confirmed} of ${glyphs.length} lines confirmed, ${counts.not_confirmed} not confirmed, ${counts.no_data} with no data`}
+      aria-label={t("label", {
+        confirmed: counts.confirmed,
+        total: glyphs.length,
+        notConfirmed: counts.not_confirmed,
+        noData: counts.no_data,
+      })}
       className="inline-flex flex-wrap items-center gap-[3px]"
     >
       {glyphs.map((glyph, i) => (
