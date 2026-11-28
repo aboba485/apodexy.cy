@@ -1,8 +1,8 @@
 """Strict boundary between provider documents and our stable internal data model.
 
-The handoff specifies the line/period fields. Provider response wrappers and
-amount/name aliases here are provisional until the Swagger is supplied. Unknown
-documents fail explicitly and are not silently skipped by synchronization.
+The read-side Jinius document fields were checked against an actual integration
+invoice. Additional response variants and financial writes still need Swagger.
+Unknown documents fail explicitly and are not silently skipped by synchronization.
 """
 
 import hashlib
@@ -58,21 +58,21 @@ def first(raw, *keys, default=None):
 def normalize_invoice(raw: dict) -> dict:
     raw = unwrap_invoice(raw)
     external_id = first(raw, "id", "invoiceId")
-    number = first(raw, "invoiceNumber", "number")
+    number = first(raw, "documentNumber", "invoiceNumber", "number")
     lines = raw.get("lineItems")
     if not external_id or not number or not isinstance(lines, list) or not lines:
         raise DomainError(
             "unsupported_invoice",
-            "Jinius invoice needs id, invoiceNumber and nonempty lineItems; check Swagger",
+            "Jinius invoice needs id, documentNumber and nonempty lineItems; check Swagger",
             502,
         )
     currency = first(raw, "currency", "currencyCode")
     if not isinstance(currency, str) or len(currency) != 3:
         raise DomainError("unsupported_currency", "Invoice currency must be a 3-letter code", 502)
-    seller = raw.get("seller") or {}
+    seller = raw.get("seller") or raw.get("issuerLegalEntityDetails") or {}
     if not isinstance(seller, dict):
         raise DomainError("unsupported_invoice", "Expected seller object; check Swagger", 502)
-    buyer = raw.get("buyer") or {}
+    buyer = raw.get("buyer") or raw.get("recipientLegalEntityDetails") or {}
     if not isinstance(buyer, dict):
         raise DomainError("unsupported_invoice", "Expected buyer object; check Swagger", 502)
     delivery = raw.get("deliveryDetails") or {}
@@ -130,9 +130,29 @@ def normalize_invoice(raw: dict) -> dict:
     total_cents = cents(total)
     billing = {
         "number": str(number),
-        "contractor": str(first(seller, "name", "companyName", default="Unknown contractor")),
-        "contractor_key": str(first(seller, "tin", "TIN", default="unidentified")),
-        "buyer_key": str(first(buyer, "tin", "TIN", default="unidentified")),
+        "contractor": str(
+            first(
+                seller,
+                "registeredBusinessName",
+                "name",
+                "companyName",
+                default="Unknown contractor",
+            )
+        ),
+        "contractor_key": str(
+            first(
+                raw,
+                "issuerTaxIdNumber",
+                default=first(seller, "tin", "TIN", default="unidentified"),
+            )
+        ),
+        "buyer_key": str(
+            first(
+                raw,
+                "recipientTaxIdNumber",
+                default=first(buyer, "tin", "TIN", default="unidentified"),
+            )
+        ),
         "contract_number": str(raw["contractNumber"])
         if raw.get("contractNumber") is not None
         else None,

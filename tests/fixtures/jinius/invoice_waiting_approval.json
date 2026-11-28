@@ -1,0 +1,55 @@
+{
+  "kind": "Invoice",
+  "id": "jinius-integration-fixture-001",
+  "documentNumber": "JINIUS-FIXTURE-001",
+  "currency": "EUR",
+  "status": "WaitingApproval",
+  "issueDate": "2026-11-28T00:00:00Z",
+  "modificationDate": "2026-11-28T12:40:00Z",
+  "dueDate": "2026-12-28T00:00:00Z",
+  "description": "Integration test invoice",
+  "issuerTaxIdNumber": "17852948P",
+  "issuerVatNumber": "CY19246761Y",
+  "issuerCompanyRegistrationNumber": "HE347067",
+  "issuerLegalEntityDetails": {
+    "registeredBusinessName": "Fixture Lighting Contractor",
+    "registeredCountryCode": "CY"
+  },
+  "recipientTaxIdNumber": "11496656Q",
+  "recipientVatNumber": "CY18939427E",
+  "recipientCompanyRegistrationNumber": "HE722417",
+  "recipientLegalEntityDetails": {
+    "registeredBusinessName": "Fixture Municipality",
+    "registeredCountryCode": "CY"
+  },
+  "contractNumber": "TEST-LIGHTING-001",
+  "deliveryDetails": {
+    "date": "2026-11-27T00:00:00Z",
+    "period": {
+      "startDate": "2026-11-26T00:00:00Z",
+      "endDate": "2026-11-27T00:00:00Z"
+    },
+    "country": "CY"
+  },
+  "lineItems": [{
+    "code": "YL1015",
+    "description": "Test street-light repair — YL1015",
+    "quantity": 1,
+    "unit": "Pieces",
+    "price": 85,
+    "discountPercentage": 0,
+    "taxPercentage": "ReverseCharge",
+    "discount": 0,
+    "lineTotal": 85,
+    "taxAmount": 0
+  }],
+  "net": 85,
+  "vatAmount": 0,
+  "totalAmount": 85,
+  "discount": 0,
+  "initial": 85,
+  "documents": [],
+  "payments": [],
+  "supportingFilesIds": [],
+  "revisionNumber": 0
+}
