@@ -10,6 +10,7 @@ export type ApiErrorCode =
   | "not_found" // 404
   | "conflict" // 409: already decided, already paid
   | "invalid" // 422: the values were refused
+  | "rate_limited" // 429: too many attempts
   | "server" // 5xx
   | "network" // the backend could not be reached at all
   | "unknown";
@@ -39,6 +40,7 @@ export function codeForStatus(status: number): ApiErrorCode {
   if (status === 404) return "not_found";
   if (status === 409) return "conflict";
   if (status === 422) return "invalid";
+  if (status === 429) return "rate_limited";
   if (status >= 500) return "server";
   return "unknown";
 }

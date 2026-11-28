@@ -357,6 +357,7 @@ function makeInvoice(spec: InvoiceSpec): Invoice {
     financing: null,
     payment: null,
     summary: spec.summary,
+    summary_source: "ai",
     lines: spec.lines,
     events,
   };
@@ -427,6 +428,7 @@ function lightLines(
     unit_price: PRICE.lightRepair,
     amount: PRICE.lightRepair,
     verdict: spec.verdict,
+    reason: null,
     evidence: lightEvidence(spec, periodEnd, verifiedDay),
   }));
 }
@@ -446,6 +448,7 @@ function binLines(
     unit_price: PRICE.binCollection,
     amount: PRICE.binCollection,
     verdict: spec.pickup ? "confirmed" : "not_confirmed",
+    reason: null,
     evidence: binEvidence(spec, windowStart, windowEnd, cutoff),
   }));
 }
@@ -469,6 +472,7 @@ function uptimeLines(
     unit_price: PRICE.uptimePeriod,
     amount: PRICE.uptimePeriod,
     verdict: (spec.offlineDays?.length ?? 0) > UPTIME_ALLOWANCE_DAYS ? "not_confirmed" : "confirmed",
+    reason: null,
     evidence: uptimeEvidence(kind, spec, periodStart, periodEnd),
   }));
 }

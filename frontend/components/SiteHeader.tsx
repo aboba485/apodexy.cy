@@ -134,6 +134,12 @@ export function SiteHeader({ role }: { role?: Role }) {
   const { session } = useSession();
   const { data, error } = usePolling("workspace", loadHeader);
   const header = data ?? lastSeen;
+  // The sensor count and the sync time are shown when the platform reports them.
+  const chip = ({ workspace: status, fetchedAt }: HeaderData) => {
+    if (status.synced_at === null) return t("connectedOnly");
+    const ago = f.ago(status.synced_at, fetchedAt);
+    return status.city_status.length > 0 ? t("connected", { count: sensorsInUse(status.city_status), ago }) : t("connectedSynced", { ago });
+  };
 
   // Whose workspace this is: the organisation comes from the session, the role is the screen's own.
   const workspace =
@@ -165,10 +171,7 @@ export function SiteHeader({ role }: { role?: Role }) {
             <span className="h-2 w-2 shrink-0 rounded-full bg-confirmed ring-2 ring-confirmed/40" aria-hidden />
             {/* One line when there is room; two balanced lines when the language is longer. */}
             <span className="line-clamp-2 text-balance leading-4">
-              {t("connected", {
-                count: sensorsInUse(header.workspace.city_status),
-                ago: f.ago(header.workspace.synced_at, header.fetchedAt),
-              })}
+              {chip(header)}
             </span>
           </p>
         )}

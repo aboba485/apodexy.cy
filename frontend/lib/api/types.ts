@@ -1,31 +1,33 @@
 /**
- * Apodeixi API contract (PROVISIONAL).
+ * The frontend's own model of the data: what the screens work with.
  *
- * AGENTS.md was not in the repo when the frontend was built, so these types are
- * derived from app-workflow.md. Field names follow that document where it names
- * them (amount, verified_amount, note, rejectionReason, financing). Everything
- * else is an assumption to be aligned with the backend; this file and httpApi.ts
- * are the only places that need to change.
+ * It is not the backend's wire format. The mock produces these types directly; the real
+ * backend's responses (generated types in lib/api/backend/dto.ts) are mapped onto them in
+ * lib/api/backend/adapt.ts, the one place that knows both sides.
  *
- * Conventions: invoice-level dates are ISO 8601 strings; sensor reading
- * timestamps are integer milliseconds UTC (same as the Smart Nicosia client).
- * Amounts are EUR in integer cents (Cents); lib/api/wire.ts converts whatever
- * the backend sends.
+ * Conventions: invoice-level dates are ISO 8601 strings; sensor reading timestamps are
+ * integer milliseconds UTC. Amounts are EUR in integer cents (Cents).
  */
 
 import type { Cents } from "../money";
 
 export type Verdict = "confirmed" | "not_confirmed" | "no_data";
 
+/**
+ * blocked: the invoice cannot be decided or paid here (voided, or changed at its source
+ * after the check). It is never shown as rejected.
+ */
 export type InvoiceStatus =
   | "received"
   | "verified"
   | "approved"
   | "financed"
   | "paid"
-  | "rejected";
+  | "rejected"
+  | "blocked";
 
-export type VerificationStatus = "fully_verified" | "needs_review";
+/** pending: the sensors have not finished checking; there is no confirmed amount yet. */
+export type VerificationStatus = "fully_verified" | "needs_review" | "pending";
 
 /**
  * offered: the contractor may take the advance. paid: the bank paid the advance.
@@ -109,6 +111,11 @@ export interface InvoiceLineItem {
 /** A line with what the sensors said about it. */
 export interface InvoiceLine extends InvoiceLineItem {
   verdict: Verdict;
+  /**
+   * Why the verdict is what it is, in the reader's language, when the checker says so
+   * itself. Null when the screen words the evidence (the mock).
+   */
+  reason: string | null;
   evidence: Evidence;
 }
 
@@ -218,8 +225,10 @@ export interface InvoiceListItem extends InvoiceCore, SensorResult {}
 
 /** Invoice as the officer sees it. */
 export interface Invoice extends InvoiceListItem {
-  /** Short LLM-written summary for the officer. */
+  /** Short summary for the officer, in the reader's language. */
   summary: string;
+  /** Who wrote it: a language model, or the fixed rules themselves. The screen says which. */
+  summary_source: "ai" | "rules";
   lines: InvoiceLine[];
   events: InvoiceEvent[];
 }
@@ -238,19 +247,22 @@ export type MyInvoice =
 export interface PublicServiceTotal {
   service_type: ServiceType;
   paid_amount: Cents;
-  jobs: number;
-  jobs_confirmed: number;
+  /** Jobs invoiced and jobs confirmed by sensors. Null when the source does not publish them. */
+  jobs: number | null;
+  jobs_confirmed: number | null;
 }
 
 export interface PublicPayment {
+  /** Unique per published payment. */
   invoice_id: string;
   paid_at: string;
   service_type: ServiceType;
   contractor_name: string;
-  amount: Cents;
+  /** The amount invoiced. Null when the source does not publish it. */
+  amount: Cents | null;
   paid_amount: Cents;
-  jobs: number;
-  jobs_confirmed: number;
+  jobs: number | null;
+  jobs_confirmed: number | null;
 }
 
 /** How the devices of one service are doing right now, for the public page. */
@@ -268,10 +280,13 @@ export interface CityServiceStatus {
 
 /** The state of the city platform, shown in the header chip. */
 export interface Workspace {
-  /** Devices of each verified service on the city platform, in display order. */
+  /**
+   * Devices of each verified service on the city platform, in display order. Empty when
+   * the source has no count per service.
+   */
   city_status: CityServiceStatus[];
-  /** When the platform data was last synced, ISO 8601. */
-  synced_at: string;
+  /** When the platform data was last synced, ISO 8601. Null when unknown. */
+  synced_at: string | null;
 }
 
 /** Who may use a workspace. The public pages need no session. */
@@ -292,6 +307,7 @@ export interface Session {
 }
 
 export interface SignInInput {
+  /** What the user signs in with: an email on the mock, a username on the backend. */
   email: string;
   password: string;
 }
@@ -301,7 +317,7 @@ export interface PublicSummary {
   month: string;
   /** Months that have published payments, oldest first (YYYY-MM). */
   months: string[];
-  /** One entry per service, in display order. */
+  /** One entry per service, in display order. Empty when the source has no count per service. */
   city_status: CityServiceStatus[];
   invoiced_amount: Cents;
   verified_amount: Cents;

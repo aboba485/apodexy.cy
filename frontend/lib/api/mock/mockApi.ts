@@ -202,7 +202,7 @@ function update(id: string, patch: Overlay, events: InvoiceEvent[], idempotencyK
 
 function toListItem(invoice: Invoice): InvoiceListItem {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { lines, events, summary, ...item } = invoice;
+  const { lines, events, summary, summary_source, ...item } = invoice;
   return item;
 }
 
@@ -215,12 +215,12 @@ const awaitsDecision = (invoice: Invoice) => invoice.status === "received" || in
 function toMine(invoice: Invoice): MyInvoice {
   if (!awaitsDecision(invoice)) return { ...invoice, result: "published" };
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { verified_amount, verification_status, line_counts, summary, lines, events, ...core } = invoice;
+  const { verified_amount, verification_status, line_counts, summary, summary_source, lines, events, ...core } = invoice;
   return {
     ...core,
     result: "withheld",
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    lines: lines.map(({ verdict, evidence, ...item }) => item),
+    lines: lines.map(({ verdict, reason, evidence, ...item }) => item),
     events: events.filter((event) => event.type === "received"),
   };
 }
@@ -491,8 +491,8 @@ export const mockApi: Api = {
       const tile = services.find((s) => s.service_type === inv.service_type);
       if (tile) {
         tile.paid_amount = add(tile.paid_amount, paidAmount);
-        tile.jobs += jobs;
-        tile.jobs_confirmed += jobsConfirmed;
+        tile.jobs = (tile.jobs ?? 0) + jobs;
+        tile.jobs_confirmed = (tile.jobs_confirmed ?? 0) + jobsConfirmed;
       }
       payments.push({
         invoice_id: inv.id,

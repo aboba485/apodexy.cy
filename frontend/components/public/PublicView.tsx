@@ -137,13 +137,15 @@ function ServiceRow({ total }: { total: PublicServiceTotal }) {
             amount: f.eurRound(total.paid_amount),
             strong: (chunks) => <span className="text-base font-extrabold text-ink">{chunks}</span>,
           })}
-          <span className="block text-xs">
-            {t.rich("jobsConfirmed", {
-              confirmed: total.jobs_confirmed,
-              total: total.jobs,
-              green: (chunks) => <span className="font-semibold text-confirmed">{chunks}</span>,
-            })}
-          </span>
+          {total.jobs !== null && total.jobs_confirmed !== null && (
+            <span className="block text-xs">
+              {t.rich("jobsConfirmed", {
+                confirmed: total.jobs_confirmed,
+                total: total.jobs,
+                green: (chunks) => <span className="font-semibold text-confirmed">{chunks}</span>,
+              })}
+            </span>
+          )}
         </span>
       )}
     </li>
@@ -164,12 +166,9 @@ function PaymentRow({ payment }: { payment: PublicPayment }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-ink">{payment.contractor_name}</p>
         <p className="text-xs text-muted">
-          {t("paymentLine", {
-            date: f.day(payment.paid_at),
-            service,
-            confirmed: payment.jobs_confirmed,
-            total: payment.jobs,
-          })}
+          {payment.jobs !== null && payment.jobs_confirmed !== null
+            ? t("paymentLine", { date: f.day(payment.paid_at), service, confirmed: payment.jobs_confirmed, total: payment.jobs })
+            : t("paymentLineNoJobs", { date: f.day(payment.paid_at), service })}
         </p>
       </div>
       <p className="shrink-0 text-right text-sm text-muted">
@@ -177,7 +176,7 @@ function PaymentRow({ payment }: { payment: PublicPayment }) {
           amount: f.eurRound(payment.paid_amount),
           strong: (chunks) => <span className="font-extrabold text-ink">{chunks}</span>,
         })}
-        <span className="block text-xs">{t("paymentOf", { amount: f.eurRound(payment.amount) })}</span>
+        {payment.amount !== null && <span className="block text-xs">{t("paymentOf", { amount: f.eurRound(payment.amount) })}</span>}
       </p>
     </li>
   );
@@ -224,7 +223,8 @@ export function PublicContent({ data, error }: { data: PublicData | null; error:
 
   return (
     <main className="flex-1">
-      <CityStatus services={summary ? summary.city_status : null} />
+      {/* Without a count per service there is no grid to draw: the heading stands alone. */}
+      <CityStatus services={summary && summary.city_status.length > 0 ? summary.city_status : null} />
 
       <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-7 px-4 py-7 sm:px-8">
         <section>

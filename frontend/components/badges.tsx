@@ -56,6 +56,7 @@ const STATUS_CLASS: Record<InvoiceStatus, string> = {
   financed: "bg-ink/10 text-ink",
   paid: "bg-confirmed text-paper",
   rejected: "bg-silent/15 text-muted",
+  blocked: "bg-silent/15 text-muted",
 };
 
 /** The state of an invoice in one badge. A financed invoice names the bank that paid the advance. */
@@ -89,6 +90,14 @@ export function VerificationBadge({
   const t = useTranslations("badges");
   const total = counts.confirmed + counts.not_confirmed + counts.no_data;
   const title = `verification: ${verification}`;
+  // Not checked yet: neither a result nor a call to review.
+  if (verification === "pending") {
+    return (
+      <Badge className="bg-silent/15 text-muted" title={title}>
+        {t("checking")}
+      </Badge>
+    );
+  }
   if (verification === "fully_verified") {
     return (
       <Badge className="bg-confirmed/10 text-confirmed" title={title}>

@@ -9,7 +9,7 @@ import { StatusBadge, VerificationBadge } from "@/components/badges";
 import { ConfirmedOf, LinesHeading } from "@/components/InvoiceParts";
 import { EventHistory } from "@/components/EventHistory";
 import { EvidenceView } from "@/components/evidence/EvidenceView";
-import { LinesTable } from "@/components/LinesTable";
+import { LinesTable, PlainLinesTable } from "@/components/LinesTable";
 import { TotalsBar } from "@/components/TotalsBar";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
@@ -44,6 +44,8 @@ export function OfficerInvoiceView() {
   }
 
   const counts = invoice.line_counts;
+  // The sensors have not finished: there is no result to show and nothing to decide yet.
+  const pending = invoice.verification_status === "pending";
 
   return (
     <>
@@ -81,32 +83,42 @@ export function OfficerInvoiceView() {
       </div>
 
       {/* Confirmed amount */}
-      <div className="mt-3 grid items-end gap-x-6 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
-        <ConfirmedOf confirmed={invoice.verified_amount} total={invoice.amount} />
-        <div className="pb-1">
-          <TotalsBar amounts={amountsByVerdict(invoice.lines)} />
-        </div>
-      </div>
-      <p className="mt-1 text-sm text-muted">
-        {tt("counts", { confirmed: counts.confirmed, notConfirmed: counts.not_confirmed, noData: counts.no_data })}
-      </p>
+      {pending ? (
+        <p role="status" className="mt-4 rounded-xl border border-ink/10 bg-paper px-5 py-4 text-base text-ink">
+          {t("checking")}
+        </p>
+      ) : (
+        <>
+          <div className="mt-3 grid items-end gap-x-6 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
+            <ConfirmedOf confirmed={invoice.verified_amount} total={invoice.amount} />
+            <div className="pb-1">
+              <TotalsBar amounts={amountsByVerdict(invoice.lines)} />
+            </div>
+          </div>
+          <p className="mt-1 text-sm text-muted">
+            {tt("counts", { confirmed: counts.confirmed, notConfirmed: counts.not_confirmed, noData: counts.no_data })}
+          </p>
+        </>
+      )}
 
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,66fr)_minmax(0,34fr)]">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
           {/* Sensor evidence for the whole invoice, in the view of its service */}
-          <EvidenceView service={invoice.service_type} lines={invoice.lines} animate />
+          {!pending && <EvidenceView service={invoice.service_type} lines={invoice.lines} animate />}
 
-          {/* Agent summary */}
-          <div>
-            <h2 className="text-base font-semibold text-ink">{t("agentSummary")}</h2>
-            <p className="mt-1 text-base text-ink">{invoice.summary}</p>
-            <p className="mt-1 text-xs text-muted">{t("agentNote")}</p>
-          </div>
+          {/* Summary of the check, and who wrote it */}
+          {!pending && invoice.summary !== "" && (
+            <div>
+              <h2 className="text-base font-semibold text-ink">{t("agentSummary")}</h2>
+              <p className="mt-1 text-base text-ink">{invoice.summary}</p>
+              <p className="mt-1 text-xs text-muted">{invoice.summary_source === "ai" ? t("agentNote") : t("rulesNote")}</p>
+            </div>
+          )}
 
-          {/* Lines with plain evidence */}
+          {/* Lines with plain evidence; without verdicts while the check is running */}
           <div className="rounded-xl bg-paper">
             <LinesHeading count={invoice.lines.length} />
-            <LinesTable service={invoice.service_type} lines={invoice.lines} />
+            {pending ? <PlainLinesTable lines={invoice.lines} /> : <LinesTable service={invoice.service_type} lines={invoice.lines} />}
           </div>
 
           {/* History */}
@@ -117,7 +129,7 @@ export function OfficerInvoiceView() {
 
         {/* Payment order: sticky on desktop, below the content on mobile */}
         <aside className="lg:sticky lg:top-6">
-          <PaymentOrder key={invoice.id} invoice={invoice} onChange={setData} />
+          {!pending && <PaymentOrder key={invoice.id} invoice={invoice} onChange={setData} />}
         </aside>
       </div>
     </>

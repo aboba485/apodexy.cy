@@ -231,6 +231,14 @@ export function PaymentOrder({ invoice, onChange }: Props) {
         )}
       </>
     );
+  } else if (invoice.status !== "rejected") {
+    // Paid with no payment on record, or blocked: nothing can be decided or paid from here.
+    body = (
+      <>
+        <Heading ref={statusHeading}>{t("blockedTitle")}</Heading>
+        <p className="mt-3 rounded-md bg-limestone p-3 text-sm text-ink">{t("blockedText")}</p>
+      </>
+    );
   } else {
     body = (
       <>

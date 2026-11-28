@@ -62,8 +62,9 @@ export function useEvidenceText() {
         return t(`uptime.${kind}.note`, { up, total: days.length });
       },
 
-      /** One or two plain sentences of evidence per line. */
+      /** One or two plain sentences of evidence per line: the checker's own reason when it gives one. */
       describe(line: InvoiceLine): string {
+        if (line.reason) return line.reason;
         const ev = line.evidence;
         const last = ev.last_data_ts;
 

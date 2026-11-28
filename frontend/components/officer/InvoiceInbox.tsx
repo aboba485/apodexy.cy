@@ -195,7 +195,12 @@ export function InvoiceInbox() {
                   </td>
                   <td className="whitespace-nowrap px-3 py-3">{f.period(inv.period_start, inv.period_end)}</td>
                   <td className="px-3 py-3 text-right">
-                    <AmountChange amount={inv.amount} verified={inv.verified_amount} />
+                    {/* Not checked yet: only what was invoiced, never "confirmed 0". */}
+                    {inv.verification_status === "pending" ? (
+                      <span className="font-semibold text-ink">{f.eur(inv.amount)}</span>
+                    ) : (
+                      <AmountChange amount={inv.amount} verified={inv.verified_amount} />
+                    )}
                   </td>
                   <td className="px-3 py-3">
                     <LineGlyphs service={inv.service_type} counts={inv.line_counts} />

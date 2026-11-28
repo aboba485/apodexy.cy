@@ -67,8 +67,10 @@ export function LoginForm() {
         </label>
         <input
           id="email"
-          type="email"
+          type="text"
           autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}

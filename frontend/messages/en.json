@@ -39,7 +39,9 @@
     },
     "connected": "Smart Nicosia connected · {count} sensors in use · synced {ago}",
     "unreachable": "Smart Nicosia not reachable",
-    "roleMenu": "Role"
+    "roleMenu": "Role",
+    "connectedSynced": "Smart Nicosia connected · synced {ago}",
+    "connectedOnly": "Smart Nicosia connected"
   },
   "home": {
     "title": "Nicosia pays contractors only for work confirmed by city sensors.",
@@ -73,14 +75,16 @@
     "financed": "Advance paid",
     "paid": "Paid",
     "rejected": "Rejected",
-    "financedBy": "Advance paid by {bank}"
+    "financedBy": "Advance paid by {bank}",
+    "blocked": "On hold"
   },
   "badges": {
     "fullyVerified": "Fully verified",
     "allConfirmed": "All confirmed",
     "needsReview": "Needs review",
     "someConfirmed": "{confirmed} of {total} confirmed",
-    "advanceAvailable": "Advance available: <lamp>{amount}</lamp>"
+    "advanceAvailable": "Advance available: <lamp>{amount}</lamp>",
+    "checking": "Checking…"
   },
   "totals": {
     "label": "Confirmed {confirmed}, not confirmed {notConfirmed}, no data {noData}",
@@ -217,7 +221,9 @@
     "metaContractor": "{work} · {period} · contract {contract} · invoiced {amount}",
     "customer": "Customer: {name}",
     "agentSummary": "Agent summary",
-    "agentNote": "AI-written summary. Verdicts come from fixed rules on sensor data."
+    "agentNote": "AI-written summary. Verdicts come from fixed rules on sensor data.",
+    "checking": "City sensors are still checking this invoice. The result appears here in a few seconds.",
+    "rulesNote": "Summary written from fixed rules on sensor data, without AI."
   },
   "order": {
     "title": "Payment order",
@@ -261,7 +267,9 @@
     "confirmPayTitle": "Pay {amount} to {payee}?",
     "confirmPay": "Confirm payment",
     "bankKeeps": "{bank} keeps",
-    "contractorGets": "Passed on to the contractor"
+    "contractorGets": "Passed on to the contractor",
+    "blockedTitle": "Cannot be decided here",
+    "blockedText": "This invoice was voided or changed at its source after the sensor check. Open it in the source system."
   },
   "seal": {
     "ring": "Apodeixi · Proof verified",
@@ -387,12 +395,13 @@
     "notApproved": "<strong>{amount}</strong> confirmed by sensors was not approved for payment by the officer.",
     "headlineNoCount": "City sensors check the work Nicosia pays for.",
     "unavailable": "Figures are temporarily unavailable. They will appear here as soon as the server answers.",
-    "monthSwitcher": "Month"
+    "monthSwitcher": "Month",
+    "paymentLineNoJobs": "{date} · {service}"
   },
   "login": {
     "title": "Sign in",
     "intro": "Apodeixi checks every invoice against city sensors, so Nicosia pays only for confirmed work.",
-    "email": "Email",
+    "email": "Email or username",
     "password": "Password",
     "submit": "Sign in",
     "submitting": "Signing in…",
@@ -428,7 +437,8 @@
     "invalid": "Some values were not accepted. Check them and try again.",
     "server": "The server had a problem. Try again in a moment.",
     "network": "Server not reachable. Retrying…",
-    "unknown": "Something went wrong. Try again."
+    "unknown": "Something went wrong. Try again.",
+    "rate_limited": "Too many attempts. Wait a few minutes and try again."
   },
   "notFound": {
     "title": "Page not found",
