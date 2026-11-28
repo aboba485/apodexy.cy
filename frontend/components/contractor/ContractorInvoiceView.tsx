@@ -4,16 +4,19 @@ import { ChevronLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ErrorState, LoadingState } from "@/components/states";
 import { StatusBadge } from "@/components/badges";
+import { ConfirmStep } from "@/components/ConfirmStep";
 import { EvidenceView } from "@/components/evidence/EvidenceView";
 import { ConfirmedOf, LinesHeading } from "@/components/InvoiceParts";
 import { LinesTable, PlainLinesTable } from "@/components/LinesTable";
+import { ErrorState, LoadingState } from "@/components/states";
 import { TotalsBar } from "@/components/TotalsBar";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import type { FinancingOffer, Invoice } from "@/lib/api/types";
 import { amountsByVerdict } from "@/lib/evidence";
+import { add } from "@/lib/money";
+import { useAttemptKey } from "@/lib/useAttemptKey";
 import { useFormat } from "@/lib/useFormat";
 import { usePartyName } from "@/lib/usePartyName";
 import { usePolling } from "@/lib/usePolling";
@@ -27,19 +30,27 @@ function Notice({ title, children }: { title: string; children?: ReactNode }) {
   );
 }
 
-/** "Get paid today": the Bank of Cyprus advance on the confirmed amount. The hero of this screen. */
+/**
+ * "Get paid today": the bank's advance on the confirmed amount. The hero of this screen.
+ * Taking it is a second, explicit step that shows the fee and what follows later.
+ */
 function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted: (invoice: Invoice) => void }) {
   const t = useTranslations("advance");
   const tc = useTranslations("common");
   const f = useFormat();
+  const keyFor = useAttemptKey();
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const bank = tc("bank");
+  // Today's payment plus the remainder the bank passes on later: the invoice less the fee.
+  const total = add(offer.net_amount, offer.remainder_amount);
 
   async function accept() {
     setBusy(true);
     setError(null);
     try {
-      onAccepted(await api.acceptFinancing(offer.id));
+      onAccepted(await api.acceptFinancing(offer.id, keyFor(`accept:${offer.id}`)));
     } catch (e) {
       setError(e instanceof Error ? e.message : tc("somethingWrong"));
       setBusy(false);
@@ -48,31 +59,59 @@ function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted
 
   return (
     <section className="rounded-xl bg-night px-6 py-5 text-paper">
-      <p className="text-sm font-semibold text-paper/80">{t("title", { bank: tc("bank") })}</p>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div>
-          <p className="text-sm text-paper/75">{t("receive")}</p>
-          <p className="text-6xl font-extrabold tracking-tight text-lamp">{f.eur(offer.net_amount)}</p>
-          <p className="mt-2 text-xs text-paper/75">
-            {t("breakdown", {
-              advanceRate: f.percent(offer.advance_rate),
-              financed: f.eur(offer.financed_amount),
-              advance: f.eur(offer.advance_amount),
-              feeRate: f.percent(offer.fee_rate),
-              fee: f.eur(offer.fee_amount),
-            })}
-          </p>
+      <p className="text-sm font-semibold text-paper/80">{t("title", { bank })}</p>
+      {confirming ? (
+        <div className="mt-3 max-w-md">
+          <ConfirmStep
+            tone="night"
+            title={t("confirmTitle")}
+            rows={[
+              { label: t("receive"), value: f.eur(offer.net_amount), strong: true },
+              { label: t("fee"), value: f.eur(offer.fee_amount) },
+              { label: t("later"), value: f.eur(offer.remainder_amount) },
+              { label: t("totalLabel"), value: f.eur(total) },
+              { label: t("paidBy"), value: bank },
+            ]}
+            warning={tc("irreversible")}
+            confirm={t("confirm")}
+            confirming={t("paying")}
+            cancel={t("cancel")}
+            busy={busy}
+            onConfirm={accept}
+            onCancel={() => setConfirming(false)}
+          />
         </div>
-        <button
-          type="button"
-          onClick={accept}
-          disabled={busy}
-          className="rounded-md bg-paper px-6 py-3 text-base font-semibold text-night hover:bg-paper/90 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {busy ? t("paying") : t("button")}
-        </button>
-      </div>
-      <p className="mt-4 border-t border-paper/15 pt-3 text-xs text-paper/75">{t("note")}</p>
+      ) : (
+        <>
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+            <div>
+              <p className="text-sm text-paper/75">{t("receive")}</p>
+              <p className="text-6xl font-extrabold tracking-tight text-lamp">{f.eur(offer.net_amount)}</p>
+              <p className="mt-2 text-xs text-paper/75">
+                {t("breakdown", {
+                  advanceRate: f.percent(offer.advance_rate),
+                  financed: f.eur(offer.financed_amount),
+                  advance: f.eur(offer.advance_amount),
+                  feeRate: f.percent(offer.fee_rate),
+                  fee: f.eur(offer.fee_amount),
+                })}
+              </p>
+              <p className="mt-1 text-sm text-paper">
+                {t("afterPayment", { amount: f.eur(offer.remainder_amount) })}
+                <span className="text-paper/75"> · {t("total", { total: f.eur(total), fee: f.eur(offer.fee_amount) })}</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              className="rounded-md bg-paper px-6 py-3 text-base font-semibold text-night hover:bg-paper/90"
+            >
+              {t("button")}
+            </button>
+          </div>
+          <p className="mt-4 border-t border-paper/15 pt-3 text-xs text-paper/75">{t("note")}</p>
+        </>
+      )}
       {error && (
         <p role="alert" className="mt-3 rounded-md bg-paper px-3 py-2 text-sm font-semibold text-ink">
           {error}
@@ -84,9 +123,9 @@ function AdvanceOffer({ offer, onAccepted }: { offer: FinancingOffer; onAccepted
 
 export function ContractorInvoiceView() {
   const t = useTranslations("contractorCard");
-  const nameOf = usePartyName();
   const tcard = useTranslations("card");
   const tc = useTranslations("common");
+  const nameOf = usePartyName();
   const f = useFormat();
   const { id } = useParams<{ id: string }>();
   const { data: invoice, error, loading, setData } = usePolling(`invoice-${id}`, () => api.getInvoice(id));
@@ -166,12 +205,32 @@ export function ContractorInvoiceView() {
           </Notice>
         )}
 
+        {/* The remainder the bank passes on once the municipality has paid */}
+        {offer && offer.status === "repaid" && (
+          <Notice title={t("remainderTitle", { amount: f.eur(offer.remainder_amount), bank })}>
+            {[
+              offer.remainder_paid_at ? f.dateTime(offer.remainder_paid_at) : null,
+              offer.remainder_reference ? t("advanceReference", { reference: offer.remainder_reference }) : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            <p className="mt-1">
+              {t("totalReceived", {
+                total: f.eur(add(offer.net_amount, offer.remainder_amount)),
+                fee: f.eur(offer.fee_amount),
+              })}
+            </p>
+          </Notice>
+        )}
+
         {offer && (offer.status === "paid" || offer.status === "repaid") && (
           <Notice title={t("advanceTitle", { amount: f.eur(offer.net_amount), bank })}>
             {[offer.paid_at ? f.dateTime(offer.paid_at) : null, offer.reference ? t("advanceReference", { reference: offer.reference }) : null]
               .filter(Boolean)
               .join(" · ")}
-            {invoice.status === "financed" && <p className="mt-1">{t("advanceAwaiting", { bank })}</p>}
+            {invoice.status === "financed" && (
+              <p className="mt-1">{t("advanceAwaiting", { bank, remainder: f.eur(offer.remainder_amount) })}</p>
+            )}
           </Notice>
         )}
 

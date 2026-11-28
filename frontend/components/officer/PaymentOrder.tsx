@@ -2,9 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
+import { ConfirmStep, type ConfirmRow } from "@/components/ConfirmStep";
 import { api } from "@/lib/api";
 import type { Invoice } from "@/lib/api/types";
 import { parseAmount } from "@/lib/format";
+import { sub, type Cents } from "@/lib/money";
+import { useAttemptKey } from "@/lib/useAttemptKey";
 import { useFormat } from "@/lib/useFormat";
 
 const inputClass =
@@ -33,7 +36,7 @@ function Heading({ children }: { children: ReactNode }) {
  * Round outline seal, stamped onto the order when the officer approves.
  * `stamp` plays the landing animation; otherwise the seal is simply there.
  */
-function Seal({ amount, stamp }: { amount: number; stamp: boolean }) {
+function Seal({ amount, stamp }: { amount: Cents; stamp: boolean }) {
   const t = useTranslations("seal");
   const f = useFormat();
   // The wording runs over the top of the ring, from the lower left to the lower right.
@@ -80,10 +83,13 @@ export function PaymentOrder({ invoice, onChange }: Props) {
   const tc = useTranslations("common");
   const f = useFormat();
   const bank = tc("bank");
+  const keyFor = useAttemptKey();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // True only when this officer just approved here: the seal lands once, then stays.
   const [stamped, setStamped] = useState(false);
+  // Paying is a second, explicit step: the order first shows what will be paid and to whom.
+  const [confirmingPay, setConfirmingPay] = useState(false);
 
   async function run(action: () => Promise<Invoice>, onDone?: () => void) {
     setBusy(true);
@@ -104,45 +110,77 @@ export function PaymentOrder({ invoice, onChange }: Props) {
 
   let body: ReactNode;
   if (invoice.status === "received" || invoice.status === "verified") {
-    body = <AwaitingDecision invoice={invoice} busy={busy} run={run} onApproved={() => setStamped(true)} />;
+    body = <AwaitingDecision invoice={invoice} busy={busy} run={run} keyFor={keyFor} onApproved={() => setStamped(true)} />;
   } else if (invoice.status === "approved" || invoice.status === "financed") {
-    const financed = invoice.status === "financed";
-    const payee = financed ? bank : invoice.contractor.name;
+    // With an advance the payment goes to the bank, which keeps its advance and passes on the remainder.
+    const offer = invoice.status === "financed" ? invoice.financing : null;
+    const payee = offer ? bank : invoice.contractor.name;
+    const withheld = sub(invoice.amount, approved);
+    const rows: ConfirmRow[] = [
+      { label: t("amount"), value: f.eur(approved), strong: true },
+      { label: t("payTo"), value: payee },
+    ];
+    if (offer) {
+      rows.push(
+        { label: t("bankKeeps", { bank }), value: f.eur(offer.advance_amount) },
+        { label: t("contractorGets"), value: f.eur(offer.remainder_amount) },
+      );
+    }
     body = (
       <>
         <div className="min-h-[104px] pr-[132px]">
-          <Heading>{financed ? t("financedTitle") : t("approvedTitle")}</Heading>
+          <Heading>{offer ? t("financedTitle") : t("approvedTitle")}</Heading>
           <p className="mt-1 text-3xl font-extrabold tracking-tight text-ink">{f.eur(approved)}</p>
         </div>
-        {financed && (
-          <p className="mt-2 rounded-md bg-limestone p-3 text-sm text-ink">
-            {t("financedNote", { bank })}
-          </p>
-        )}
-        <dl className="mt-2 divide-y divide-ink/10">
-          <Row label={t("payTo")}>{payee}</Row>
-          {invoice.amount - approved > 0 && (
-            <Row label={t("withheld")}>
-              <span className="text-withheld">{f.eur(invoice.amount - approved)}</span>
-            </Row>
-          )}
-          {invoice.decided_at && <Row label={t("approvedOn")}>{f.dateTime(invoice.decided_at)}</Row>}
-        </dl>
-        {invoice.note && (
-          <p className="mt-2 rounded-md bg-limestone p-3 text-sm text-ink">{t("noteText", { note: invoice.note })}</p>
-        )}
-        <button type="button" disabled={busy} onClick={() => run(() => api.payInvoice(invoice.id))} className={`mt-4 ${primaryButton}`}>
-          {busy ? t("paying") : t("pay", { amount: f.eurShort(approved), payee })}
-        </button>
-        {!financed && (
-          <p className="mt-3 text-xs text-silent">
-            {t("advanceHint", { bank })}
-          </p>
+        {confirmingPay ? (
+          <div className="mt-2 rounded-md bg-limestone p-3">
+            <ConfirmStep
+              title={t("confirmPayTitle", { amount: f.eurShort(approved), payee })}
+              rows={rows}
+              warning={tc("irreversible")}
+              confirm={t("confirmPay")}
+              confirming={t("paying")}
+              cancel={t("cancel")}
+              busy={busy}
+              onConfirm={() => run(() => api.payInvoice(invoice.id, keyFor(`pay:${invoice.id}`)))}
+              onCancel={() => setConfirmingPay(false)}
+            />
+          </div>
+        ) : (
+          <>
+            {offer && (
+              <p className="mt-2 rounded-md bg-limestone p-3 text-sm text-ink">
+                {t("financedNote", {
+                  bank,
+                  advance: f.eur(offer.advance_amount),
+                  remainder: f.eur(offer.remainder_amount),
+                })}
+              </p>
+            )}
+            <dl className="mt-2 divide-y divide-ink/10">
+              <Row label={t("payTo")}>{payee}</Row>
+              {withheld > 0 && (
+                <Row label={t("withheld")}>
+                  <span className="text-withheld">{f.eur(withheld)}</span>
+                </Row>
+              )}
+              {invoice.decided_at && <Row label={t("approvedOn")}>{f.dateTime(invoice.decided_at)}</Row>}
+            </dl>
+            {invoice.note && (
+              <p className="mt-2 rounded-md bg-limestone p-3 text-sm text-ink">{t("noteText", { note: invoice.note })}</p>
+            )}
+            <button type="button" onClick={() => setConfirmingPay(true)} className={`mt-4 ${primaryButton}`}>
+              {t("pay", { amount: f.eurShort(approved), payee })}
+            </button>
+            {!offer && <p className="mt-3 text-xs text-silent">{t("advanceHint", { bank })}</p>}
+          </>
         )}
       </>
     );
   } else if (invoice.status === "paid" && invoice.payment) {
     const p = invoice.payment;
+    const offer = p.payee === "bank" ? invoice.financing : null;
+    const notPaid = sub(invoice.amount, p.amount);
     body = (
       <>
         <div className="min-h-[104px] pr-[132px]">
@@ -155,13 +193,21 @@ export function PaymentOrder({ invoice, onChange }: Props) {
           <Row label={t("reference")}>
             <span className="whitespace-nowrap">{p.reference}</span>
           </Row>
-          {invoice.amount - p.amount > 0 && (
+          {notPaid > 0 && (
             <Row label={t("notPaid")}>
-              <span className="text-withheld">{f.eur(invoice.amount - p.amount)}</span>
+              <span className="text-withheld">{f.eur(notPaid)}</span>
             </Row>
           )}
         </dl>
-        {p.payee === "bank" && <p className="mt-3 text-xs text-silent">{t("repaidNote", { bank })}</p>}
+        {offer && (
+          <p className="mt-3 text-xs text-silent">
+            {t("repaidNote", {
+              bank,
+              advance: f.eur(offer.advance_amount),
+              remainder: f.eur(offer.remainder_amount),
+            })}
+          </p>
+        )}
       </>
     );
   } else {
@@ -200,11 +246,13 @@ function AwaitingDecision({
   invoice,
   busy,
   run,
+  keyFor,
   onApproved,
 }: {
   invoice: Invoice;
   busy: boolean;
   run: (action: () => Promise<Invoice>, onDone?: () => void) => Promise<void>;
+  keyFor: (signature: string) => string;
   onApproved: () => void;
 }) {
   const t = useTranslations("order");
@@ -214,11 +262,11 @@ function AwaitingDecision({
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
 
-  const amount = parseAmount(amountText);
-  const amountValid = Number.isFinite(amount) && amount > 0 && amount <= invoice.amount;
-  const differs = amountValid && Math.abs(amount - invoice.verified_amount) >= 0.005;
+  const typed = parseAmount(amountText);
+  const amount = typed !== null && typed > 0 && typed <= invoice.amount ? typed : null;
+  const differs = amount !== null && amount !== invoice.verified_amount;
   const noteMissing = differs && note.trim() === "";
-  const canApprove = amountValid && !noteMissing && !busy;
+  const canApprove = amount !== null && !noteMissing && !busy;
 
   if (rejecting) {
     return (
@@ -240,7 +288,11 @@ function AwaitingDecision({
           <button
             type="button"
             disabled={busy || reason.trim() === ""}
-            onClick={() => run(() => api.rejectInvoice(invoice.id, { rejectionReason: reason.trim() }))}
+            onClick={() =>
+              run(() =>
+                api.rejectInvoice(invoice.id, { rejectionReason: reason.trim() }, keyFor(`reject:${invoice.id}:${reason.trim()}`)),
+              )
+            }
             className={dangerButton}
           >
             {busy ? t("rejecting") : t("confirmRejection")}
@@ -250,6 +302,19 @@ function AwaitingDecision({
           </button>
         </div>
       </>
+    );
+  }
+
+  function approve(approvedAmount: Cents) {
+    const approvalNote = note.trim() || undefined;
+    return run(
+      () =>
+        api.approveInvoice(
+          invoice.id,
+          { amount: approvedAmount, note: approvalNote },
+          keyFor(`approve:${invoice.id}:${approvedAmount}:${approvalNote ?? ""}`),
+        ),
+      onApproved,
     );
   }
 
@@ -270,23 +335,23 @@ function AwaitingDecision({
               inputMode="decimal"
               value={amountText}
               onChange={(e) => setAmountText(e.target.value)}
-              aria-invalid={!amountValid}
+              aria-invalid={amount === null}
               className={`${inputClass} pl-7 text-right text-xl font-extrabold`}
             />
           </dd>
         </div>
         <Row label={t("withheld")}>
-          {amountValid ? (
-            <span className={invoice.amount - amount > 0 ? "text-withheld" : ""}>{f.eur(invoice.amount - amount)}</span>
+          {amount !== null ? (
+            <span className={amount < invoice.amount ? "text-withheld" : ""}>{f.eur(sub(invoice.amount, amount))}</span>
           ) : (
             "–"
           )}
         </Row>
         <Row label={t("contractorReceives")} strong>
-          <span aria-live="polite">{amountValid ? f.eur(amount) : "–"}</span>
+          <span aria-live="polite">{amount !== null ? f.eur(amount) : "–"}</span>
         </Row>
       </dl>
-      {!amountValid && (
+      {amount === null && (
         <p className="mt-1 text-sm text-withheld" aria-live="polite">
           {t("amountHint", { amount: f.eur(invoice.amount) })}
         </p>
@@ -313,12 +378,10 @@ function AwaitingDecision({
         <button
           type="button"
           disabled={!canApprove}
-          onClick={() =>
-            run(() => api.approveInvoice(invoice.id, { amount, note: note.trim() || undefined }), onApproved)
-          }
+          onClick={() => amount !== null && approve(amount)}
           className={primaryButton}
         >
-          {busy ? t("approving") : amountValid ? t("approveAmount", { amount: f.eurShort(amount) }) : t("approve")}
+          {busy ? t("approving") : amount !== null ? t("approveAmount", { amount: f.eurShort(amount) }) : t("approve")}
         </button>
         <button type="button" disabled={busy} onClick={() => setRejecting(true)} className={secondaryButton}>
           {t("reject")}

@@ -21,6 +21,7 @@ import type {
   VerdictCounts,
 } from "../types";
 import { addDays } from "../../format";
+import { add, cents, type Cents } from "../../money";
 
 const HOUR = 3_600_000;
 
@@ -84,6 +85,13 @@ export const AGENT_NAME = "Apodeixi agent";
 
 export const ADVANCE_RATE = 0.95;
 export const FEE_RATE = 0.01;
+
+/** Contract prices per job. */
+const PRICE: Record<"lightRepair" | "binCollection" | "uptimePeriod", Cents> = {
+  lightRepair: cents(8500),
+  binCollection: cents(1800),
+  uptimePeriod: cents(4500),
+};
 
 /** Nicosia wall-clock time to ms UTC (UTC+3 in summer time, UTC+2 otherwise; 2026 dates). */
 function nic(y: number, m: number, d: number, h = 0, min = 0): number {
@@ -306,15 +314,9 @@ interface InvoiceSpec {
   };
 }
 
-function eur(n: number): string {
-  return `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
-}
-
 function makeInvoice(spec: InvoiceSpec): Invoice {
-  const amount = spec.lines.reduce((s, l) => s + l.amount, 0);
-  const verified = spec.lines
-    .filter((l) => l.verdict === "confirmed")
-    .reduce((s, l) => s + l.amount, 0);
+  const amount = add(...spec.lines.map((l) => l.amount));
+  const verified = add(...spec.lines.filter((l) => l.verdict === "confirmed").map((l) => l.amount));
   const counts = countVerdicts(spec.lines);
   const id = spec.number.toLowerCase();
   const verifiedAt = spec.receivedAt + 70_000;
@@ -326,7 +328,7 @@ function makeInvoice(spec: InvoiceSpec): Invoice {
       type: "verified",
       actor: AGENT_NAME,
       amount: verified,
-      note: `${eur(verified)} of ${eur(amount)} confirmed by sensors`,
+      note: null,
     },
   ];
 
@@ -387,7 +389,7 @@ function makeInvoice(spec: InvoiceSpec): Invoice {
     };
     events.push(
       { ts: iso(paid.approvedAt), type: "approved", actor: OFFICER_NAME, amount: verified, note: null },
-      { ts: iso(paid.paidAt), type: "paid", actor: OFFICER_NAME, amount: verified, note: `Paid to ${spec.contractor.name}` },
+      { ts: iso(paid.paidAt), type: "paid", actor: OFFICER_NAME, amount: verified, note: null },
     );
   }
   return invoice;
@@ -403,6 +405,11 @@ export function advanceReference(invoiceNumber: string, atMs: number): string {
   return `BOC-ADV-${day}-${invoiceNumber.slice(-4)}`;
 }
 
+export function remainderReference(invoiceNumber: string, atMs: number): string {
+  const day = new Date(atMs).toISOString().slice(0, 10).replace(/-/g, "");
+  return `BOC-REM-${day}-${invoiceNumber.slice(-4)}`;
+}
+
 function lightLines(
   invoiceNumber: string,
   specs: LightSpec[],
@@ -414,8 +421,8 @@ function lightLines(
     device_id: spec.device,
     description: "Street light repair",
     quantity: 1,
-    unit_price: 85,
-    amount: 85,
+    unit_price: PRICE.lightRepair,
+    amount: PRICE.lightRepair,
     verdict: spec.verdict,
     evidence: lightEvidence(spec, periodEnd, verifiedDay),
   }));
@@ -433,8 +440,8 @@ function binLines(
     device_id: spec.device,
     description: "Bin collection",
     quantity: 1,
-    unit_price: 18,
-    amount: 18,
+    unit_price: PRICE.binCollection,
+    amount: PRICE.binCollection,
     verdict: spec.pickup ? "confirmed" : "not_confirmed",
     evidence: binEvidence(spec, windowStart, windowEnd, cutoff),
   }));
@@ -456,8 +463,8 @@ function uptimeLines(
     device_id: spec.device,
     description,
     quantity: 1,
-    unit_price: 45,
-    amount: 45,
+    unit_price: PRICE.uptimePeriod,
+    amount: PRICE.uptimePeriod,
     verdict: (spec.offlineDays?.length ?? 0) > UPTIME_ALLOWANCE_DAYS ? "not_confirmed" : "confirmed",
     evidence: uptimeEvidence(kind, spec, periodStart, periodEnd),
   }));

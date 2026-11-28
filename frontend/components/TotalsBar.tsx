@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import type { Verdict } from "@/lib/api/types";
+import { add, share, type Cents } from "@/lib/money";
 import { useFormat } from "@/lib/useFormat";
 
 const SEGMENTS: { verdict: Verdict; color: string }[] = [
@@ -9,11 +10,11 @@ const SEGMENTS: { verdict: Verdict; color: string }[] = [
 ];
 
 /** One bar for the invoice amount, split by verdict, with a legend. */
-export function TotalsBar({ amounts }: { amounts: Record<Verdict, number> }) {
+export function TotalsBar({ amounts }: { amounts: Record<Verdict, Cents> }) {
   const t = useTranslations("totals");
   const tv = useTranslations("verdict");
   const f = useFormat();
-  const total = amounts.confirmed + amounts.not_confirmed + amounts.no_data;
+  const total = add(amounts.confirmed, amounts.not_confirmed, amounts.no_data);
   return (
     <div>
       <div
@@ -26,8 +27,8 @@ export function TotalsBar({ amounts }: { amounts: Record<Verdict, number> }) {
         })}
       >
         {SEGMENTS.map((s) =>
-          amounts[s.verdict] > 0 && total > 0 ? (
-            <div key={s.verdict} className={s.color} style={{ width: `${(amounts[s.verdict] / total) * 100}%` }} />
+          amounts[s.verdict] > 0 ? (
+            <div key={s.verdict} className={s.color} style={{ width: `${share(amounts[s.verdict], total) * 100}%` }} />
           ) : null,
         )}
       </div>

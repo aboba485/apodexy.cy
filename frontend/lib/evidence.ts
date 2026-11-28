@@ -2,6 +2,7 @@
 
 import type { Evidence, EvidenceKind, InvoiceLine, NightReading, Verdict } from "./api/types";
 import { toYmd } from "./format";
+import { add, ZERO, type Cents } from "./money";
 
 export const VERDICT_ORDER: Record<Verdict, number> = {
   not_confirmed: 0,
@@ -21,9 +22,9 @@ export function sortLines(lines: InvoiceLine[]): InvoiceLine[] {
   );
 }
 
-export function amountsByVerdict(lines: InvoiceLine[]): Record<Verdict, number> {
-  const totals: Record<Verdict, number> = { confirmed: 0, not_confirmed: 0, no_data: 0 };
-  for (const line of lines) totals[line.verdict] += line.amount;
+export function amountsByVerdict(lines: InvoiceLine[]): Record<Verdict, Cents> {
+  const totals: Record<Verdict, Cents> = { confirmed: ZERO, not_confirmed: ZERO, no_data: ZERO };
+  for (const line of lines) totals[line.verdict] = add(totals[line.verdict], line.amount);
   return totals;
 }
 

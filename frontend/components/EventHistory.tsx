@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Invoice, InvoiceEvent } from "@/lib/api/types";
+import { sub, ZERO } from "@/lib/money";
 import { useFormat } from "@/lib/useFormat";
 
 type T = ReturnType<typeof useTranslations<"history">>;
@@ -20,8 +21,8 @@ function describe(event: InvoiceEvent, invoice: Invoice, t: T, f: F, bank: strin
         detail: t("verifiedDetail", { confirmed: f.eur(invoice.verified_amount), total: f.eur(invoice.amount) }),
       };
     case "approved": {
-      const amount = event.amount ?? 0;
-      const withheld = invoice.amount - amount;
+      const amount = event.amount ?? ZERO;
+      const withheld = sub(invoice.amount, amount);
       const parts = [t("approvedBy", { amount: f.eur(amount), actor: event.actor })];
       if (withheld > 0) parts.push(t("withheld", { amount: f.eur(withheld) }));
       if (event.note) parts.push(t("note", { note: event.note }));
@@ -35,6 +36,11 @@ function describe(event: InvoiceEvent, invoice: Invoice, t: T, f: F, bank: strin
     case "advance_paid":
       return {
         title: t("advancePaid", { bank }),
+        detail: event.amount !== null ? t("advancePaidDetail", { amount: f.eur(event.amount) }) : null,
+      };
+    case "remainder_paid":
+      return {
+        title: t("remainderPaid", { bank }),
         detail: event.amount !== null ? t("advancePaidDetail", { amount: f.eur(event.amount) }) : null,
       };
     case "paid": {

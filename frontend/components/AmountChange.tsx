@@ -1,8 +1,9 @@
 import { useTranslations } from "next-intl";
+import type { Cents } from "@/lib/money";
 import { useFormat } from "@/lib/useFormat";
 
 /** "€850.00 → €680.00": invoiced amount, then the amount confirmed by sensors. */
-export function AmountChange({ amount, verified }: { amount: number; verified: number }) {
+export function AmountChange({ amount, verified }: { amount: Cents; verified: Cents }) {
   const t = useTranslations("amountChange");
   const f = useFormat();
   if (amount === verified) {

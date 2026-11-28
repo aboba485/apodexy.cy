@@ -5,6 +5,7 @@
  */
 
 import type { Locale } from "@/i18n/routing";
+import { cents, toEuros, type Cents } from "./money";
 
 const TIME_ZONE = "Europe/Nicosia";
 
@@ -32,11 +33,11 @@ function partsOf(fmt: Intl.DateTimeFormat, value: DateInput): Record<string, str
 
 export interface Format {
   /** €680.00 (officer and contractor screens). */
-  eur(amount: number): string;
+  eur(amount: Cents): string;
   /** €680 (public page). */
-  eurRound(amount: number): string;
+  eurRound(amount: Cents): string;
   /** €680 or €639.20: cents only when there are any. For headlines and button labels. */
-  eurShort(amount: number): string;
+  eurShort(amount: Cents): string;
   /** 95% */
   percent(rate: number): string;
   /** Day and month as separate parts, for labels that stack them ("20" over "Nov"). */
@@ -56,7 +57,7 @@ export interface Format {
   /** "2026-11" -> "November" (Greek in the nominative, "Νοέμβριος", as it stands next to a year). */
   monthName(month: string): string;
   /** An amount as typed in an input: "680.00" in English, "680,00" in Greek, no grouping. */
-  amountInput(amount: number): string;
+  amountInput(amount: Cents): string;
   /** How long ago, against a clock reading `now` (ms UTC): "2 min ago", then the date after a day. */
   ago(value: DateInput, now: number): string;
 }
@@ -98,9 +99,9 @@ function createFormat(locale: Locale): Format {
   const midMonth = (month: string) => new Date(`${month}-15T12:00:00Z`);
 
   const format: Format = {
-    eur: (amount) => eurFull.format(amount),
-    eurRound: (amount) => eurWhole.format(amount),
-    eurShort: (amount) => (Number.isInteger(amount) ? eurWhole : eurFull).format(amount),
+    eur: (amount) => eurFull.format(toEuros(amount)),
+    eurRound: (amount) => eurWhole.format(toEuros(amount)),
+    eurShort: (amount) => (amount % 100 === 0 ? eurWhole : eurFull).format(toEuros(amount)),
     percent: (rate) => percent.format(rate),
     dayAndMonth(value) {
       const p = partsOf(dayMonth, value);
@@ -132,7 +133,7 @@ function createFormat(locale: Locale): Format {
     month: (month) => monthYear.format(midMonth(month)),
     // A month name alone is genitive in Greek ("Νοεμβρίου"); next to a year it is nominative.
     monthName: (month) => partsOf(monthYear, midMonth(month).getTime()).month,
-    amountInput: (amount) => plain.format(amount),
+    amountInput: (amount) => plain.format(toEuros(amount)),
     ago(value, now) {
       const minutes = Math.max(0, Math.floor((now - toDate(value).getTime()) / 60_000));
       if (minutes < 60) return relative.format(-minutes, "minute");
@@ -156,18 +157,20 @@ export function formatFor(locale: Locale): Format {
 }
 
 /**
- * Reads an amount typed in either convention: "680.00", "680,00", "1,234.50" or "1.234,50".
- * The last separator followed by one or two digits is the decimal point. NaN when unreadable.
+ * Reads an amount typed in either convention: "680.00", "680,00", "1,234.50" or "1.234,50",
+ * with or without a euro sign. The last separator followed by one or two digits is the
+ * decimal point. Works on digits, never on floats. Null when unreadable.
  */
-export function parseAmount(text: string): number {
-  const s = text.trim().replace(/[\s\u00a0]/g, "");
-  if (!/^\d[\d.,]*$/.test(s)) return NaN;
+export function parseAmount(text: string): Cents | null {
+  const s = text.trim().replace(/[\s\u00a0€]/g, "");
+  if (!/^\d[\d.,]*$/.test(s)) return null;
   const last = Math.max(s.lastIndexOf(","), s.lastIndexOf("."));
   const decimals = last < 0 ? 0 : s.length - last - 1;
-  if (last >= 0 && decimals > 0 && decimals <= 2) {
-    return Number(`${s.slice(0, last).replace(/[.,]/g, "")}.${s.slice(last + 1)}`);
-  }
-  return Number(s.replace(/[.,]/g, ""));
+  const fractional = last >= 0 && decimals > 0 && decimals <= 2;
+  const whole = (fractional ? s.slice(0, last) : s).replace(/[.,]/g, "");
+  const fraction = fractional ? s.slice(last + 1).padEnd(2, "0") : "00";
+  if (whole === "") return null;
+  return cents(Number(whole) * 100 + Number(fraction));
 }
 
 // ---------------------------------------------------------------- calendar helpers (no language)

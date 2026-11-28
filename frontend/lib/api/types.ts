@@ -9,8 +9,11 @@
  *
  * Conventions: invoice-level dates are ISO 8601 strings; sensor reading
  * timestamps are integer milliseconds UTC (same as the Smart Nicosia client).
- * Amounts are EUR as plain numbers.
+ * Amounts are EUR in integer cents (Cents); lib/api/wire.ts converts whatever
+ * the backend sends.
  */
+
+import type { Cents } from "../money";
 
 export type Verdict = "confirmed" | "not_confirmed" | "no_data";
 
@@ -24,6 +27,10 @@ export type InvoiceStatus =
 
 export type VerificationStatus = "fully_verified" | "needs_review";
 
+/**
+ * offered: the contractor may take the advance. paid: the bank paid the advance.
+ * repaid: the municipality paid the bank and the bank released the remainder.
+ */
 export type FinancingStatus = "offered" | "accepted" | "paid" | "repaid";
 
 export type ServiceType = "lighting" | "waste" | "camera" | "info_screen";
@@ -94,32 +101,47 @@ export interface InvoiceLine {
   device_id: string;
   description: string;
   quantity: number;
-  unit_price: number;
-  amount: number;
+  unit_price: Cents;
+  amount: Cents;
   verdict: Verdict;
   evidence: Evidence;
 }
 
+/**
+ * Invoice factoring with a reserve. The bank advances part of the financed amount
+ * today and keeps a fee; when the municipality pays the bank, the bank keeps its
+ * advance and releases the remainder to the contractor.
+ * Example: financed €680.00, advance 95 % = €646.00, fee 1 % = €6.80, paid today
+ * €639.20; after the municipality pays €680.00 the remainder €34.00 follows.
+ * The contractor receives €673.20 in all: the invoice less the fee.
+ */
 export interface FinancingOffer {
   id: string;
   invoice_id: string;
   status: FinancingStatus;
   /** min(approved amount, verified amount). */
-  financed_amount: number;
+  financed_amount: Cents;
   advance_rate: number;
   fee_rate: number;
-  advance_amount: number;
-  fee_amount: number;
+  advance_amount: Cents;
+  /** Fee on the financed amount, taken from the advance. */
+  fee_amount: Cents;
   /** "You receive today": advance minus fee. */
-  net_amount: number;
+  net_amount: Cents;
+  /** Part of the financed amount the bank holds back until the municipality pays. */
+  reserve_amount: Cents;
+  /** What the bank passes to the contractor once the municipality has paid: the payment less the advance. */
+  remainder_amount: Cents;
   paid_at: string | null;
   reference: string | null;
+  remainder_paid_at: string | null;
+  remainder_reference: string | null;
 }
 
 export type Payee = "contractor" | "bank";
 
 export interface Payment {
-  amount: number;
+  amount: Cents;
   paid_at: string;
   payee: Payee;
   payee_name: string;
@@ -132,13 +154,14 @@ export type InvoiceEventType =
   | "approved"
   | "rejected"
   | "advance_paid"
-  | "paid";
+  | "paid"
+  | "remainder_paid";
 
 export interface InvoiceEvent {
   ts: string;
   type: InvoiceEventType;
   actor: string;
-  amount: number | null;
+  amount: Cents | null;
   note: string | null;
 }
 
@@ -164,12 +187,12 @@ export interface InvoiceListItem {
   /** YYYY-MM-DD */
   period_end: string;
   received_at: string;
-  amount: number;
-  verified_amount: number;
+  amount: Cents;
+  verified_amount: Cents;
   verification_status: VerificationStatus;
   status: InvoiceStatus;
   line_counts: VerdictCounts;
-  approved_amount: number | null;
+  approved_amount: Cents | null;
   note: string | null;
   rejection_reason: string | null;
   decided_by: string | null;
@@ -187,7 +210,7 @@ export interface Invoice extends InvoiceListItem {
 
 export interface PublicServiceTotal {
   service_type: ServiceType;
-  paid_amount: number;
+  paid_amount: Cents;
   jobs: number;
   jobs_confirmed: number;
 }
@@ -197,8 +220,8 @@ export interface PublicPayment {
   paid_at: string;
   service_type: ServiceType;
   contractor_name: string;
-  amount: number;
-  paid_amount: number;
+  amount: Cents;
+  paid_amount: Cents;
   jobs: number;
   jobs_confirmed: number;
 }
@@ -253,16 +276,16 @@ export interface PublicSummary {
   months: string[];
   /** One entry per service, in display order. */
   city_status: CityServiceStatus[];
-  invoiced_amount: number;
-  verified_amount: number;
-  paid_amount: number;
-  not_paid_amount: number;
+  invoiced_amount: Cents;
+  verified_amount: Cents;
+  paid_amount: Cents;
+  not_paid_amount: Cents;
   services: PublicServiceTotal[];
   payments: PublicPayment[];
 }
 
 export interface ApproveInput {
-  amount: number;
+  amount: Cents;
   note?: string;
 }
 
@@ -285,10 +308,15 @@ export interface Api {
   /** Contractor: own invoices only. */
   listContractorInvoices(contractorId: string): Promise<InvoiceListItem[]>;
   getInvoice(id: string): Promise<Invoice>;
-  approveInvoice(id: string, input: ApproveInput): Promise<Invoice>;
-  rejectInvoice(id: string, input: RejectInput): Promise<Invoice>;
-  payInvoice(id: string): Promise<Invoice>;
-  acceptFinancing(offerId: string): Promise<Invoice>;
+  /**
+   * The four actions that move money or decide it take an idempotency key: one key per
+   * attempt (see newIdempotencyKey). Repeating a call with the same key returns the first
+   * result and never acts twice.
+   */
+  approveInvoice(id: string, input: ApproveInput, idempotencyKey: string): Promise<Invoice>;
+  rejectInvoice(id: string, input: RejectInput, idempotencyKey: string): Promise<Invoice>;
+  payInvoice(id: string, idempotencyKey: string): Promise<Invoice>;
+  acceptFinancing(offerId: string, idempotencyKey: string): Promise<Invoice>;
   getPublicSummary(month: string): Promise<PublicSummary>;
   /** Demo helper: restore the initial state. */
   resetDemo(): Promise<void>;

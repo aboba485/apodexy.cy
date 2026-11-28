@@ -14,7 +14,8 @@
     "couldNotLoad": "Could not load invoices.",
     "couldNotRefresh": "Could not refresh: {error}",
     "linesHeading": "Invoice lines <muted>({count})</muted>",
-    "confirmedOf": "Confirmed <green>{confirmed}</green> <muted>of</muted> {total}"
+    "confirmedOf": "Confirmed <green>{confirmed}</green> <muted>of</muted> {total}",
+    "irreversible": "This cannot be undone."
   },
   "header": {
     "home": "Apodeixi home",
@@ -102,7 +103,8 @@
     "advancePaid": "Advance paid by {bank}",
     "advancePaidDetail": "{amount} paid to the contractor",
     "paid": "Paid",
-    "paidTo": "{amount} to {payee}"
+    "paidTo": "{amount} to {payee}",
+    "remainderPaid": "Remainder paid by {bank}"
   },
   "lines": {
     "device": "Device",
@@ -233,7 +235,7 @@
     "cancel": "Cancel",
     "financedTitle": "Financed by BoC",
     "approvedTitle": "Approved, awaiting payment",
-    "financedNote": "The contractor received an advance from {bank}. This payment repays the bank.",
+    "financedNote": "This payment repays the bank. {bank} keeps {advance} and passes {remainder} to the contractor.",
     "approvedOn": "Approved",
     "noteText": "Note: {note}",
     "pay": "Pay {amount} to {payee}",
@@ -244,9 +246,14 @@
     "date": "Date",
     "reference": "Reference",
     "notPaid": "Not paid",
-    "repaidNote": "This payment repaid the {bank} advance.",
+    "repaidNote": "This payment repaid the advance. {bank} kept {advance} and passed {remainder} to the contractor.",
     "rejectedTitle": "Rejected",
-    "rejectedBy": "Rejected by"
+    "rejectedBy": "Rejected by",
+    "amount": "Amount",
+    "confirmPayTitle": "Pay {amount} to {payee}?",
+    "confirmPay": "Confirm payment",
+    "bankKeeps": "{bank} keeps",
+    "contractorGets": "Passed on to the contractor"
   },
   "seal": {
     "ring": "Apodeixi · Proof verified",
@@ -258,7 +265,16 @@
     "breakdown": "Advance {advanceRate} of {financed} = {advance} · Fee {feeRate} = {fee}",
     "button": "Get paid today",
     "paying": "Paying…",
-    "note": "Only the amount confirmed by sensors is financed. When the municipality pays, the money goes to the bank to repay the advance."
+    "note": "Only the amount confirmed by sensors is financed. When the municipality pays, the bank keeps its advance and passes the remainder to you.",
+    "afterPayment": "When the municipality pays: {amount}",
+    "total": "Total {total} · fee {fee}",
+    "confirmTitle": "Take the advance?",
+    "fee": "Fee",
+    "later": "When the municipality pays",
+    "totalLabel": "Total",
+    "paidBy": "Paid by",
+    "confirm": "Confirm and get paid",
+    "cancel": "Cancel"
   },
   "contractorCard": {
     "awaitingTitle": "Sensor check complete. Awaiting the municipality's decision.",
@@ -267,12 +283,14 @@
     "reason": "Reason: {reason}",
     "paidTitle": "Paid by {customer}: {amount}",
     "reference": "{date} · Reference {reference}",
-    "paidToBank": "The payment went to {bank} to repay your advance.",
+    "paidToBank": "The payment went to {bank}, which keeps its advance.",
     "advanceTitle": "Advance of {amount} paid by {bank}",
     "advanceReference": "Reference {reference}",
-    "advanceAwaiting": "Awaiting payment from the municipality. It will go to {bank} to repay the advance.",
+    "advanceAwaiting": "Awaiting payment from the municipality. {bank} will then pass the remainder {remainder} to you.",
     "municipalityApproved": "The municipality approved <strong>{amount}</strong>.",
-    "officerNote": "Note from the officer: {note}"
+    "officerNote": "Note from the officer: {note}",
+    "remainderTitle": "Remainder {amount} paid by {bank}",
+    "totalReceived": "You received {total} in all: the invoice less the fee {fee}."
   },
   "inbox": {
     "title": "Invoices",

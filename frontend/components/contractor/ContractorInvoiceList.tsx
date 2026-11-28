@@ -7,6 +7,7 @@ import { AdvanceAvailableBadge, StatusBadge } from "@/components/badges";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import type { InvoiceListItem } from "@/lib/api/types";
+import { add, ZERO, type Cents } from "@/lib/money";
 import { useSession } from "@/lib/session";
 import { useFormat } from "@/lib/useFormat";
 import { usePolling } from "@/lib/usePolling";
@@ -24,14 +25,26 @@ function rank(inv: InvoiceListItem): number {
   return 3;
 }
 
-/** Money that reached the contractor in the last 30 days: municipality payments and bank advances. */
-function receivedLast30Days(invoices: InvoiceListItem[], now: number): number {
-  let total = 0;
+/** Money that reached the contractor in the last 30 days: municipality payments, bank advances and remainders. */
+function receivedLast30Days(invoices: InvoiceListItem[], now: number): Cents {
+  const recent = (at: string | null | undefined) => at != null && now - Date.parse(at) <= 30 * DAY_MS;
+  let total = ZERO;
   for (const inv of invoices) {
-    const advance = inv.financing;
-    if (advance?.paid_at && now - Date.parse(advance.paid_at) <= 30 * DAY_MS) total += advance.net_amount;
+    const offer = inv.financing;
+    if (offer && recent(offer.paid_at)) total = add(total, offer.net_amount);
+    if (offer && recent(offer.remainder_paid_at)) total = add(total, offer.remainder_amount);
     const p = inv.payment;
-    if (p && p.payee === "contractor" && now - Date.parse(p.paid_at) <= 30 * DAY_MS) total += p.amount;
+    if (p && p.payee === "contractor" && recent(p.paid_at)) total = add(total, p.amount);
+  }
+  return total;
+}
+
+/** What the contractor still expects: approved invoices in full, and the remainder of financed ones. */
+function stillExpected(invoices: InvoiceListItem[]): Cents {
+  let total = ZERO;
+  for (const inv of invoices) {
+    if (inv.status === "approved") total = add(total, inv.approved_amount ?? inv.verified_amount);
+    if (inv.status === "financed" && inv.financing) total = add(total, inv.financing.remainder_amount);
   }
   return total;
 }
@@ -47,7 +60,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint: stri
 }
 
 /** "Available today" is the hero only while an advance offer is open. */
-function AvailableToday({ amount }: { amount: number }) {
+function AvailableToday({ amount }: { amount: Cents }) {
   const t = useTranslations("contractorList");
   const tc = useTranslations("common");
   const f = useFormat();
@@ -81,10 +94,8 @@ export function ContractorInvoiceList() {
   const data = result.invoices;
 
   const invoices = [...data].sort((a, b) => rank(a) - rank(b) || b.received_at.localeCompare(a.received_at));
-  const availableToday = data.filter(advanceOpen).reduce((s, i) => s + (i.financing?.net_amount ?? 0), 0);
-  const awaitingPayment = data
-    .filter((i) => i.status === "approved")
-    .reduce((s, i) => s + (i.approved_amount ?? i.verified_amount), 0);
+  const availableToday = add(...data.filter(advanceOpen).map((inv) => inv.financing?.net_amount ?? ZERO));
+  const awaitingPayment = stillExpected(data);
   const paidRecently = receivedLast30Days(data, result.fetchedAt);
 
   return (

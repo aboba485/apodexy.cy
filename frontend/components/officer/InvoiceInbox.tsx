@@ -10,6 +10,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import type { InvoiceListItem } from "@/lib/api/types";
 import { currentMonth, toYmd } from "@/lib/format";
+import { add, share, sub } from "@/lib/money";
 import { useFormat } from "@/lib/useFormat";
 import { usePolling } from "@/lib/usePolling";
 
@@ -37,10 +38,10 @@ function MonthStrip({ invoices, month }: { invoices: InvoiceListItem[]; month: s
   const t = useTranslations("inbox");
   const f = useFormat();
   const received = invoices.filter((inv) => toYmd(inv.received_at).slice(0, 7) === month);
-  const invoiced = received.reduce((sum, inv) => sum + inv.amount, 0);
-  const confirmed = received.reduce((sum, inv) => sum + inv.verified_amount, 0);
-  const withheld = invoiced - confirmed;
-  const share = invoiced > 0 ? (confirmed / invoiced) * 100 : 0;
+  const invoiced = add(...received.map((inv) => inv.amount));
+  const confirmed = add(...received.map((inv) => inv.verified_amount));
+  const withheld = sub(invoiced, confirmed);
+  const percent = share(confirmed, invoiced) * 100;
   return (
     <section className="mt-4 rounded-xl bg-paper px-5 py-4" aria-label={t("monthLabel", { month: f.monthName(month) })}>
       <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
@@ -53,10 +54,10 @@ function MonthStrip({ invoices, month }: { invoices: InvoiceListItem[]; month: s
       <div
         className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-md bg-ink/10"
         role="img"
-        aria-label={t("share", { percent: Math.round(share) })}
+        aria-label={t("share", { percent: Math.round(percent) })}
       >
-        <span className="bg-confirmed" style={{ width: `${share}%` }} />
-        <span className="bg-withheld" style={{ width: `${100 - share}%` }} />
+        <span className="bg-confirmed" style={{ width: `${percent}%` }} />
+        <span className="bg-withheld" style={{ width: `${100 - percent}%` }} />
       </div>
     </section>
   );

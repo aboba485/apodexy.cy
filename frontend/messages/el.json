@@ -15,7 +15,8 @@
     "couldNotLoad": "Δεν ήταν δυνατή η φόρτωση των τιμολογίων.",
     "couldNotRefresh": "Δεν ήταν δυνατή η ανανέωση: {error}",
     "linesHeading": "Γραμμές τιμολογίου <muted>({count})</muted>",
-    "confirmedOf": "Επιβεβαιώθηκαν <green>{confirmed}</green> <muted>από</muted> {total}"
+    "confirmedOf": "Επιβεβαιώθηκαν <green>{confirmed}</green> <muted>από</muted> {total}",
+    "irreversible": "Η ενέργεια δεν αναιρείται."
   },
   "header": {
     "home": "Αρχική σελίδα Apodeixi",
@@ -103,7 +104,8 @@
     "advancePaid": "Προκαταβολή από την {bank}",
     "advancePaidDetail": "{amount} καταβλήθηκαν στον ανάδοχο",
     "paid": "Πληρώθηκε",
-    "paidTo": "{amount} προς {payee}"
+    "paidTo": "{amount} προς {payee}",
+    "remainderPaid": "Υπόλοιπο από την {bank}"
   },
   "lines": {
     "device": "Συσκευή",
@@ -234,7 +236,7 @@
     "cancel": "Ακύρωση",
     "financedTitle": "Χρηματοδότηση Τρ. Κύπρου",
     "approvedTitle": "Εγκρίθηκε, αναμένει πληρωμή",
-    "financedNote": "Ο ανάδοχος έλαβε προκαταβολή από την {bank}. Αυτή η πληρωμή εξοφλεί την τράπεζα.",
+    "financedNote": "Αυτή η πληρωμή εξοφλεί την τράπεζα. Η {bank} κρατά {advance} και αποδίδει {remainder} στον ανάδοχο.",
     "approvedOn": "Έγκριση",
     "noteText": "Σημείωση: {note}",
     "pay": "Πληρωμή {amount} προς {payee}",
@@ -245,9 +247,14 @@
     "date": "Ημερομηνία",
     "reference": "Αναφορά",
     "notPaid": "Δεν πληρώθηκε",
-    "repaidNote": "Αυτή η πληρωμή εξόφλησε την προκαταβολή από την {bank}.",
+    "repaidNote": "Αυτή η πληρωμή εξόφλησε την προκαταβολή. Η {bank} κράτησε {advance} και απέδωσε {remainder} στον ανάδοχο.",
     "rejectedTitle": "Απορρίφθηκε",
-    "rejectedBy": "Απορρίφθηκε από"
+    "rejectedBy": "Απορρίφθηκε από",
+    "amount": "Ποσό",
+    "confirmPayTitle": "Πληρωμή {amount} προς {payee};",
+    "confirmPay": "Επιβεβαίωση πληρωμής",
+    "bankKeeps": "Η {bank} κρατά",
+    "contractorGets": "Αποδίδεται στον ανάδοχο"
   },
   "seal": {
     "ring": "Apodeixi · Επαληθεύτηκε",
@@ -259,7 +266,16 @@
     "breakdown": "Προκαταβολή {advanceRate} επί {financed} = {advance} · Προμήθεια {feeRate} = {fee}",
     "button": "Πληρωθείτε σήμερα",
     "paying": "Πληρωμή…",
-    "note": "Χρηματοδοτείται μόνο το ποσό που επιβεβαίωσαν οι αισθητήρες. Όταν πληρώσει ο Δήμος, τα χρήματα πηγαίνουν στην τράπεζα για να εξοφληθεί η προκαταβολή."
+    "note": "Χρηματοδοτείται μόνο το ποσό που επιβεβαίωσαν οι αισθητήρες. Όταν πληρώσει ο Δήμος, η τράπεζα κρατά την προκαταβολή της και σας αποδίδει το υπόλοιπο.",
+    "afterPayment": "Όταν πληρώσει ο Δήμος: {amount}",
+    "total": "Σύνολο {total} · προμήθεια {fee}",
+    "confirmTitle": "Να ληφθεί η προκαταβολή;",
+    "fee": "Προμήθεια",
+    "later": "Όταν πληρώσει ο Δήμος",
+    "totalLabel": "Σύνολο",
+    "paidBy": "Πληρωμή από",
+    "confirm": "Επιβεβαίωση και πληρωμή",
+    "cancel": "Ακύρωση"
   },
   "contractorCard": {
     "awaitingTitle": "Ο έλεγχος αισθητήρων ολοκληρώθηκε. Αναμένεται η απόφαση του Δήμου.",
@@ -268,12 +284,14 @@
     "reason": "Αιτιολογία: {reason}",
     "paidTitle": "Πληρώθηκε {amount} · {customer}",
     "reference": "{date} · Αναφορά {reference}",
-    "paidToBank": "Η πληρωμή πήγε στην {bank} για την εξόφληση της προκαταβολής σας.",
+    "paidToBank": "Η πληρωμή πήγε στην {bank}, που κρατά την προκαταβολή της.",
     "advanceTitle": "Προκαταβολή {amount} από την {bank}",
     "advanceReference": "Αναφορά {reference}",
-    "advanceAwaiting": "Αναμένεται πληρωμή από τον Δήμο. Θα πάει στην {bank} για την εξόφληση της προκαταβολής.",
+    "advanceAwaiting": "Αναμένεται πληρωμή από τον Δήμο. Η {bank} θα σας αποδώσει τότε το υπόλοιπο {remainder}.",
     "municipalityApproved": "Ο Δήμος ενέκρινε <strong>{amount}</strong>.",
-    "officerNote": "Σημείωση του λειτουργού: {note}"
+    "officerNote": "Σημείωση του λειτουργού: {note}",
+    "remainderTitle": "Υπόλοιπο {amount} από την {bank}",
+    "totalReceived": "Λάβατε συνολικά {total}: το τιμολόγιο μείον την προμήθεια {fee}."
   },
   "inbox": {
     "title": "Τιμολόγια",

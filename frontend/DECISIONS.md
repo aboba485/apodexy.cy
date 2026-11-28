@@ -76,6 +76,17 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Bin chart: the "73% → 8%" label sits to the upper right of the collection point, where the level is always low, so it never crosses the line. Text stays at 13 px.
 - Data shape: Evidence carries nights (lights), days (cameras, info screens) and readings + pickups (bins); the unused ones are empty.
 
+## Money
+- Inside the frontend every amount is integer cents: the branded type Cents in lib/money.ts with add, sub, min, pct and share. No float arithmetic or float comparison on money anywhere. lib/format.ts divides by 100 once, for display.
+- The boundary is the data layer: the mock seed is written in cents; httpApi passes every response through lib/api/wire.ts (decodeMoney), the one place that knows the backend's money format. Assumed until the contract says otherwise: integer cents, or a decimal string ("680.00").
+- parseAmount reads typed amounts digit by digit into Cents (never through a float) and returns null when unreadable.
+- Advance model (decided 28 Nov): invoice factoring with a reserve. Financed = min(approved, verified). Advance 95 %, fee 1 % of financed, paid today = advance - fee. When the municipality pays the bank, the bank keeps its advance and releases the remainder (payment - advance) to the contractor. Demo invoice: financed 680.00, advance 646.00, fee 6.80, today 639.20, remainder 34.00, contractor total 673.20.
+- FinancingOffer carries reserve_amount, remainder_amount, remainder_paid_at and remainder_reference; status repaid means the remainder was released. The history has a remainder_paid event. The mock releases the remainder at the moment the officer pays.
+- Contractor list: "Awaiting payment" counts approved invoices in full and the remainder of financed ones; "Paid in the last 30 days" counts payments, advances and remainders.
+- Money actions are confirmed in a second, inline step (ConfirmStep): Pay shows the amount, the payee and, with an advance, what the bank keeps and passes on; "Get paid today" shows today's amount, the fee, the remainder, the total and who pays. Both say "This cannot be undone." and disable while submitting. Focus moves to the step's title. Approve and Reject move no money and keep their existing flow.
+- Idempotency: Approve, Reject, Pay and Accept advance take an idempotency key. useAttemptKey gives one key per attempt: retrying the same request reuses the key, a changed request gets a new one. httpApi sends it as the Idempotency-Key header; the mock returns the first result for a repeated key.
+- The mock's stored state moved to apodeixi-mock-state-v2 (cents, idempotency keys); older stored state is ignored.
+
 ## Amounts and copy
 - Headlines and buttons without cents; tables and payment order with cents.
 - Closed invoices show a neutral result ("8 of 10 confirmed").

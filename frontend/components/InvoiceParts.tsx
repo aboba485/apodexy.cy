@@ -1,8 +1,9 @@
 import { useTranslations } from "next-intl";
+import type { Cents } from "@/lib/money";
 import { useFormat } from "@/lib/useFormat";
 
 /** "Confirmed €680 of €850": the headline of an invoice card, shared by officer and contractor. */
-export function ConfirmedOf({ confirmed, total }: { confirmed: number; total: number }) {
+export function ConfirmedOf({ confirmed, total }: { confirmed: Cents; total: Cents }) {
   const t = useTranslations("common");
   const f = useFormat();
   return (
