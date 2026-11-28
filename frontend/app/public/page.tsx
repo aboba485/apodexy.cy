@@ -3,10 +3,10 @@
 import { Banknote, ChevronLeft, ChevronRight, FileText, Radio, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
-import { Dot } from "@/components/Dots";
-import { SERVICES } from "@/components/services";
+import { DeviceGlyph, type DeviceStatus } from "@/components/DeviceGlyph";
+import { CITY_WORDS, SERVICES } from "@/components/services";
 import { api } from "@/lib/api";
-import type { CityServiceStatus, NightState, PublicPayment, PublicServiceTotal, ServiceType } from "@/lib/api/types";
+import type { CityServiceStatus, PublicPayment, PublicServiceTotal } from "@/lib/api/types";
 import { sensorsInUse } from "@/lib/cityStatus";
 import { currentMonth, formatDay, formatEURRound, formatMonth, formatMonthName, plural } from "@/lib/format";
 import { usePolling } from "@/lib/usePolling";
@@ -25,29 +25,21 @@ const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Banknote, title: "City pays only what's confirmed", text: "Work the sensors cannot confirm is not paid." },
 ];
 
-/** What "working" and "not working" are called for the devices of each service. */
-const STATUS_WORDS: Record<ServiceType, { active: string; faulty: string }> = {
-  lighting: { active: "on last night", faulty: "dark" },
-  waste: { active: "reporting", faulty: "faulty" },
-  camera: { active: "online", faulty: "offline" },
-  info_screen: { active: "healthy", faulty: "offline" },
-};
-
 /** "214 on last night, 3 dark, 23 silent": zero counts are left out. */
 function statusCaption(status: CityServiceStatus): string {
-  const words = STATUS_WORDS[status.service_type];
-  const parts = [`${status.active} ${words.active}`];
-  if (status.faulty > 0) parts.push(`${status.faulty} ${words.faulty}`);
+  const words = CITY_WORDS[status.service_type];
+  const parts = [`${status.active} ${words.working}`];
+  if (status.faulty > 0) parts.push(`${status.faulty} ${words.notWorking}`);
   if (status.silent > 0) parts.push(`${status.silent} silent`);
   return parts.join(", ");
 }
 
-/** One dot per device, in a fixed pseudo-random order (same on every load). */
-function deviceDots(status: CityServiceStatus): NightState[] {
-  const dots: NightState[] = [
-    ...Array<NightState>(status.active).fill("lit"),
-    ...Array<NightState>(status.faulty).fill("dark"),
-    ...Array<NightState>(status.silent).fill("no_data"),
+/** One status per device, in a fixed pseudo-random order (same on every load). */
+function deviceStatuses(status: CityServiceStatus): DeviceStatus[] {
+  const dots: DeviceStatus[] = [
+    ...Array<DeviceStatus>(status.active).fill("working"),
+    ...Array<DeviceStatus>(status.faulty).fill("not_working"),
+    ...Array<DeviceStatus>(status.silent).fill("no_data"),
   ];
   let seed = status.total * 7919 + status.active;
   for (let i = dots.length - 1; i > 0; i--) {
@@ -58,19 +50,23 @@ function deviceDots(status: CityServiceStatus): NightState[] {
   return dots;
 }
 
-/** One service of the city: its device count, a dot per device and what the dots say. */
+/** One service of the city: its device count, a glyph per device and what the glyphs say. */
 function ServiceGrid({ status }: { status: CityServiceStatus }) {
   const caption = statusCaption(status);
-  const name = SERVICES[status.service_type].devices;
+  const { devices } = SERVICES[status.service_type];
   return (
     <div>
       <h2 className="flex items-baseline gap-2">
-        <span className="text-sm font-semibold text-paper">{name}</span>
+        <span className="text-sm font-semibold text-paper">{devices}</span>
         <span className="text-xl font-extrabold text-paper">{status.total}</span>
       </h2>
-      <div role="img" aria-label={`${name}: ${status.total}, ${caption}`} className="mt-2 flex flex-wrap gap-1">
-        {deviceDots(status).map((state, i) => (
-          <Dot key={i} state={state} size={9} />
+      <div
+        role="img"
+        aria-label={`${status.total} ${devices.toLowerCase()}: ${caption}`}
+        className="mt-2 flex flex-wrap gap-1.5"
+      >
+        {deviceStatuses(status).map((state, i) => (
+          <DeviceGlyph key={i} service={status.service_type} status={state} size={10} />
         ))}
       </div>
       <p className="mt-2 text-xs text-paper/75">{caption}</p>
@@ -78,7 +74,22 @@ function ServiceGrid({ status }: { status: CityServiceStatus }) {
   );
 }
 
-/** Hero: every connected device of the four services as a dot, on the night colour. */
+/** Key for the hero: one shape per service, and what the fill means. */
+function CityLegend({ services }: { services: CityServiceStatus[] }) {
+  return (
+    <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-paper/15 pt-4 text-xs text-paper/80">
+      {services.map((status) => (
+        <span key={status.service_type} className="flex items-center gap-2">
+          <DeviceGlyph service={status.service_type} status="working" size={10} />
+          {SERVICES[status.service_type].devices}
+        </span>
+      ))}
+      <span>filled = working · outline = not working · dashed = no data</span>
+    </div>
+  );
+}
+
+/** Hero: every connected device of the four services as a glyph, on the night colour. */
 function CityStatus({ services }: { services: CityServiceStatus[] }) {
   return (
     <section className="bg-night text-paper">
@@ -87,12 +98,13 @@ function CityStatus({ services }: { services: CityServiceStatus[] }) {
           {sensorsInUse(services)} city sensors check the work Nicosia pays for.
         </h1>
         <p className="mt-3 text-base text-paper/80">Nicosia pays contractors only for work these sensors confirm.</p>
-        {/* Column widths follow the device counts, so the dots are equally dense in every grid. */}
+        {/* Column widths follow the device counts, so the glyphs are equally dense in every grid. */}
         <div className="mt-7 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-[40fr_26fr_17fr_17fr]">
           {services.map((status) => (
             <ServiceGrid key={status.service_type} status={status} />
           ))}
         </div>
+        <CityLegend services={services} />
       </div>
     </section>
   );

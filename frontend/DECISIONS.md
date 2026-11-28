@@ -17,7 +17,11 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Header chip: "Smart Nicosia connected · 425 sensors in use · synced 2 min ago". The count is the sum of city_status over the four services, the same number as the public hero; the sync time comes from synced_at. No literals in the header component.
 - Workspace names in the header (municipality, contractor) come from the workspace object of the API (getWorkspace), which also says which contractor the contractor screens belong to.
 - Motion: night-panel light-up on the officer card, seal on Approve.
-- Lamp colour: lit dots, advance amounts, "Advance available" badge.
+- Lamp colour: lit street-light glyphs, advance amounts, "Advance available" badge.
+- Device glyphs (components/DeviceGlyph.tsx): shape = service, fill = status. Circle = street light (lamp, the only glyph that glows), rounded square = bin (`waste` #5CC29A), diamond = camera (`signal` #8FC4F2), 16:10 rectangle = info screen (`signal`). Filled = working, confirmed, online; outline at 60 % = not working, not confirmed, offline; dashed silent grey = no data.
+- The glyph is used for every device drawn as a dot: the public hero, the inbox "Lines" column, and the night panel (lamp glyphs). Inbox lines are drawn on paper with the verdict colours and no dark pill. The public hero has a legend under the grids.
+- Night panel: lamp outlines are now amber at 60 %, not the former paper ring, so the glyph rule is the same everywhere.
+- Not glyphs: verdict icons in the uptime rows (they judge the device, they are not the device) and the pickup markers on bin charts (events, not devices).
 
 ## Dates
 - Always day and month ("13 Nov"); ranges "13–19 Nov 2026". One shared formatter.

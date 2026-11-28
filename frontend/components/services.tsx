@@ -18,3 +18,11 @@ export function ServiceIcon({ type, className = "h-4 w-4" }: { type: ServiceType
     </span>
   );
 }
+
+/** What a working and a not-working device of each service is called on the public page. */
+export const CITY_WORDS: Record<ServiceType, { working: string; notWorking: string }> = {
+  lighting: { working: "on last night", notWorking: "dark" },
+  waste: { working: "reporting", notWorking: "faulty" },
+  camera: { working: "online", notWorking: "offline" },
+  info_screen: { working: "healthy", notWorking: "offline" },
+};

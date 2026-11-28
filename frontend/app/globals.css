@@ -15,6 +15,8 @@
   --color-confirmed: #1e7a5a; /* confirmed verdicts */
   --color-withheld: #b5463c; /* not-confirmed verdicts, withheld amounts (never on /public) */
   --color-silent: #8b95a5; /* no-data verdicts, secondary text */
+  --color-waste: #5cc29a; /* bins: device glyphs only, never a status */
+  --color-signal: #8fc4f2; /* cameras and info screens: device glyphs only */
   --color-transparent: transparent;
   --color-current: currentColor;
 
@@ -63,32 +65,55 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* ------------------------------------------------------------------ lamp-light dots
- * The one bold element. A lit night is a warm glowing dot, a dark night an empty
- * ring, a night with no data a dashed ring. Always shown on the night colour.
+/* ------------------------------------------------------------------ device glyphs
+ * One glyph per device: shape = service, fill = status. Only a lit street light glows;
+ * the glow is the lamp, and nothing else in the app glows. Colour comes from --glyph.
  */
-.dot {
+.device {
   display: inline-block;
   box-sizing: border-box;
+  flex: none;
   width: var(--dot, 12px);
   height: var(--dot, 12px);
+}
+
+.device[data-shape="circle"] {
   border-radius: 9999px;
-  flex: none;
 }
 
-.dot-lit {
-  background: var(--color-lamp);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-lamp) 35%, transparent),
-    0 0 calc(var(--dot, 12px) * 0.8) calc(var(--dot, 12px) * 0.15) color-mix(in srgb, var(--color-lamp) 60%, transparent);
+.device[data-shape="square"] {
+  border-radius: 2px;
 }
 
-.dot-dark {
-  border: 1.5px solid color-mix(in srgb, var(--color-paper) 62%, transparent);
+.device[data-shape="diamond"] {
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.82);
 }
 
-.dot-none {
+.device[data-shape="rect"] {
+  width: calc(var(--dot, 12px) * 1.6);
+  border-radius: 2px;
+}
+
+/* Working / confirmed / online: filled. */
+.device[data-fill="solid"] {
+  background: var(--glyph);
+}
+
+/* Not working / not confirmed / offline: the same shape as an outline. */
+.device[data-fill="outline"] {
+  border: 1.5px solid color-mix(in srgb, var(--glyph) 60%, transparent);
+}
+
+/* No data / silent: dashed, always in the silent colour. */
+.device[data-fill="dashed"] {
   border: 1.5px dashed var(--color-silent);
+}
+
+.device[data-glow] {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--glyph) 35%, transparent),
+    0 0 calc(var(--dot, 12px) * 0.8) calc(var(--dot, 12px) * 0.15) color-mix(in srgb, var(--glyph) 60%, transparent);
 }
 
 /* Motion 1 of 2: the night panel lights up left to right, once, on the officer card. */
@@ -99,7 +124,7 @@ body {
   }
 }
 
-.light-up .dot-lit {
+.light-up [data-glow] {
   animation: light-up 320ms ease-out both;
   animation-delay: calc(var(--col, 0) * var(--step, 110ms));
 }
@@ -125,7 +150,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .light-up .dot-lit,
+  .light-up [data-glow],
   .seal-stamp {
     animation: none;
   }

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AmountChange } from "@/components/AmountChange";
 import { ErrorState, LoadingState } from "@/components/AppShell";
 import { FinancedBadge, StatusBadge, VerificationBadge } from "@/components/badges";
-import { LineDots } from "@/components/Dots";
+import { LineGlyphs } from "@/components/Dots";
 import { ServiceIcon } from "@/components/services";
 import { api } from "@/lib/api";
 import type { InvoiceListItem } from "@/lib/api/types";
@@ -141,7 +141,7 @@ export default function OfficerInboxPage() {
                     <AmountChange amount={inv.amount} verified={inv.verified_amount} />
                   </td>
                   <td className="px-3 py-3">
-                    <LineDots counts={inv.line_counts} />
+                    <LineGlyphs service={inv.service_type} counts={inv.line_counts} />
                   </td>
                   <td className="px-3 py-3">
                     <VerificationBadge status={inv.status} verification={inv.verification_status} counts={inv.line_counts} />
