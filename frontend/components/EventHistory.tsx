@@ -40,7 +40,7 @@ export function EventHistory({ invoice }: { invoice: Invoice }) {
     <details className="group">
       <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
         <span>
-          Event history <span className="font-normal text-silent">({invoice.events.length})</span>
+          History <span className="font-normal text-silent">({invoice.events.length})</span>
         </span>
         <ChevronDown className="h-4 w-4 text-silent transition group-open:rotate-180" aria-hidden />
       </summary>
