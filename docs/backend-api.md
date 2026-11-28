@@ -1,0 +1,191 @@
+# Контракт backend для frontend и будущего агента
+
+Версия 0.1.0. Источники процесса: `app-workflow.md`, `JINIUS_HANDOFF.md`.
+Машинный контракт генерируется из работающего FastAPI в `docs/openapi.json`.
+Пути здесь — API Apodeixi, а не прямые адреса Jinius.
+
+## Основные соглашения
+
+- Закрытые маршруты используют заголовок `X-API-Key`.
+- Деньги в ответах — строки с двумя десятичными знаками, например `"680.00"`.
+  В базе хранятся целые центы; валюты не смешиваются.
+- `id` — UUID Apodeixi; `external_id` — идентификатор Jinius. В URL нашего API
+  передаётся `id`, если явно не указано обратное.
+- `version` — версия строк/реквизитов счёта и mapping. Устаревшее действие
+  получает HTTP 409 `stale_version`.
+- Моменты времени — ISO 8601 UTC; период работ — ISO-даты. Окно телеметрии
+  строится в `Asia/Nicosia`; timestamps датчиков — миллисекунды UTC.
+- Новые данные датчиков сохраняются в отдельном `VerificationRun`; предыдущий
+  снимок не перезаписывается. Один результат относится к одному run и версии.
+- Все действия create/approve/reject/pay требуют `Idempotency-Key` (8–128
+  символов). Frontend создаёт его один раз для действия и повторяет тот же ключ
+  и тело при повторной отправке. Новый ключ означает новое действие.
+
+## Маршруты
+
+| Метод и путь | Роль | Назначение |
+| --- | --- | --- |
+| `GET /health` | public | База доступна, режим demo/live, наличие агента |
+| `GET /api/integrations/status` | officer/service | Состояние последнего опроса |
+| `POST /api/sync/jinius` | officer/service | Импорт и обновление счетов/платежей |
+| `GET /api/invoices` | все закрытые роли | Список, фильтр `status`, `limit`, `offset` |
+| `GET /api/invoices/{id}` | все закрытые роли | Строки, доказательства, решение, платежи, события |
+| `GET /api/invoices/{id}/source` | officer/service | Последний исходный JSON и неизменяемые снимки источника |
+| `POST /api/contractor/invoices` | contractor | Создание Jinius invoice из `{ "payload": … }` |
+| `POST /api/invoices/{id}/refresh` | officer/service | Перечитать документ и платежи Jinius |
+| `GET /api/devices` | все закрытые роли | Каталог, `device_type`, `q`, `limit`, `offset` |
+| `PATCH /api/invoices/{id}/lines/{line_id}/device` | officer/service | `{version, device_id}`; обновить mapping |
+| `POST /api/invoices/{id}/evidence` | officer/service | `{version}`; поставить сбор снимка в очередь, HTTP 202 |
+| `GET /api/verification-runs/{run_id}` | officer/service | Состояние и данные снимка |
+| `GET /api/verification-runs?status=ready` | service | Готовые задания будущему агенту |
+| `POST /api/verification-runs/{run_id}/result` | service | Записать результат проверки всех строк |
+| `POST /api/invoices/{id}/approve` | officer | `{version, amount?, note?}` |
+| `POST /api/invoices/{id}/reject` | officer | `{version, rejection_reason}` |
+| `POST /api/invoices/{id}/pay` | officer | `{version, amount?}`; оплатить в пределах одобренного остатка |
+| `GET /api/operations/{operation_id}` | соответствующая роль | Проверить результат внешнего действия |
+| `POST /api/operations/{operation_id}/reconcile` | officer | Проверить неизвестный исход по данным Jinius |
+| `POST /api/invoices/{id}/adopt-source-change` | officer | `{version, note}`; принять исправленный источник для новой проверки |
+| `GET /api/public/invoices` | public | Фактически оплаченные счета с минимальным набором полей |
+
+Подрядчик видит только документы с TIN настроенного подрядчика. Опрос Jinius
+ведётся токеном муниципалитета. Создание — токеном подрядчика. Одобрение,
+отклонение и оплата — токеном муниципалитета. Срок токена берётся из `expires_in`;
+кэш раздельный, обновление с запасом 30 секунд.
+
+## Карточка счёта
+
+`GET /api/invoices/{id}` возвращает:
+
+- Идентификацию: `id`, `external_id`, `number`, `contractor`, `contract_number`.
+- Суммы: `amount`, `verified_amount`, `approved_amount`, `paid_amount`,
+  `outstanding_amount`, `approved_remaining`, `reserved_amount`, `currency`.
+- Состояния: `status`, `source_status`, `verification_status`, `source_conflict`,
+  `pricing_supported`, `approved_settled`, `version`.
+- `period`, `summary`, `decision_note`, `latest_run_id`, `pending_operation_id`.
+- `lines`: исходные цены/количества, выбранное устройство, verdict и причины.
+- `verification`: снимок с сырыми показаниями, историей, временами и свежестью
+  каждого выбранного показателя.
+- `payments`: собственный статус каждого платежа, сумма, provider ID/reference.
+- `events`: действия, роль исполнителя, время, сумма/заметка и связанные ID.
+
+`outstanding_amount` считается от полной суммы счёта, `approved_remaining` —
+от одобренной суммы за вычетом завершённых и зарезервированных платежей.
+
+Пример: billed €850, verified/approved €680, фактически paid €680:
+
+```json
+{
+  "amount": "850.00",
+  "verified_amount": "680.00",
+  "approved_amount": "680.00",
+  "paid_amount": "680.00",
+  "outstanding_amount": "170.00",
+  "approved_remaining": "0.00",
+  "approved_settled": true,
+  "status": "partially_paid"
+}
+```
+
+Это оплата одобренной части. Исходный счёт не превращается в полностью
+погашенный: €170 остаются видны. Jinius также может сохранять `Approved`
+после частичной оплаты; `source_status` и внутренний `status` различаются.
+
+## Состояния
+
+| Объект | Состояния |
+| --- | --- |
+| Счёт | `received`, `awaiting_verification`, `fully_verified`, `needs_review`, `approved`, `partially_paid`, `paid`, `rejected`, `voided`, `source_changed` |
+| Сбор/проверка | `queued`, `collecting`, `ready`, `completed`, `superseded`, `failed` |
+| Внешняя операция | `sending`, `succeeded`, `failed`, `unknown` |
+| Платёж | `sending`, `submitted`, `pending`, `completed`, `rejected`, `unknown` |
+
+`Operation.succeeded` означает, что Jinius принял соответствующее действие.
+Для оплаты всегда смотрите `Payment.status`: принятый pending-платёж ещё не
+выполнен, сумма зарезервирована, публичной публикации нет.
+
+`verified_amount=null` — результата проверки нет. `"0.00"` — результат есть,
+подтверждённая сумма нулевая. В отсутствие агента автоматического перехода
+из `ready` в `completed` нет.
+
+## Последовательность frontend
+
+1. Опросить список/карточку. Worker импортирует новые счета; в demo можно вызвать sync вручную.
+2. При необходимости выбрать устройство из каталога и записать mapping.
+   Сохранить версию и новые ID строк из ответа.
+3. Запросить `/evidence`, опрашивать возвращённый run до `ready`.
+4. Будущий агент читает карточку и run, сохраняет результат. Frontend опрашивает
+   карточку до `fully_verified` или `needs_review`.
+5. Officer выбирает сумму и вызывает `/approve`. Если сумма отличается от
+   `verified_amount`, обязательна непустая `note`.
+6. Отдельное действие `/pay`. По умолчанию оплачивается весь доступный
+   `approved_remaining`; допускается меньшая положительная сумма.
+7. Читать operation и карточку. Worker/refresh обновляет pending-платежи.
+
+Внешнее действие обычно возвращает HTTP 200 с operation; `sending`/`unknown`
+возвращаются с HTTP 202. HTTP 200 сам по себе не означает успешную оплату:
+нужно проверить поля состояния. Получить текущую карточку можно по
+`operation.invoice_id`.
+
+## Контракт результата будущего агента
+
+```json
+{
+  "version": 1,
+  "summary": "Краткое объяснение проверки для сотрудника",
+  "lines": [
+    {
+      "line_id": "UUID текущей строки",
+      "verdict": "confirmed",
+      "reason": "Объяснение с опорой на снимок",
+      "evidence_ids": ["UUID доказательства для этой строки"]
+    }
+  ]
+}
+```
+
+Нужны все строки ровно по одному разу. Допустимы `confirmed`, `not_confirmed`,
+`no_data`. Агент не передаёт сумму или цену: backend суммирует исходные суммы
+подтверждённых строк. Чужие evidence IDs, устаревшие версии, неполная история
+для подтверждения и отсутствие данных отклоняются. Устаревшие показания
+светильника поддерживают только `no_data`; свежесть другого показателя это
+ограничение не отменяет. Для ремонта светильников требуется quantity=1 на
+устройство. Одинаковый результат можно отправить повторно; заменить уже
+записанный другим результатом нельзя — требуется новый снимок.
+
+Эти ограничения защищают целостность данных. Они не заменяют будущие правила
+проверки: сам алгоритм определения verdict в backend этого этапа отсутствует.
+
+## Неизвестный исход и исправления
+
+При таймауте/5xx во время записи Jinius операция становится `unknown`.
+Повтор с тем же ключом возвращает существующую операцию; новый платёж по
+этому счёту заблокирован. Автоматической повторной отправки нет.
+
+- Для платежа найдите provider ID в Jinius и передайте
+  `{ "external_payment_id": "…" }` в reconcile. Backend проверит, что платёж
+  относится к этому счёту и имеет нужную сумму.
+- Для создания передайте `{ "external_invoice_id": "…" }`. Сверяется исходное
+  содержание, включая продавца и покупателя.
+- Для approve/reject достаточно `{}`: состояние перечитывается из Jinius.
+
+Успешный HTTP-ответ без распознаваемой квитанции тоже оставляет `unknown`.
+Это требует сверки схемы ответа со Swagger, а не повторной оплаты.
+
+Изменение данных до решения увеличивает `version` и обнуляет результат
+проверки. Изменение после решения устанавливает `source_conflict` и блокирует
+оплату. После reconciliation сотрудник может принять новый источник через
+`adopt-source-change`: сохраняется история, отменяется прежнее внутреннее
+одобрение, нужна новая проверка и новое решение. Уже выполненные платежи
+сохраняются, повторное одобрение не может быть меньше выплаченного.
+
+## Ошибки
+
+```json
+{"error":{"code":"stale_version","message":"Invoice changed; reload before continuing"}}
+```
+
+HTTP 401 — нет ключа/ключ неверен; 403 — действие недоступно роли;
+404 — объект отсутствует или не принадлежит подрядчику;
+409 — конфликт версии/состояния/ключа; 422 — неверные данные;
+502 — ошибка внешнего чтения или неподдерживаемая схема.
+Ошибки валидации не отражают введённые значения секретов.

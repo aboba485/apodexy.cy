@@ -1,0 +1,160 @@
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+
+from .models import Event, Evidence, InvoiceLine, Operation, Payment, VerificationRun
+from .normalization import money
+
+
+def iso(value: datetime | None):
+    return value.replace(tzinfo=UTC).isoformat() if value is not None else None
+
+
+def payment_view(payment):
+    return {
+        "id": payment.id,
+        "external_id": payment.external_id,
+        "amount": money(payment.amount_cents),
+        "currency": payment.currency,
+        "status": payment.status,
+        "reference": payment.reference,
+        "created_at": iso(payment.created_at),
+        "updated_at": iso(payment.updated_at),
+    }
+
+
+def operation_view(operation: Operation):
+    return {
+        "id": operation.id,
+        "invoice_id": operation.invoice_id,
+        "action": operation.action,
+        "status": operation.status,
+        "error": operation.error,
+        "created_at": iso(operation.created_at),
+        "updated_at": iso(operation.updated_at),
+    }
+
+
+def run_view(db, run: VerificationRun):
+    evidence = db.scalars(select(Evidence).where(Evidence.run_id == run.id).order_by(Evidence.id))
+    return {
+        "id": run.id,
+        "invoice_id": run.invoice_id,
+        "version": run.invoice_version,
+        "status": run.status,
+        "created_at": iso(run.created_at),
+        "completed_at": iso(run.completed_at),
+        "result": run.result,
+        "evidence": [
+            {
+                "id": e.id,
+                "line_id": e.line_id,
+                "device_id": e.device_id,
+                "status": e.status,
+                "data": e.data,
+                "captured_at": iso(e.captured_at),
+            }
+            for e in evidence
+        ],
+    }
+
+
+def invoice_view(db, invoice, *, detail=False):
+    payments = list(db.scalars(select(Payment).where(Payment.invoice_id == invoice.id)))
+    paid = sum(p.amount_cents for p in payments if p.status == "completed")
+    reserved = sum(
+        p.amount_cents
+        for p in payments
+        if p.status in {"sending", "pending", "unknown", "submitted"}
+    )
+    if invoice.state == "rejected" or invoice.source_status == "Rejected":
+        status = "rejected"
+    elif invoice.source_status == "Voided":
+        status = "voided"
+    elif invoice.source_conflict:
+        status = "source_changed"
+    elif paid > 0 and paid >= invoice.amount_cents:
+        status = "paid"
+    elif paid:
+        status = "partially_paid"
+    elif invoice.state == "approved":
+        status = "approved"
+    elif invoice.verification_status in {"fully_verified", "needs_review"}:
+        status = invoice.verification_status
+    elif invoice.latest_run_id:
+        status = "awaiting_verification"
+    else:
+        status = "received"
+    result = {
+        "id": invoice.id,
+        "external_id": invoice.external_id,
+        "number": invoice.number,
+        "contractor": invoice.contractor,
+        "contract_number": invoice.contract_number,
+        "currency": invoice.currency,
+        "amount": money(invoice.amount_cents),
+        "verified_amount": money(invoice.verified_cents),
+        "approved_amount": money(invoice.approved_cents),
+        "paid_amount": money(paid),
+        "outstanding_amount": money(max(0, invoice.amount_cents - paid)),
+        "approved_remaining": money(max(0, (invoice.approved_cents or 0) - paid - reserved)),
+        "reserved_amount": money(reserved),
+        "status": status,
+        "source_status": invoice.source_status,
+        "approved_settled": invoice.approved_cents is not None and paid >= invoice.approved_cents,
+        "source_conflict": invoice.source_conflict,
+        "pricing_supported": invoice.pricing_supported,
+        "verification_status": invoice.verification_status,
+        "version": invoice.version,
+        "period": {"start_date": invoice.period_start, "end_date": invoice.period_end},
+        "decision_note": invoice.decision_note,
+        "summary": invoice.summary,
+        "latest_run_id": invoice.latest_run_id,
+        "pending_operation_id": invoice.pending_operation_id,
+        "created_at": iso(invoice.created_at),
+        "updated_at": iso(invoice.updated_at),
+    }
+    if detail:
+        run = db.get(VerificationRun, invoice.latest_run_id) if invoice.latest_run_id else None
+        verdicts = (
+            {line["line_id"]: line for line in (run.result or {}).get("lines", [])} if run else {}
+        )
+        lines = db.scalars(
+            select(InvoiceLine)
+            .where(
+                InvoiceLine.invoice_id == invoice.id, InvoiceLine.invoice_version == invoice.version
+            )
+            .order_by(InvoiceLine.position)
+        )
+        result["lines"] = [
+            {
+                "id": line.id,
+                "position": line.position,
+                "code": line.code,
+                "device_id": line.device_id,
+                "description": line.description,
+                "quantity": line.quantity,
+                "unit": line.unit,
+                "unit_price": line.unit_price,
+                "amount": money(line.amount_cents),
+                "verification": verdicts.get(line.id),
+            }
+            for line in lines
+        ]
+        result["payments"] = [payment_view(p) for p in payments]
+        result["events"] = [
+            {
+                "id": e.id,
+                "kind": e.kind,
+                "actor": e.actor,
+                "data": e.data,
+                "created_at": iso(e.created_at),
+            }
+            for e in db.scalars(
+                select(Event)
+                .where(Event.invoice_id == invoice.id)
+                .order_by(Event.created_at, Event.id)
+            )
+        ]
+        result["verification"] = run_view(db, run) if run else None
+    return result
