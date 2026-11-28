@@ -1,7 +1,17 @@
 {
   "meta": {
     "title": "Apodeixi",
-    "description": "Nicosia pays contractors only for work confirmed by city sensors."
+    "description": "Nicosia pays contractors only for work confirmed by city sensors.",
+    "pages": {
+      "public": "Public spending",
+      "officerInbox": "Invoices",
+      "officerInvoice": "Invoice",
+      "contractorInvoices": "My invoices",
+      "contractorInvoice": "My invoice",
+      "login": "Sign in",
+      "reset": "Reset demo",
+      "notFound": "Page not found"
+    }
   },
   "common": {
     "brand": "Apodeixi",
@@ -354,7 +364,6 @@
     "legend": "filled = working · outline = not working · dashed = no data",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
-    "loadFailed": "The figures could not be loaded. Please try again in a moment.",
     "empty": "No payments published for {month}.",
     "paid": "In {month}, Nicosia paid <green>{amount}</green> to contractors.",
     "notPaid": "<strong>{amount}</strong> of claimed work wasn't confirmed by sensors, so it wasn't paid.",
@@ -375,7 +384,10 @@
     "step3Title": "City pays only what's confirmed",
     "step3Text": "Work the sensors cannot confirm is not paid.",
     "stepNumber": "{number}. {title}",
-    "notApproved": "<strong>{amount}</strong> confirmed by sensors was not approved for payment by the officer."
+    "notApproved": "<strong>{amount}</strong> confirmed by sensors was not approved for payment by the officer.",
+    "headlineNoCount": "City sensors check the work Nicosia pays for.",
+    "unavailable": "Figures are temporarily unavailable. They will appear here as soon as the server answers.",
+    "monthSwitcher": "Month"
   },
   "login": {
     "title": "Sign in",

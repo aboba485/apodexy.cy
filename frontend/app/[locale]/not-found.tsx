@@ -3,10 +3,13 @@ import { Dot } from "@/components/Dots";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Wordmark } from "@/components/Wordmark";
 import { Link } from "@/i18n/navigation";
+import { pageTitle } from "@/i18n/pageTitle";
 import type { NightState } from "@/lib/api/types";
 
 /** A row of lamps with one that stayed dark: the address that leads nowhere. */
 const LAMPS: NightState[] = ["lit", "lit", "dark", "lit", "lit"];
+
+export const generateMetadata = pageTitle("notFound");
 
 /** Shown for every address that matches no page, in the language of the address. */
 export default async function NotFound() {

@@ -26,7 +26,8 @@ export function generateStaticParams() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("meta");
-  return { title: t("title"), description: t("description") };
+  // A page gives its own title (i18n/pageTitle.ts); the brand follows it.
+  return { title: { default: t("title"), template: `%s · ${t("title")}` }, description: t("description") };
 }
 
 export default async function LocaleLayout({ children }: { children: ReactNode }) {

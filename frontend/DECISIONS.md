@@ -71,7 +71,8 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - The euro sign in the amount field sits where the language writes it: before the number in English, after it in Greek ("680,00 €"). Format.euroAfter decides.
 
 ## Navigation
-- Unknown addresses show a branded, localized not-found page on the night colour (app/[locale]/not-found.tsx) with HTTP 404; a catch-all page under each language routes every unmatched path to it.
+- Every page has its own title in the language of the address, followed by the brand ("Invoices · Apodeixi", "Τιμολόγια · Apodeixi"): messages meta.pages, set through i18n/pageTitle.ts. Invoice pages are titled generically ("Invoice"): the invoice number is known only after the API answers.
+- Unknown addresses show a branded, localized not-found page on the night colour (app/[locale]/not-found.tsx) with HTTP 404; a catch-all page under each language routes every unmatched path to it. Known limit: for an unmatched path the server answers 404 with an empty shell and the browser draws the page, so without JavaScript it is blank (the status and noindex are still correct).
 - Demo mode on a phone: the role switcher is one button that opens the same three roles (a row of three from 768 px up). Without demo mode the header shows the user and Sign out as before.
 - A demo sign-in that fails (RoleLink) says why in a floating alert and stays on the page.
 
@@ -136,6 +137,9 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Counts come from city_status in the public summary: one entry per service with total, active, faulty and silent. The headline number is their sum. Column widths follow the device counts so the dots are equally dense.
 - The hero and its h1 sit inside main.
 - Empty month: one line; switcher only moves between months with data.
+- The month is part of the address: /public?month=2026-11. The arrows are links, so a month can be shared, reloaded and reached with the back button. No month in the address means the current month; an unreadable one is ignored.
+- The page does not depend on the API to say what it is: the h1, the explanation and "How it works" are in the first HTML (the static shell). While the figures load the headline has no count; when the server does not answer the page says "Figures are temporarily unavailable" and keeps asking.
+- Next step, not done in this pass: render /public on the server with revalidation, so the figures themselves are in the first HTML for search engines and slow phones. Today the figures arrive with the first answer from the API in the browser.
 - Money that was not paid is split by reason: not_confirmed_amount (the sensors did not confirm the work) and not_approved_amount (the sensors confirmed it, the officer still did not approve it). The page says the two in separate sentences; the second appears only when it is above zero. invoiced = paid + not confirmed + not approved.
 
 ## Officer inbox
@@ -148,3 +152,14 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Cameras and info screens: an illustrative example SLA, not a real contract term: offline on at most one day of the period still counts as confirmed.
 - The demo contractor is the lighting one, so bin and camera cards exist on the officer side only.
 - Cameras: Nicosia Security Systems Ltd, contract NIC-CCTV-2026-002, €45 per camera per two-week period. CAM-2026-0011 (18–31 Oct) is paid; CAM-2026-0012 (1–14 Nov) awaits a decision with Stasikratous cam18 offline on 3 days.
+
+## Waiting for the contract
+Nothing below was guessed into the UI; each item has one marked place in the code and changes there when the backend's contract (AGENTS.md) settles it.
+- Auth paths. httpApi uses /api/auth/session, /api/auth/sign-in and /api/auth/sign-out provisionally (marked CONTRACT in lib/api/httpApi.ts).
+- Cookie or token sessions. httpApi sends cookies (credentials: include) and no Authorization header. A token session needs storage and a header in the one `call` function.
+- CSRF. csrfHeaders in httpApi returns nothing until the contract names the header and where its value comes from.
+- Money format. Assumed integer cents, or a decimal string (lib/api/wire.ts).
+- Error shape. Assumed { "error": { "code", "message" } } or { "detail" }; only the HTTP status decides what the user reads.
+- Totals. The officer's "This month" strip is summed from the inbox list (TODO in InvoiceInbox.tsx); it needs a month-totals endpoint. The public page already takes its totals from the API, including not_confirmed_amount and not_approved_amount.
+- Texts written by the system: agent summaries and line descriptions arrive in one language. The frontend sends Accept-Language with every request and shows what it gets.
+- The financing bank as a party on every offer (FinancingOffer.bank), with names per language.

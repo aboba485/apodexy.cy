@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Dot } from "@/components/Dots";
@@ -6,13 +5,10 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { LoginForm } from "@/components/LoginForm";
 import { Wordmark } from "@/components/Wordmark";
 import { Link } from "@/i18n/navigation";
+import { pageTitle } from "@/i18n/pageTitle";
 import { DEMO_MODE } from "@/lib/config";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("login");
-  const tc = await getTranslations("common");
-  return { title: `${t("title")} · ${tc("brand")}` };
-}
+export const generateMetadata = pageTitle("login");
 
 /** Sign in, on the night colour. A row of lit lamps is the only ornament. */
 export default async function LoginPage() {
