@@ -1,0 +1,39 @@
+name: Backend and frontend contract
+
+on:
+  push:
+    branches: [main, codex/backend-agent]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          # 3.13, the version docs/openapi.json was generated with: the name of status 422 in the
+          # document comes from Python's http module and changed in 3.13 ("Unprocessable Content").
+          python-version: '3.13'
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: integration/frontend/package-lock.json
+      - run: python -m pip install -r requirements-dev.txt
+      - run: make check PYTHON=python
+      - run: make frontend-check
+      - name: Install merged frontend when present
+        if: hashFiles('frontend/package-lock.json') != ''
+        run: npm --prefix frontend ci --no-audit --no-fund
+      - name: Check merged frontend when present
+        if: hashFiles('frontend/package-lock.json') != ''
+        run: |
+          npm --prefix frontend run lint
+          npm --prefix frontend run build
