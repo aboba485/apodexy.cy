@@ -23,9 +23,9 @@ import type {
 import {
   ADVANCE_RATE,
   BANK_NAME,
+  CITY_STATUS,
   FEE_RATE,
   OFFICER_NAME,
-  STREET_LIGHTS,
   advanceReference,
   buildSeed,
   paymentReference,
@@ -310,7 +310,7 @@ export const mockApi: Api = {
     const summary: PublicSummary = {
       month,
       months,
-      street_lights: STREET_LIGHTS,
+      city_status: CITY_STATUS,
       invoiced_amount: invoiced,
       verified_amount: verified,
       paid_amount: paidTotal,

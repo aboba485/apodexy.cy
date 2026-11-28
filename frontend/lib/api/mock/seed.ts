@@ -4,7 +4,9 @@
  */
 
 import type {
+  CityServiceStatus,
   Evidence,
+  EvidenceKind,
   Invoice,
   InvoiceEvent,
   InvoiceLine,
@@ -12,6 +14,7 @@ import type {
   Party,
   Reading,
   ServiceType,
+  UptimeDay,
   Verdict,
   VerdictCounts,
 } from "../types";
@@ -31,10 +34,19 @@ export const CONTRACTOR_SIGNAGE: Party = {
   id: "ctr-signage",
   name: "Ledra Digital Displays Ltd",
 };
+export const CONTRACTOR_SECURITY: Party = {
+  id: "ctr-security",
+  name: "Nicosia Security Systems Ltd",
+};
 export const CUSTOMER: Party = { id: "nicosia", name: "Nicosia Municipality" };
 
-/** Last night's state of the 240 connected street lights (static, for the public page). */
-export const STREET_LIGHTS = { connected: 240, lit: 214, dark: 3, silent: 23 };
+/** Current state of the devices of each service on the city platform (static, for the public page). */
+export const CITY_STATUS: CityServiceStatus[] = [
+  { service_type: "lighting", total: 240, active: 214, faulty: 3, silent: 23 },
+  { service_type: "waste", total: 139, active: 92, faulty: 0, silent: 47 },
+  { service_type: "camera", total: 31, active: 31, faulty: 0, silent: 0 },
+  { service_type: "info_screen", total: 15, active: 15, faulty: 0, silent: 0 },
+];
 export const BANK_NAME = "Bank of Cyprus";
 export const OFFICER_NAME = "Eleni Georgiou, Finance Officer";
 export const AGENT_NAME = "Apodeixi agent";
@@ -111,7 +123,7 @@ function lightEvidence(spec: LightSpec, periodEnd: string, verifiedDay: string):
   const [ey, em, ed] = parseYmd(addDays(periodEnd, 1));
   const cutoff = nic(ey, em, ed);
   const dates = dayRange(addDays(periodEnd, 1 - NIGHTS_BEFORE_CUTOFF), addDays(verifiedDay, -1));
-  const base = { kind: "light" as const, cutoff, readings: [], pickups: [] };
+  const base = { kind: "light" as const, cutoff, days: [], readings: [], pickups: [] };
 
   if (spec.verdict === "no_data") {
     // Like the real YL1508: silent since 19 Feb 2026, its last value is stale.
@@ -194,6 +206,7 @@ function binEvidence(
     kind: "bin",
     cutoff,
     nights: [],
+    days: [],
     readings,
     pickups: spec.pickup
       ? [{ ts: spec.pickup.at, level_before: spec.pickup.before, level_after: spec.pickup.after }]
@@ -204,30 +217,36 @@ function binEvidence(
   };
 }
 
-interface ScreenSpec {
+type UptimeKind = Extract<EvidenceKind, "camera" | "screen">;
+
+interface UptimeSpec {
   device: string;
-  /** Days of the period on which the screen was offline. */
+  /** Days of the period (1 = the first day) on which the device was offline. */
   offlineDays?: number[];
 }
 
-/** Info screens: one entry per day of the period (lit = online, dark = offline). */
-function screenEvidence(spec: ScreenSpec, periodStart: string, periodEnd: string): Evidence {
+/** Cameras and info screens: one entry per day of the period. */
+function uptimeEvidence(kind: UptimeKind, spec: UptimeSpec, periodStart: string, periodEnd: string): Evidence {
   const [ey, em, ed] = parseYmd(addDays(periodEnd, 1));
   const offline = new Set(spec.offlineDays ?? []);
-  const nights: NightReading[] = dayRange(periodStart, periodEnd).map((night, i) => ({
-    night,
-    state: offline.has(i + 1) ? "dark" : "lit",
+  const days: UptimeDay[] = dayRange(periodStart, periodEnd).map((day, i) => ({
+    day,
+    state: offline.has(i + 1) ? "offline" : "online",
   }));
-  const down = offline.size > 0 && offline.has(nights.length);
+  const down = offline.has(days.length);
+  // The city platform reports cameras as connected or not, info screens as healthy or not.
+  const up = kind === "camera" ? "CONNECTED" : "HEALTHY";
+  const lost = kind === "camera" ? "DISCONNECTED" : "UNREACHABLE";
   return {
-    kind: "screen",
+    kind,
     cutoff: nic(ey, em, ed),
-    nights,
+    nights: [],
+    days,
     readings: [],
     pickups: [],
     last_data_ts: nic(ey, em, ed, 8, 5),
-    latest_value: `state = ${down ? "UNREACHABLE" : "HEALTHY"}`,
-    platform_state: down ? "Offline" : "Healthy",
+    latest_value: `state = ${down ? lost : up}`,
+    platform_state: down ? "Offline" : kind === "camera" ? "Connected" : "Healthy",
   };
 }
 
@@ -390,22 +409,26 @@ function binLines(
   }));
 }
 
-function screenLines(
+/** Illustrative service level for cameras and info screens: offline on at most one day of the period. */
+const UPTIME_ALLOWANCE_DAYS = 1;
+
+function uptimeLines(
   invoiceNumber: string,
-  specs: ScreenSpec[],
+  kind: UptimeKind,
+  description: string,
+  specs: UptimeSpec[],
   periodStart: string,
   periodEnd: string,
 ): InvoiceLine[] {
   return specs.map((spec, i) => ({
     id: `${invoiceNumber.toLowerCase()}-${i + 1}`,
     device_id: spec.device,
-    description: "Info screen maintenance",
+    description,
     quantity: 1,
     unit_price: 45,
     amount: 45,
-    // Illustrative service level: the screen may be offline on at most one day of the period.
-    verdict: (spec.offlineDays?.length ?? 0) > 1 ? "not_confirmed" : "confirmed",
-    evidence: screenEvidence(spec, periodStart, periodEnd),
+    verdict: (spec.offlineDays?.length ?? 0) > UPTIME_ALLOWANCE_DAYS ? "not_confirmed" : "confirmed",
+    evidence: uptimeEvidence(kind, spec, periodStart, periodEnd),
   }));
 }
 
@@ -417,6 +440,12 @@ const BINS = [
 const SCREENS = [
   "Eleftheria Square 1", "Ledra Street 2", "Makariou Avenue 3",
   "Old Town Hall 4", "Stasikratous 5", "Solomou Square 6",
+];
+
+/** Cameras, named as on the city platform. */
+const CAMERAS = [
+  "Kyriakou Matsi cam08", "Stasikratous cam18", "Ledra cam03", "Eleftheria Square cam11",
+  "Makariou cam21", "Onasagorou cam05", "Solomou Square cam14", "Rigenis cam27",
 ];
 
 interface WeekSpec {
@@ -659,8 +688,10 @@ export function buildSeed(): Invoice[] {
     periodStart: ymd(2026, 10, 16),
     periodEnd: ymd(2026, 10, 31),
     receivedAt: nic(2026, 11, 3, 9, 20),
-    lines: screenLines(
+    lines: uptimeLines(
       "IS-2026-0006",
+      "screen",
+      "Info screen maintenance",
       SCREENS.map((device, i) => (i === 2 ? { device, offlineDays: [9] } : { device })),
       ymd(2026, 10, 16),
       ymd(2026, 10, 31),
@@ -676,8 +707,10 @@ export function buildSeed(): Invoice[] {
     periodStart: ymd(2026, 11, 1),
     periodEnd: ymd(2026, 11, 15),
     receivedAt: nic(2026, 11, 17, 9, 5),
-    lines: screenLines(
+    lines: uptimeLines(
       "IS-2026-0007",
+      "screen",
+      "Info screen maintenance",
       SCREENS.map((device, i) => (i === 4 ? { device, offlineDays: [6, 7, 8, 9, 10, 11] } : { device })),
       ymd(2026, 11, 1),
       ymd(2026, 11, 15),
@@ -687,9 +720,54 @@ export function buildSeed(): Invoice[] {
     history: { paid: { approvedAt: nic(2026, 11, 18, 14, 0), paidAt: nic(2026, 11, 20, 9, 45) } },
   });
 
+  // --- Cameras, fourth contractor: one paid invoice and one awaiting decision.
+  const camerasPaid = makeInvoice({
+    number: "CAM-2026-0011",
+    contractor: CONTRACTOR_SECURITY,
+    contractNumber: "NIC-CCTV-2026-002",
+    serviceType: "camera",
+    periodStart: ymd(2026, 10, 18),
+    periodEnd: ymd(2026, 10, 31),
+    receivedAt: nic(2026, 11, 3, 14, 10),
+    lines: uptimeLines(
+      "CAM-2026-0011",
+      "camera",
+      "Camera maintenance",
+      CAMERAS.map((device, i) => (i === 5 ? { device, offlineDays: [4] } : { device })),
+      ymd(2026, 10, 18),
+      ymd(2026, 10, 31),
+    ),
+    summary: "All 8 cameras met the service level. Onasagorou cam05 was offline on one day, within the allowance.",
+    history: { paid: { approvedAt: nic(2026, 11, 4, 16, 20), paidAt: nic(2026, 11, 6, 11, 0) } },
+  });
+  const camerasAwaiting = makeInvoice({
+    number: "CAM-2026-0012",
+    contractor: CONTRACTOR_SECURITY,
+    contractNumber: "NIC-CCTV-2026-002",
+    serviceType: "camera",
+    periodStart: ymd(2026, 11, 1),
+    periodEnd: ymd(2026, 11, 14),
+    receivedAt: nic(2026, 11, 28, 8, 40),
+    lines: uptimeLines(
+      "CAM-2026-0012",
+      "camera",
+      "Camera maintenance",
+      CAMERAS.map((device, i) => {
+        if (i === 1) return { device, offlineDays: [6, 7, 8] };
+        if (i === 2) return { device, offlineDays: [11] };
+        return { device };
+      }),
+      ymd(2026, 11, 1),
+      ymd(2026, 11, 14),
+    ),
+    summary:
+      "7 of 8 cameras met the service level. Stasikratous cam18 was offline on 3 of 14 days, so its maintenance is not confirmed.",
+  });
+
   return [
     demo,
     fullyVerified,
+    camerasAwaiting,
     rejected,
     paidLights,
     paidLightsLate,
@@ -698,6 +776,7 @@ export function buildSeed(): Invoice[] {
     wasteWeek3,
     screensOctober,
     screensNovember,
+    camerasPaid,
     paidOctober,
   ];
 }

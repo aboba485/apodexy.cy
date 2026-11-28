@@ -6,6 +6,7 @@ import { AmountChange } from "@/components/AmountChange";
 import { ErrorState, LoadingState } from "@/components/AppShell";
 import { FinancedBadge, StatusBadge, VerificationBadge } from "@/components/badges";
 import { LineDots } from "@/components/Dots";
+import { ServiceIcon } from "@/components/services";
 import { api } from "@/lib/api";
 import type { InvoiceListItem } from "@/lib/api/types";
 import { currentMonth, formatEURRound, formatMonthName, formatPeriod, plural, toYmd } from "@/lib/format";
@@ -118,7 +119,13 @@ export default function OfficerInboxPage() {
                 >
                   {/* Invoices awaiting a decision carry a night-coloured left edge. */}
                   <td className={`py-3 pl-4 pr-3 ${open ? "border-l-4 border-night font-semibold" : "border-l-4 border-transparent"}`}>
-                    {inv.contractor.name}
+                    <span className="flex items-center gap-2.5">
+                      <ServiceIcon type={inv.service_type} className={`h-4 w-4 ${closed ? "text-silent" : "text-ink"}`} />
+                      {/* Long names end in an ellipsis on a narrow screen; the full name is in the tooltip. */}
+                      <span className="max-w-44 truncate min-[1600px]:max-w-none" title={inv.contractor.name}>
+                        {inv.contractor.name}
+                      </span>
+                    </span>
                   </td>
                   <td className="px-3 py-3">
                     <Link

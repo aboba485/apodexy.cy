@@ -19,11 +19,19 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 
 ## Dates
 - Always day and month ("13 Nov"); ranges "13–19 Nov 2026". One shared formatter.
+- All date formatting lives in lib/format.ts; components never format dates themselves.
+- Night-panel axis: every column stacks the day over its month ("16" over "Nov"), so 12 or more columns fit at 1280 px and a window crossing months labels itself.
+- Night-panel header: "Nights 16–27 Nov 2026", with the key on the same line.
+- Date with time: "21 Nov, 03:00".
 
 ## Evidence views
 - Street lights: full night panel on officer AND contractor screens; axis and deadline line as in 6edbad1. The compact strip in the contractor table (81b48a7) is rejected.
 - Waste collection: as in the first build — mini fill-level chart per line in the lines table with "73% → 8%". No dark panel, no night grid.
 - Cameras / info screens: uptime strip, one segment per day.
+- The mapping lives in components/evidence/EvidenceView.tsx. A service has either a dark panel above the lines table (lights, cameras, info screens) or a small chart inside each table row (bins). Screens render EvidenceView and LinesTable and never check the service.
+- Uptime strip: online = confirmed green, offline = silent grey, no data = dashed outline. Dates at both ends of the axis, each day in the tooltip ("9 Nov · Offline"), row note "11 of 14 days online" (cameras) or "9 of 15 days healthy" (info screens). No entrance animation.
+- Bin chart: the "73% → 8%" label sits to the upper right of the collection point, where the level is always low, so it never crosses the line. Text stays at 13 px.
+- Data shape: Evidence carries nights (lights), days (cameras, info screens) and readings + pickups (bins); the unused ones are empty.
 
 ## Amounts and copy
 - Headlines and buttons without cents; tables and payment order with cents.
@@ -33,4 +41,18 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Contractor names shown; no per-line reasons; no red.
 - Seeded so a fresh browser sees a full November.
 - Hero covers all four services; counts from data.
+- Counts come from city_status in the public summary: one entry per service with total, active, faulty and silent. The headline number is their sum. Column widths follow the device counts so the dots are equally dense.
+- The hero and its h1 sit inside main.
 - Empty month: one line; switcher only moves between months with data.
+
+## Officer inbox
+- A service icon starts each row. Contractor names truncate with an ellipsis below 1600 px; the full name is in the tooltip.
+- Invoices are ordered by decision state, then newest first, so the four services interleave.
+
+## Mock data
+- Illustrative service level for cameras and info screens: offline on at most one day of the period.
+- Cameras: Nicosia Security Systems Ltd, contract NIC-CCTV-2026-002, €45 per camera per two-week period. CAM-2026-0011 (18–31 Oct) is paid; CAM-2026-0012 (1–14 Nov) awaits a decision with Stasikratous cam18 offline on 3 days.
+
+## Open questions
+- The header chip says "740 sensors" while the public hero counts 425 devices in the four services. Both are mock figures; the chip text is still a literal in AppShell.
+- Workspace names in the header (municipality, demo contractor) are literals in AppShell, not data.

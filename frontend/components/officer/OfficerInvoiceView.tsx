@@ -6,8 +6,8 @@ import { useParams } from "next/navigation";
 import { ErrorState, LoadingState, Panel } from "@/components/AppShell";
 import { FinancedBadge, StatusBadge, VerificationBadge } from "@/components/badges";
 import { EventHistory } from "@/components/EventHistory";
+import { EvidenceView } from "@/components/evidence/EvidenceView";
 import { LinesTable } from "@/components/LinesTable";
-import { NightPanel } from "@/components/NightPanel";
 import { TotalsBar } from "@/components/TotalsBar";
 import { api } from "@/lib/api";
 import { amountsByVerdict } from "@/lib/evidence";
@@ -83,8 +83,8 @@ export function OfficerInvoiceView() {
 
       <div className="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]">
         <div className="grid min-w-0 gap-5">
-          {/* Night panel: every line on one shared date axis */}
-          <NightPanel lines={invoice.lines} animate />
+          {/* Sensor evidence for the whole invoice, in the view of its service */}
+          <EvidenceView lines={invoice.lines} animate />
 
           {/* Agent summary */}
           <div>

@@ -28,15 +28,14 @@ export type FinancingStatus = "offered" | "accepted" | "paid" | "repaid";
 
 export type ServiceType = "lighting" | "waste" | "camera" | "info_screen";
 
-/** light: one entry per night. bin: fill-level series. screen: one entry per day of the period. */
-export type EvidenceKind = "light" | "bin" | "screen";
+/** light: one entry per night. bin: fill-level series. camera / screen: one entry per day of the period. */
+export type EvidenceKind = "light" | "bin" | "camera" | "screen";
 
 export type NightState = "lit" | "dark" | "no_data";
 
 /**
  * What a street light did during one night. Lights are off by day by design,
  * so only the night tells whether a repair worked.
- * Info screens reuse the shape with one entry per day: lit = online, dark = offline.
  */
 export interface NightReading {
   /** YYYY-MM-DD: the evening the night starts on. */
@@ -44,6 +43,15 @@ export interface NightReading {
   state: NightState;
   /** Typical power draw that night, if the device reported it. */
   watts?: number;
+}
+
+export type UptimeState = "online" | "offline" | "no_data";
+
+/** Whether a camera or an info screen was connected and working on one day of the period. */
+export interface UptimeDay {
+  /** YYYY-MM-DD */
+  day: string;
+  state: UptimeState;
 }
 
 /** Bin fill level. */
@@ -65,11 +73,13 @@ export interface Evidence {
   kind: EvidenceKind;
   /** Repair cutoff (= end of the invoice period), ms UTC. */
   cutoff: number;
-  /** Lights: one entry per night. Info screens: one entry per day. Oldest first. Empty for bins. */
+  /** Lights: one entry per night, oldest first. Empty for other services. */
   nights: NightReading[];
-  /** Bins: fill-level series, oldest first. Empty for lights. */
+  /** Cameras and info screens: one entry per day of the period, oldest first. Empty for other services. */
+  days: UptimeDay[];
+  /** Bins: fill-level series, oldest first. Empty for other services. */
   readings: Reading[];
-  /** Bins: collections recorded by the sensor. Empty for lights. */
+  /** Bins: collections recorded by the sensor. Empty for other services. */
   pickups: Pickup[];
   /** Latest data the device sent at verification time, even outside the window. */
   last_data_ts: number | null;
@@ -191,11 +201,16 @@ export interface PublicPayment {
   jobs_confirmed: number;
 }
 
-/** Last night's state of the connected street lights, for the public page. */
-export interface StreetLightCount {
-  connected: number;
-  lit: number;
-  dark: number;
+/** How the devices of one service are doing right now, for the public page. */
+export interface CityServiceStatus {
+  service_type: ServiceType;
+  /** Devices of this service connected to the city platform. */
+  total: number;
+  /** Working and reporting (a street light that was on last night, a camera online). */
+  active: number;
+  /** Reporting, but not working (a street light that stayed dark). */
+  faulty: number;
+  /** Sending no data. */
   silent: number;
 }
 
@@ -204,7 +219,8 @@ export interface PublicSummary {
   month: string;
   /** Months that have published payments, oldest first (YYYY-MM). */
   months: string[];
-  street_lights: StreetLightCount;
+  /** One entry per service, in display order. */
+  city_status: CityServiceStatus[];
   invoiced_amount: number;
   verified_amount: number;
   paid_amount: number;

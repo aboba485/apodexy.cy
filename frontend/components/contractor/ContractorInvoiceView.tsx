@@ -6,8 +6,8 @@ import { useParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ErrorState, LoadingState } from "@/components/AppShell";
 import { StatusBadge } from "@/components/badges";
+import { EvidenceView } from "@/components/evidence/EvidenceView";
 import { LinesTable, PlainLinesTable } from "@/components/LinesTable";
-import { NightPanel } from "@/components/NightPanel";
 import { TotalsBar } from "@/components/TotalsBar";
 import { api } from "@/lib/api";
 import type { FinancingOffer, Invoice } from "@/lib/api/types";
@@ -188,8 +188,8 @@ export function ContractorInvoiceView() {
           </div>
         )}
 
-        {/* Lines: the same night dots as the officer sees, then one sentence per line */}
-        {!awaiting && <NightPanel lines={invoice.lines} />}
+        {/* The same sensor evidence as the officer sees, then one sentence per line */}
+        {!awaiting && <EvidenceView lines={invoice.lines} />}
         <div className="rounded-xl bg-paper">
           <h2 className="px-5 pb-1 pt-4 text-base font-semibold text-ink">
             Invoice lines <span className="font-normal text-silent">({invoice.lines.length})</span>
