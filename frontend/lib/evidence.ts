@@ -1,7 +1,7 @@
 /** Turns raw evidence into plain-English text. No verdict logic lives here. */
 
-import type { Evidence, InvoiceLine, Reading, Verdict } from "./api/types";
-import { formatDate, formatDay } from "./format";
+import type { Evidence, InvoiceLine, NightReading, Verdict } from "./api/types";
+import { formatDate, formatDay, toYmd } from "./format";
 
 export const VERDICT_ORDER: Record<Verdict, number> = {
   not_confirmed: 0,
@@ -24,51 +24,55 @@ export function amountsByVerdict(lines: InvoiceLine[]): Record<Verdict, number> 
   return totals;
 }
 
-export function isLampOn(value: Reading["value"]): boolean {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "number") return value > 0;
-  return ["true", "1", "on"].includes(value.trim().toLowerCase());
+/** The cutoff is the end of the last day of the work period: that day as YYYY-MM-DD. */
+export function cutoffDate(cutoff: number): string {
+  return toYmd(cutoff - 60_000);
 }
 
-export interface PickupPoint {
-  ts: number;
-  before: number;
-  after: number;
+/** Nights that start after the repair deadline: the ones that show whether the repair worked. */
+export function nightsAfterCutoff(nights: NightReading[], cutoff: number): NightReading[] {
+  const deadline = cutoffDate(cutoff);
+  return nights.filter((n) => n.night > deadline);
 }
 
-/** A pickup is a sharp drop in fill level between two consecutive readings. */
-export function findPickups(readings: Reading[], minDrop = 30): PickupPoint[] {
-  const pickups: PickupPoint[] = [];
-  for (let i = 1; i < readings.length; i++) {
-    const before = Number(readings[i - 1].value);
-    const after = Number(readings[i].value);
-    if (Number.isFinite(before) && Number.isFinite(after) && before - after >= minDrop) {
-      pickups.push({ ts: readings[i].ts, before, after });
-    }
-  }
-  return pickups;
+export const NIGHT_LABEL: Record<NightReading["state"], string> = {
+  lit: "Lit",
+  dark: "Dark",
+  no_data: "No data",
+};
+
+/** "62 W", with a non-breaking space so the unit never wraps onto its own line. */
+function formatWatts(watts: number): string {
+  return `${Math.round(watts)}\u00a0W`;
 }
 
-/** The cutoff is the end of the last day of the period: name that day. */
-function cutoffDay(evidence: Evidence): string {
-  return formatDay(evidence.cutoff - 60_000);
+/** "Night of 21 Nov · Lit · 62 W" */
+export function describeNight(night: NightReading): string {
+  const watts = night.watts !== undefined ? ` · ${formatWatts(night.watts)}` : "";
+  return `Night of ${formatDay(night.night)} · ${NIGHT_LABEL[night.state]}${watts}`;
 }
 
-/** One line of evidence, e.g. "Repaired by 20 Nov · Lamp OFF after repair · last reading 26 Nov". */
+function isOffline(ev: Evidence): boolean {
+  return ev.platform_state?.trim().toLowerCase() === "offline";
+}
+
+/** One line of evidence, e.g. "Repaired by 20 Nov · Dark at night after repair · 4 W, offline · last reading 28 Nov". */
 export function describeEvidence(line: InvoiceLine): string {
   const ev = line.evidence;
   const last = ev.last_data_ts;
+  const deadline = formatDay(cutoffDate(ev.cutoff));
 
   if (ev.kind === "bin") {
-    const pickups = findPickups(ev.readings);
-    if (line.verdict === "confirmed" && pickups.length > 0) {
-      const p = pickups[pickups.length - 1];
-      return `Collected ${formatDay(p.ts)} · fill level ${p.before}% → ${p.after}%`;
+    if (line.verdict === "confirmed" && ev.pickups.length > 0) {
+      const p = ev.pickups[ev.pickups.length - 1];
+      return `Collected ${formatDay(p.ts)} · fill level ${p.level_before}% → ${p.level_after}%`;
     }
     if (line.verdict === "no_data") {
-      return last ? `No sensor data since ${formatDate(last)} · collection cannot be checked` : "No sensor data · collection cannot be checked";
+      return last
+        ? `No sensor data since ${formatDate(last)} · collection cannot be checked`
+        : "No sensor data · collection cannot be checked";
     }
-    return `No collection recorded by ${cutoffDay(ev)} · fill level kept rising`;
+    return `No collection recorded by ${deadline} · fill level kept rising`;
   }
 
   if (line.verdict === "no_data") {
@@ -76,15 +80,24 @@ export function describeEvidence(line: InvoiceLine): string {
       ? `No sensor data since ${formatDate(last)} · repair cannot be checked`
       : "No sensor data · repair cannot be checked";
   }
-  const state = line.verdict === "confirmed" ? "Lamp ON after repair" : "Lamp OFF after repair";
-  const lastText = last ? ` · last reading ${formatDay(last)}` : "";
-  return `Repaired by ${cutoffDay(ev)} · ${state}${lastText}`;
+
+  const parts = [`Repaired by ${deadline}`];
+  parts.push(line.verdict === "confirmed" ? "Lit at night after repair" : "Dark at night after repair");
+  const measured = nightsAfterCutoff(ev.nights, ev.cutoff).filter((n) => n.watts !== undefined);
+  const latest = measured[measured.length - 1];
+  if (latest?.watts !== undefined) {
+    parts.push(`${formatWatts(latest.watts)}${isOffline(ev) ? ", offline" : ""}`);
+  } else if (isOffline(ev)) {
+    parts.push("offline");
+  }
+  if (last) parts.push(`last reading ${formatDay(last)}`);
+  return parts.join(" · ");
 }
 
 /** Raw values behind the verdict, for tooltips only. */
 export function rawEvidence(line: InvoiceLine): string {
   const ev = line.evidence;
-  const key = ev.kind === "bin" ? "level" : "last_lamp_status";
   const last = ev.last_data_ts ? new Date(ev.last_data_ts).toISOString() : "never";
-  return `${line.device_id}: ${key} = ${ev.latest_value ?? "n/a"} at ${last} · verdict = ${line.verdict} · ${ev.readings.length} readings in window`;
+  const state = ev.platform_state ? ` · state = ${ev.platform_state}` : "";
+  return `${line.device_id}: ${ev.latest_value ?? "n/a"} at ${last}${state} · verdict = ${line.verdict}`;
 }

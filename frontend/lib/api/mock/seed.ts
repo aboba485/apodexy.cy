@@ -8,6 +8,7 @@ import type {
   Invoice,
   InvoiceEvent,
   InvoiceLine,
+  NightReading,
   Party,
   Reading,
   ServiceType,
@@ -16,7 +17,6 @@ import type {
 } from "../types";
 
 const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
 
 export const CONTRACTOR_LIGHTING: Party = {
   id: "ctr-lighting",
@@ -34,9 +34,10 @@ export const AGENT_NAME = "Apodeixi agent";
 export const ADVANCE_RATE = 0.95;
 export const FEE_RATE = 0.01;
 
-/** Nicosia wall-clock time (winter, UTC+2) to ms UTC. */
+/** Nicosia wall-clock time to ms UTC (UTC+3 in summer time, UTC+2 otherwise; 2026 dates). */
 function nic(y: number, m: number, d: number, h = 0, min = 0): number {
-  return Date.UTC(y, m - 1, d, h - 2, min);
+  const summer = (m > 3 && m < 10) || (m === 3 && d >= 29) || (m === 10 && d < 25);
+  return Date.UTC(y, m - 1, d, h - (summer ? 3 : 2), min);
 }
 
 function iso(ms: number): string {
@@ -45,6 +46,24 @@ function iso(ms: number): string {
 
 function ymd(y: number, m: number, d: number): string {
   return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+function parseYmd(day: string): [number, number, number] {
+  const [y, m, d] = day.split("-").map(Number);
+  return [y, m, d];
+}
+
+function addDays(day: string, delta: number): string {
+  const [y, m, d] = parseYmd(day);
+  const date = new Date(Date.UTC(y, m - 1, d + delta));
+  return ymd(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+}
+
+/** Every date from `first` to `last`, inclusive. */
+function dayRange(first: string, last: string): string[] {
+  const days: string[] = [];
+  for (let day = first; day <= last; day = addDays(day, 1)) days.push(day);
+  return days;
 }
 
 function hash(text: string): number {
@@ -67,60 +86,68 @@ function prng(seed: string): () => number {
   };
 }
 
-// ---------------------------------------------------------------- readings
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+// ---------------------------------------------------------------- evidence
+
+/** Typical draw of a working lamp, by lamp model. */
+const LAMP_WATTS = [54, 58, 60, 62, 82];
+const NIGHTS_BEFORE_CUTOFF = 5;
 
 interface LightSpec {
   device: string;
   verdict: Verdict;
-  /** Hours of lost connection before the repair (drawn as a grey gap). */
-  gapHours?: number;
+  /** One night with no connection before the repair (drawn grey). */
+  lostNight?: boolean;
 }
 
-function lightEvidence(
-  spec: LightSpec,
-  windowStart: number,
-  windowEnd: number,
-  cutoff: number,
-): Evidence {
+/**
+ * Street lights are off by day by design, so the evidence is one entry per night:
+ * from 5 nights before the repair cutoff up to the night before verification.
+ */
+function lightEvidence(spec: LightSpec, periodEnd: string, verifiedDay: string): Evidence {
+  const [ey, em, ed] = parseYmd(addDays(periodEnd, 1));
+  const cutoff = nic(ey, em, ed);
+  const dates = dayRange(addDays(periodEnd, 1 - NIGHTS_BEFORE_CUTOFF), addDays(verifiedDay, -1));
+  const base = { kind: "light" as const, cutoff, readings: [], pickups: [] };
+
   if (spec.verdict === "no_data") {
-    // Like the real YL1508: silent since 19 Feb 2026, last value is stale.
+    // Like the real YL1508: silent since 19 Feb 2026, its last value is stale.
     return {
-      kind: "light",
-      window_start: windowStart,
-      window_end: windowEnd,
-      cutoff,
-      readings: [],
+      ...base,
+      nights: dates.map((night): NightReading => ({ night, state: "no_data" })),
       last_data_ts: 1771476557889,
-      latest_value: "False",
+      latest_value: "last_lamp_status = False",
+      platform_state: null,
     };
   }
-  const rnd = prng(spec.device);
-  // Confirmed lamps come back on 0.5 to 4.5 days before the cutoff.
-  const repairedAt =
-    spec.verdict === "confirmed" ? cutoff - (0.5 + rnd() * 4) * DAY : null;
-  const gapStart = spec.gapHours
-    ? windowStart + (0.3 + rnd() * 0.5) * DAY
-    : null;
-  const gapEnd = gapStart && spec.gapHours ? gapStart + spec.gapHours * HOUR : null;
-  // The unconfirmed lamp stops a little earlier so "last reading" differs.
-  const lastTs = spec.verdict === "not_confirmed" ? windowEnd - 13 * HOUR : windowEnd - HOUR;
 
-  const readings: Reading[] = [];
-  for (let t = windowStart + HOUR; t <= lastTs; t += 3 * HOUR) {
-    const ts = Math.round(t + (rnd() - 0.5) * 40 * 60_000);
-    if (gapStart && gapEnd && ts > gapStart && ts < gapEnd) continue;
-    const on = repairedAt !== null && ts >= repairedAt;
-    readings.push({ ts, value: on ? "True" : "False" });
-  }
-  const last = readings[readings.length - 1];
+  const rnd = prng(spec.device);
+  const nominal = LAMP_WATTS[Math.floor(rnd() * LAMP_WATTS.length)];
+  const standby = 4.1 + rnd() * 0.2; // a dead lamp still draws about 4 W
+  // A confirmed lamp is dark for the first 1-4 nights, then lit from the repair on.
+  const darkNights = spec.verdict === "confirmed" ? 1 + Math.floor(rnd() * 4) : dates.length;
+  const lostIndex = spec.lostNight ? Math.floor(rnd() * darkNights) : -1;
+
+  const nights: NightReading[] = dates.map((night, i) => {
+    if (i === lostIndex) return { night, state: "no_data" };
+    const lit = i >= darkNights;
+    const watts = round1((lit ? nominal : standby) + (rnd() - 0.5) * (lit ? 0.6 : 0.2));
+    return { night, state: lit ? "lit" : "dark", watts };
+  });
+
+  // The last message comes at dawn after the last night.
+  const [vy, vm, vd] = parseYmd(verifiedDay);
+  const lastTs = nic(vy, vm, vd, 5, 44 + Math.floor(rnd() * 10));
+  const last = nights[nights.length - 1];
+  const dead = spec.verdict === "not_confirmed";
   return {
-    kind: "light",
-    window_start: windowStart,
-    window_end: windowEnd,
-    cutoff,
-    readings,
-    last_data_ts: last ? last.ts : null,
-    latest_value: last ? String(last.value) : null,
+    ...base,
+    nights,
+    last_data_ts: lastTs,
+    // A dead lamp keeps claiming it is lit: the low power draw and the platform state give it away.
+    latest_value: `last_lamp_status = True, ${last.watts} W`,
+    platform_state: dead ? "Offline" : "Dimmed",
   };
 }
 
@@ -145,8 +172,8 @@ function binEvidence(
     for (let t = windowStart + HOUR; t <= windowEnd - HOUR; t += step) {
       const level =
         t < at
-          ? before - (at - t) * ratePerHour / HOUR
-          : after + (t - at) * ratePerHour / HOUR;
+          ? before - ((at - t) * ratePerHour) / HOUR
+          : after + ((t - at) * ratePerHour) / HOUR;
       readings.push({ ts: t, value: Math.max(2, Math.min(100, Math.round(level))) });
     }
     // The readings around the pickup carry the exact before / after levels.
@@ -156,19 +183,22 @@ function binEvidence(
   } else {
     const startLevel = 38 + Math.round(rnd() * 10);
     for (let t = windowStart + HOUR; t <= windowEnd - HOUR; t += step) {
-      const level = startLevel + (t - windowStart) * ratePerHour / HOUR;
+      const level = startLevel + ((t - windowStart) * ratePerHour) / HOUR;
       readings.push({ ts: t, value: Math.min(100, Math.round(level)) });
     }
   }
   const last = readings[readings.length - 1];
   return {
     kind: "bin",
-    window_start: windowStart,
-    window_end: windowEnd,
     cutoff,
+    nights: [],
     readings,
+    pickups: spec.pickup
+      ? [{ ts: spec.pickup.at, level_before: spec.pickup.before, level_after: spec.pickup.after }]
+      : [],
     last_data_ts: last.ts,
-    latest_value: String(last.value),
+    latest_value: `level = ${last.value}`,
+    platform_state: null,
   };
 }
 
@@ -297,9 +327,8 @@ export function advanceReference(invoiceNumber: string, atMs: number): string {
 function lightLines(
   invoiceNumber: string,
   specs: LightSpec[],
-  windowStart: number,
-  windowEnd: number,
-  cutoff: number,
+  periodEnd: string,
+  verifiedDay: string,
 ): InvoiceLine[] {
   return specs.map((spec, i) => ({
     id: `${invoiceNumber.toLowerCase()}-${i + 1}`,
@@ -309,7 +338,7 @@ function lightLines(
     unit_price: 85,
     amount: 85,
     verdict: spec.verdict,
-    evidence: lightEvidence(spec, windowStart, windowEnd, cutoff),
+    evidence: lightEvidence(spec, periodEnd, verifiedDay),
   }));
 }
 
@@ -332,10 +361,10 @@ function binLines(
   }));
 }
 
-const confirmed = (device: string, gapHours?: number): LightSpec => ({
+const confirmed = (device: string, lostNight?: boolean): LightSpec => ({
   device,
   verdict: "confirmed",
-  gapHours,
+  lostNight,
 });
 
 export function buildSeed(): Invoice[] {
@@ -347,27 +376,27 @@ export function buildSeed(): Invoice[] {
     serviceType: "lighting",
     periodStart: ymd(2026, 11, 1),
     periodEnd: ymd(2026, 11, 20),
-    receivedAt: nic(2026, 11, 27, 9, 12),
+    receivedAt: nic(2026, 11, 28, 9, 12),
     lines: lightLines(
       "INV-2026-0042",
       [
         confirmed("YL1015"),
         confirmed("YL1016"),
-        confirmed("YL1020", 14),
+        confirmed("YL1020", true),
         confirmed("YL1023"),
         confirmed("YL1031"),
         confirmed("YL1037"),
-        confirmed("YL1040", 9),
-        { device: "YL1042", verdict: "not_confirmed" },
+        confirmed("YL1040", true),
         confirmed("YL1044"),
+        // Dark at night after the repair: draws about 4 W, platform reports Offline.
+        { device: "YL1095", verdict: "not_confirmed" },
         { device: "YL1508", verdict: "no_data" },
       ],
-      nic(2026, 11, 16),
-      nic(2026, 11, 27, 9),
-      nic(2026, 11, 21),
+      ymd(2026, 11, 20),
+      ymd(2026, 11, 28),
     ),
     summary:
-      "8 of 10 repairs are confirmed by sensors. Light YL1042 is still off after the repair. YL1508 has sent no data since February, so the repair cannot be checked.",
+      "8 of 10 repairs are confirmed by sensors. Light YL1095 stays dark at night after the repair. YL1508 has sent no data since February, so the repair cannot be checked.",
   });
 
   // --- INV-2026-0043: fully verified, awaiting decision.
@@ -378,15 +407,14 @@ export function buildSeed(): Invoice[] {
     serviceType: "lighting",
     periodStart: ymd(2026, 11, 21),
     periodEnd: ymd(2026, 11, 25),
-    receivedAt: nic(2026, 11, 27, 16, 40),
+    receivedAt: nic(2026, 11, 28, 8, 5),
     lines: lightLines(
       "INV-2026-0043",
       ["YL1051", "YL1058", "YL1063", "YL1072", "YL1077"].map((d) => confirmed(d)),
-      nic(2026, 11, 21),
-      nic(2026, 11, 27, 16),
-      nic(2026, 11, 26),
+      ymd(2026, 11, 25),
+      ymd(2026, 11, 28),
     ),
-    summary: "All 5 repairs are confirmed by sensors. Every lamp is back on after the repair.",
+    summary: "All 5 repairs are confirmed by sensors. Every lamp is lit at night after the repair.",
   });
 
   // --- INV-2026-0038: rejected.
@@ -405,17 +433,16 @@ export function buildSeed(): Invoice[] {
         { device: "YL1094", verdict: "not_confirmed" },
         { device: "YL1099", verdict: "not_confirmed" },
       ],
-      nic(2026, 11, 6),
-      nic(2026, 11, 13, 10),
-      nic(2026, 11, 11),
+      ymd(2026, 11, 10),
+      ymd(2026, 11, 13),
     ),
     summary:
-      "1 of 3 repairs is confirmed by sensors. Lights YL1094 and YL1099 are still off after the repair.",
+      "1 of 3 repairs is confirmed by sensors. Lights YL1094 and YL1099 stay dark at night after the repair.",
     history: {
       rejected: {
         at: nic(2026, 11, 13, 14, 30),
         reason:
-          "Two of the three lamps are still off. Please finish the work and send a new invoice.",
+          "Two of the three lamps are still dark at night. Please finish the work and send a new invoice.",
       },
     },
   });
@@ -432,11 +459,10 @@ export function buildSeed(): Invoice[] {
     lines: lightLines(
       "INV-2026-0035",
       ["YL1101", "YL1104", "YL1110", "YL1117", "YL1122", "YL1126"].map((d) => confirmed(d)),
-      nic(2026, 10, 27),
-      nic(2026, 11, 5, 11),
-      nic(2026, 11, 1),
+      ymd(2026, 10, 31),
+      ymd(2026, 11, 5),
     ),
-    summary: "All 6 repairs are confirmed by sensors. Every lamp is back on after the repair.",
+    summary: "All 6 repairs are confirmed by sensors. Every lamp is lit at night after the repair.",
     history: { paid: { approvedAt: nic(2026, 11, 6, 9, 15), paidAt: nic(2026, 11, 9, 10, 0) } },
   });
 
@@ -460,11 +486,10 @@ export function buildSeed(): Invoice[] {
         confirmed("YL1149"),
         confirmed("YL1152"),
       ],
-      nic(2026, 10, 10),
-      nic(2026, 10, 19, 9),
-      nic(2026, 10, 15),
+      ymd(2026, 10, 14),
+      ymd(2026, 10, 19),
     ),
-    summary: "6 of 7 repairs are confirmed by sensors. Light YL1141 is still off after the repair.",
+    summary: "6 of 7 repairs are confirmed by sensors. Light YL1141 stays dark at night after the repair.",
     history: { paid: { approvedAt: nic(2026, 10, 20, 10, 0), paidAt: nic(2026, 10, 22, 11, 30) } },
   });
 

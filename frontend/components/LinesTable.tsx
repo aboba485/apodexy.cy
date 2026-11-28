@@ -65,13 +65,16 @@ export function LinesTable({ lines }: { lines: InvoiceLine[] }) {
                   <VerdictBadge verdict={line.verdict} />
                 </td>
                 <td className="py-3 pl-3 pr-5 align-top">
-                  <MiniTimeline
-                    readings={line.evidence.readings}
-                    cutoff={line.evidence.cutoff}
-                    start={line.evidence.window_start}
-                    end={line.evidence.window_end}
-                    kind={line.evidence.kind}
-                  />
+                  {line.evidence.kind === "light" ? (
+                    <MiniTimeline kind="light" nights={line.evidence.nights} cutoff={line.evidence.cutoff} />
+                  ) : (
+                    <MiniTimeline
+                      kind="bin"
+                      readings={line.evidence.readings}
+                      pickups={line.evidence.pickups}
+                      cutoff={line.evidence.cutoff}
+                    />
+                  )}
                   <p className="mt-1 text-xs text-slate-600" title={rawEvidence(line)}>
                     {describeEvidence(line)}
                   </p>

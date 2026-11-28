@@ -30,24 +30,51 @@ export type ServiceType = "lighting" | "waste" | "camera" | "info_screen";
 
 export type EvidenceKind = "light" | "bin";
 
+export type NightState = "lit" | "dark" | "no_data";
+
+/**
+ * What a street light did during one night. Lights are off by day by design,
+ * so only the night tells whether a repair worked.
+ */
+export interface NightReading {
+  /** YYYY-MM-DD: the evening the night starts on. */
+  night: string;
+  state: NightState;
+  /** Typical power draw that night, if the device reported it. */
+  watts?: number;
+}
+
+/** Bin fill level. */
 export interface Reading {
   /** Milliseconds UTC. */
   ts: number;
-  /** Lights: "True" / "False" (lamp status). Bins: fill level in percent. */
-  value: string | number | boolean;
+  /** Fill level in percent. */
+  value: number;
+}
+
+export interface Pickup {
+  /** Milliseconds UTC. */
+  ts: number;
+  level_before: number;
+  level_after: number;
 }
 
 export interface Evidence {
   kind: EvidenceKind;
-  /** Window the readings cover, ms UTC. */
-  window_start: number;
-  window_end: number;
   /** Repair cutoff (= end of the invoice period), ms UTC. */
   cutoff: number;
+  /** Lights: one entry per night, oldest first. Empty for bins. */
+  nights: NightReading[];
+  /** Bins: fill-level series, oldest first. Empty for lights. */
   readings: Reading[];
+  /** Bins: collections recorded by the sensor. Empty for lights. */
+  pickups: Pickup[];
   /** Latest data the device sent at verification time, even outside the window. */
   last_data_ts: number | null;
+  /** Raw latest value, for tooltips only. */
   latest_value: string | null;
+  /** State reported by the sensor platform (e.g. "Offline"), for the evidence line and tooltips. */
+  platform_state: string | null;
 }
 
 export interface InvoiceLine {

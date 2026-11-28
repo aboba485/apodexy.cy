@@ -45,6 +45,12 @@ export function formatDay(value: DateInput): string {
   return `${p.day} ${p.month}`;
 }
 
+/** Calendar date in Nicosia as YYYY-MM-DD. */
+export function toYmd(value: DateInput): string {
+  const p = parts(value, { year: "numeric", month: "2-digit", day: "2-digit" });
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
 /** 20 Nov 2026 */
 export function formatDate(value: DateInput): string {
   const p = parts(value, { day: "numeric", month: "short", year: "numeric" });
