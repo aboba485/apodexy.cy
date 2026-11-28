@@ -272,7 +272,11 @@ right at all times. A flag per night would settle it: `"after_repair": true`.
     "connected" whenever the backend answers. In the demo the state is `degraded` (one of ten
     devices is silent by design).
 
-All of these are recorded in `DECISIONS.md` under "Backend integration".
+11. **No upstream for the integration branch.** Creating it from `origin/codex/backend-agent`
+    made git track that branch; I removed the tracking (`git branch --unset-upstream`), so a
+    push from a git client cannot land on the teammate's branch by accident.
+
+Decisions 3 to 8 and 10 are recorded in `DECISIONS.md` under "Backend integration".
 
 ## Processes
 
