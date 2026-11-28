@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="APODEIXI_", env_file=".env", extra="ignore")
 
     mode: Literal["demo", "live"] = "demo"
+    smart_city_mode: Literal["demo", "live"] | None = None
     database_url: str = "sqlite:///./data/apodeixi.db"
     officer_api_key: SecretStr = SecretStr("demo-officer-key")
     contractor_api_key: SecretStr = SecretStr("demo-contractor-key")
@@ -28,6 +29,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def check_settings(self):
+        if self.smart_city_mode is None:
+            self.smart_city_mode = self.mode
         keys = [self.officer_api_key, self.contractor_api_key, self.service_api_key]
         values = [key.get_secret_value() for key in keys]
         if any(not value for value in values) or len(set(values)) != len(values):

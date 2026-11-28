@@ -151,6 +151,19 @@ class DemoSensors:
         return {key: value for key, value in values.items() if keys is None or key in keys}
 
     def get_history(self, name, start_ms, end_ms, keys):
+        if name == "DEMO-B01":
+            event = self.get_pickups(name, start_ms, end_ms)[0]
+            values = {
+                "pickup_time": str(event["ts"]),
+                "level_before_pickup": "73",
+                "level_after_pickup": "8",
+                "level": "8",
+            }
+            return [
+                {"key": key, "ts": event["ts"], "value": value}
+                for key, value in values.items()
+                if key in keys
+            ]
         latest = self.get_latest(name, keys)
         # Synthetic before/after samples inside the requested window.
         return [
@@ -161,3 +174,8 @@ class DemoSensors:
 
     def get_attributes(self, name):
         return {}
+
+    def get_pickups(self, name, start_ms, end_ms):
+        if name != "DEMO-B01":
+            return []
+        return [{"ts": (start_ms + end_ms) // 2, "level_before": 73, "level_after": 8}]

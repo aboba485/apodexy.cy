@@ -161,7 +161,9 @@ class EvidenceService:
     def _snapshot(self, device_id, devices, start, end):
         captured = now()
         data = {
-            "origin": "synthetic_demo" if self.settings.mode == "demo" else "smart_nicosia",
+            "origin": "synthetic_demo"
+            if self.settings.smart_city_mode == "demo"
+            else "smart_nicosia",
             "captured_at": captured.isoformat(),
             "latest": {},
             "history": [],

@@ -34,6 +34,9 @@
 | `POST /api/contractor/invoices` | contractor | Создание Jinius invoice из `{ "payload": … }` |
 | `POST /api/invoices/{id}/refresh` | officer/service | Перечитать документ и платежи Jinius |
 | `GET /api/devices` | все закрытые роли | Каталог, `device_type`, `q`, `limit`, `offset` |
+| `GET /api/devices/{device_id}/latest` | все закрытые роли | Последние показатели, их время и свежесть; необязательный `keys` |
+| `GET /api/devices/{device_id}/history` | все закрытые роли | История: обязательный `keys` через запятую, `start_date`, `end_date` |
+| `GET /api/devices/{device_id}/pickups` | все закрытые роли | События вывоза бака, уровни до/после, `start_date`, `end_date` |
 | `PATCH /api/invoices/{id}/lines/{line_id}/device` | officer/service | `{version, device_id}`; обновить mapping |
 | `POST /api/invoices/{id}/evidence` | officer/service | `{version}`; поставить сбор снимка в очередь, HTTP 202 |
 | `GET /api/verification-runs/{run_id}` | officer/service | Состояние и данные снимка |

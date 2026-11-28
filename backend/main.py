@@ -50,6 +50,7 @@ from .schemas import (
     RejectRequest,
     VerificationResult,
 )
+from .sensor_api import register_sensor_routes
 from .sync import SyncService
 from .views import invoice_view, iso, operation_view, run_view
 from .workflow import WorkflowService
@@ -65,7 +66,7 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None):
     engine, sessions = make_database(settings.database_url)
     Base.metadata.create_all(engine)
     jinius = jinius or (DemoJinius(sessions) if settings.mode == "demo" else JiniusClient(settings))
-    sensors = sensors or (DemoSensors() if settings.mode == "demo" else smart_nicosia)
+    sensors = sensors or (DemoSensors() if settings.smart_city_mode == "demo" else smart_nicosia)
     workflow = WorkflowService(sessions, jinius, settings)
     evidence = EvidenceService(sessions, sensors, settings)
     sync = SyncService(sessions, jinius)
@@ -190,7 +191,12 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None):
     def health():
         with sessions() as db:
             db.execute(text("SELECT 1"))
-        return {"status": "ok", "mode": settings.mode, "ai_verifier_connected": False}
+        return {
+            "status": "ok",
+            "mode": settings.mode,
+            "smart_city_mode": settings.smart_city_mode,
+            "ai_verifier_connected": False,
+        }
 
     @app.get("/api/integrations/status", tags=["integrations"])
     def integrations(_identity: Operator):
@@ -203,7 +209,9 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None):
                     "last_error": state.last_error if state else None,
                     "wire_schema_verified": False,
                 },
-                "smart_city": {"provider": "demo" if settings.mode == "demo" else "smart_nicosia"},
+                "smart_city": {
+                    "provider": "demo" if settings.smart_city_mode == "demo" else "smart_nicosia"
+                },
                 "ai": {"connected": False, "result_endpoint": "/api/verification-runs/{id}/result"},
             }
 
@@ -584,4 +592,5 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None):
                 )
             return {"items": items, "total": total, "limit": limit, "offset": offset}
 
+    register_sensor_routes(app, sensors, settings, actor)
     return app

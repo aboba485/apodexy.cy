@@ -34,6 +34,31 @@ cp .env.example .env
 demo-провайдера сохраняются между перезапусками. Каталог `data/`, `.env` и
 `jinius.env` исключены из Git.
 
+## Реальные мусорные баки без подключения Jinius
+
+Режимы Jinius и датчиков настраиваются независимо. Для реального Smart Nicosia
+и demo-счетов запустите API так:
+
+```sh
+APODEIXI_SMART_CITY_MODE=live .venv/bin/python -m uvicorn backend.main:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+В Swagger авторизуйтесь ключом officer и выполните:
+
+1. `GET /api/devices`: `device_type=Wastebin`, `limit=200` — каталог баков.
+2. `GET /api/devices/{device_id}/latest`: например, `device_id=YW1394` — последние
+   известные показания, время каждого измерения и признак свежести.
+3. `GET /api/devices/{device_id}/pickups`: даты `start_date=2026-11-01`,
+   `end_date=2026-11-28` — события вывоза с уровнями до и после.
+4. `GET /api/devices/{device_id}/history`: `keys=level` и период — исходная история
+   выбранного показателя.
+
+По умолчанию история запрашивается за последние 30 календарных дней. Максимум
+93 дня за запрос; даты задаются в `Asia/Nicosia`. В ответе явно указан источник
+`smart_nicosia` или `synthetic_demo`. Наличие последнего показания не гарантирует
+его актуальность: проверяйте `recorded_at` и `fresh`. Demo-ID `DEMO-B01` существует
+только в demo-каталоге; в реальном режиме выбирайте ID из реального каталога.
+
 ## Роли
 
 Во всех закрытых запросах нужен `X-API-Key`. В Swagger нажмите **Authorize**.
