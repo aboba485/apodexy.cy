@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type CSSProperties, type MouseEvent } from "react";
+import { useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import type { EvidenceKind, InvoiceLine } from "@/lib/api/types";
 import { cutoffDate, describeNight, panelNote, rawEvidence, sortLines } from "@/lib/evidence";
-import { formatDay, formatDayNumber, formatMonth, startOfDayMs, toYmd } from "@/lib/format";
+import { addDays, dayAndMonth, formatDay, formatPeriod, startOfDayMs, toYmd } from "@/lib/format";
 import { VerdictIcon } from "./badges";
 import { Dot } from "./Dots";
 
@@ -26,16 +26,25 @@ function Tooltip({ tip }: { tip: Tip | null }) {
   );
 }
 
-/** "Nov 2026" or "Oct – Nov 2026" for the dates on the axis. */
-function monthSpan(first: string, last: string): string {
-  const a = formatMonth(first.slice(0, 7));
-  const b = formatMonth(last.slice(0, 7));
-  const short = (label: string) => label.replace(/^(\w{3})\w*/, "$1");
-  return a === b ? short(a) : `${short(a).split(" ")[0]} – ${short(b)}`;
+/** One date on the axis: the day over its month, so every column carries both ("30" / "Nov", "1" / "Dec"). */
+function AxisDate({ date, className = "" }: { date: string; className?: string }) {
+  const { day, month } = dayAndMonth(date);
+  return (
+    <span className={`flex h-9 flex-col items-center justify-center text-xs leading-4 text-paper/60 ${className}`}>
+      <span>{day}</span>
+      <span>{month}</span>
+    </span>
+  );
 }
 
-function nextDay(day: string): string {
-  return toYmd(startOfDayMs(day) + 36 * 3_600_000);
+/** Title of a panel with its key on the same line. */
+function PanelHead({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+      <h2 className="text-sm font-semibold text-paper">{title}</h2>
+      <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-paper/75">{children}</p>
+    </div>
+  );
 }
 
 function RowLabel({ line }: { line: InvoiceLine }) {
@@ -74,22 +83,29 @@ function DotPanel({ lines, kind, animate }: { lines: InvoiceLine[]; kind: Eviden
   }
 
   const grid: CSSProperties = {
-    gridTemplateColumns: `max-content 20px repeat(${dates.length}, minmax(14px, 1fr)) auto`,
+    gridTemplateColumns: `max-content 20px repeat(${dates.length}, minmax(30px, 1fr)) auto`,
     // The whole panel lights up in about 1.6 s: the last column starts at 1.28 s and fades for 0.32 s.
     ["--step" as string]: `${Math.round(1280 / Math.max(1, dates.length - 1))}ms`,
   };
 
   return (
     <div className={`rounded-xl bg-night px-5 py-4 ${animate ? "light-up" : ""}`}>
-      <div className="grid items-center" style={grid} onMouseLeave={() => setTip(null)}>
-        <span className="pr-3 text-xs text-paper/60">
-          {kind === "light" ? "Night of" : "Day"} · {monthSpan(dates[0], dates[dates.length - 1])}
+      <PanelHead title={`${kind === "light" ? "Nights" : "Days"} ${formatPeriod(dates[0], dates[dates.length - 1])}`}>
+        <span className="flex items-center gap-2">
+          <Dot state="lit" size={10} /> {kind === "light" ? "Lit at night" : "Online"}
         </span>
+        <span className="flex items-center gap-2">
+          <Dot state="dark" size={10} /> {kind === "light" ? "Dark at night" : "Offline"}
+        </span>
+        <span className="flex items-center gap-2">
+          <Dot state="no_data" size={10} /> No data
+        </span>
+      </PanelHead>
+      <div className="mt-1 grid items-center overflow-x-auto" style={grid} onMouseLeave={() => setTip(null)}>
+        <span />
         <span />
         {dates.map((date, i) => (
-          <span key={date} className={`flex h-7 items-center justify-center text-xs text-paper/60 ${edge(i)}`}>
-            {formatDayNumber(date)}
-          </span>
+          <AxisDate key={date} date={date} className={edge(i)} />
         ))}
         <span />
 
@@ -126,18 +142,6 @@ function DotPanel({ lines, kind, animate }: { lines: InvoiceLine[]; kind: Eviden
           </>
         )}
       </div>
-
-      <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-paper/75">
-        <span className="flex items-center gap-2">
-          <Dot state="lit" size={10} /> {kind === "light" ? "Lit at night" : "Online"}
-        </span>
-        <span className="flex items-center gap-2">
-          <Dot state="dark" size={10} /> {kind === "light" ? "Dark at night" : "Offline"}
-        </span>
-        <span className="flex items-center gap-2">
-          <Dot state="no_data" size={10} /> No data
-        </span>
-      </p>
       <Tooltip tip={tip} />
     </div>
   );
@@ -149,9 +153,9 @@ function BinPanel({ lines }: { lines: InvoiceLine[] }) {
   const firstDay = toYmd(Math.min(...stamps));
   const lastDay = toYmd(Math.max(...stamps));
   const days: string[] = [];
-  for (let day = firstDay; day <= lastDay; day = nextDay(day)) days.push(day);
+  for (let day = firstDay; day <= lastDay; day = addDays(day, 1)) days.push(day);
   const start = startOfDayMs(firstDay);
-  const end = startOfDayMs(nextDay(lastDay));
+  const end = startOfDayMs(addDays(lastDay, 1));
   const span = Math.max(1, end - start);
   const pct = (ts: number) => ((Math.min(Math.max(ts, start), end) - start) / span) * 100;
   const yOf = (level: number) => 25 - (Math.min(Math.max(level, 0), 100) / 100) * 22;
@@ -165,14 +169,20 @@ function BinPanel({ lines }: { lines: InvoiceLine[] }) {
 
   return (
     <div className="rounded-xl bg-night px-5 py-4">
-      <div className="grid items-center" style={{ gridTemplateColumns: "max-content 20px minmax(0, 1fr) auto" }}>
-        <span className="pr-3 text-xs text-paper/60">Fill level · {monthSpan(firstDay, lastDay)}</span>
+      <PanelHead title={`Fill level ${formatPeriod(firstDay, lastDay)}`}>
+        <span className="flex items-center gap-2">
+          <span className="h-0.5 w-4 bg-paper/60" aria-hidden /> Fill level
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-paper" aria-hidden /> Collection, with the level before and after
+        </span>
+      </PanelHead>
+      <div className="mt-1 grid items-center" style={{ gridTemplateColumns: "max-content 20px minmax(0, 1fr) auto" }}>
         <span />
-        <span className="relative flex h-7">
+        <span />
+        <span className="relative flex h-9">
           {days.map((day) => (
-            <span key={day} className="flex flex-1 items-center justify-center text-xs text-paper/60">
-              {formatDayNumber(day)}
-            </span>
+            <AxisDate key={day} date={day} className="flex-1" />
           ))}
           {cutoffLine}
         </span>
@@ -242,15 +252,6 @@ function BinPanel({ lines }: { lines: InvoiceLine[] }) {
           </>
         )}
       </div>
-
-      <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-paper/75">
-        <span className="flex items-center gap-2">
-          <span className="h-0.5 w-4 bg-paper/60" aria-hidden /> Fill level
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-paper" aria-hidden /> Collection, with the level before and after
-        </span>
-      </p>
     </div>
   );
 }

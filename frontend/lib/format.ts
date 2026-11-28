@@ -43,10 +43,19 @@ function parts(value: DateInput, options: Intl.DateTimeFormatOptions): Record<st
   return out;
 }
 
+/**
+ * Day and month as separate parts, for labels that stack them ("20" over "Nov").
+ * A date is never shown as a bare day number: use this or formatDay.
+ */
+export function dayAndMonth(value: DateInput): { day: string; month: string } {
+  const p = parts(value, { day: "numeric", month: "short" });
+  return { day: p.day, month: p.month };
+}
+
 /** 20 Nov */
 export function formatDay(value: DateInput): string {
-  const p = parts(value, { day: "numeric", month: "short" });
-  return `${p.day} ${p.month}`;
+  const { day, month } = dayAndMonth(value);
+  return `${day} ${month}`;
 }
 
 /** Calendar date in Nicosia as YYYY-MM-DD. */
@@ -61,7 +70,7 @@ export function formatDate(value: DateInput): string {
   return `${p.day} ${p.month} ${p.year}`;
 }
 
-/** 21 Nov 03:00 */
+/** 21 Nov, 03:00 */
 export function formatDayTime(value: DateInput): string {
   const p = parts(value, {
     day: "numeric",
@@ -70,7 +79,7 @@ export function formatDayTime(value: DateInput): string {
     minute: "2-digit",
     hourCycle: "h23",
   });
-  return `${p.day} ${p.month} ${p.hour}:${p.minute}`;
+  return `${p.day} ${p.month}, ${p.hour}:${p.minute}`;
 }
 
 /** 20 Nov 2026, 14:05 */
@@ -107,9 +116,10 @@ export function formatMonthName(month: string): string {
   return fmt.format(new Date(`${month}-15T12:00:00Z`));
 }
 
-/** Day of the month, e.g. "21". */
-export function formatDayNumber(value: DateInput): string {
-  return parts(value, { day: "numeric" }).day;
+/** The calendar day `delta` days after `day` (YYYY-MM-DD). */
+export function addDays(day: string, delta: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
 }
 
 /** Midnight at the start of a calendar day (YYYY-MM-DD) in Nicosia, as ms UTC. */
