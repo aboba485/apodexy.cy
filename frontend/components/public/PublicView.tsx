@@ -119,7 +119,8 @@ function ServiceRow({ total }: { total: PublicServiceTotal }) {
   const ts = useTranslations("services");
   const f = useFormat();
   const Icon = SERVICE_ICONS[total.service_type];
-  const empty = total.jobs === 0;
+  // A service with nothing paid in the month, whether or not the source counts jobs.
+  const empty = total.paid_amount <= 0;
   return (
     <li className="flex items-center gap-3 px-4 py-3 sm:px-5">
       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${empty ? "bg-limestone text-silent" : "bg-night text-paper"}`}>

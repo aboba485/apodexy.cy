@@ -6,7 +6,7 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 
 ## Principles
 - A product, not a demo: clean, typed, reusable; no hacks, no dead code.
-- Frontend only touches frontend/. API contract: AGENTS.md.
+- Frontend only touches frontend/. API contract: AGENTS.md and docs/frontend-contract.md at the repo root (contract 0.3.0).
 - Components never hard-code numbers, names or dates; everything comes from the data layer.
 - Evidence views are chosen by service type in one place (EvidenceView).
 - Apodeixi verifies all city services. Street lights are one of four (lights, bins, cameras, info screens), never the default framing: shared screens, copy and empty states speak about "work" and "sensors", not lamps.
@@ -110,13 +110,13 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - A 401 on any call that needs a session ends the session: the facade announces it, SessionProvider clears the session, and the guard opens /login?next=<page>&reason=expired with "Your session has ended. Sign in again." A 401 from getSession, signIn or signOut is an answer, not an ended session.
 - An unreachable backend is never a sign-out. Polled screens keep their data and show "Server not reachable. Retrying…"; on a first load the session check keeps retrying every 5 s (status "unreachable") and the guard shows the same notice instead of redirecting.
 - One polling hook (lib/usePolling.ts): requests carry a sequence number and only the newest may write, so stale answers are dropped; a mutation result set with setData outranks polls in flight; a hidden tab loads once but does not poll, and refetches at once when shown.
-- httpApi: headers are merged (defaults, Accept-Language of the page, CSRF, then the caller's); Content-Type only with a body; credentials are included; statuses map to ApiError codes; the backend's own error text ({ error: { code, message } } or { detail }) goes to the log only. A marked hook (csrfHeaders) waits for the contract.
+- httpApi: headers are merged (defaults, Accept-Language of the page, the bearer token, then the caller's); Content-Type only with a body; no cookies are sent; statuses map to ApiError codes; the backend's own error text ({ error: { code, message } }) goes to the log only.
 - The mock validates what it reads from localStorage: a wrong shape or unknown invoice ids reset it to the seed with a console warning.
 - Events in the history have ids; lists are keyed by them.
 
 ## Money
 - Inside the frontend every amount is integer cents: the branded type Cents in lib/money.ts with add, sub, min, pct and share. No float arithmetic or float comparison on money anywhere. lib/format.ts divides by 100 once, for display.
-- The boundary is the data layer: the mock seed is written in cents; httpApi passes every response through lib/api/wire.ts (decodeMoney), the one place that knows the backend's money format. Assumed until the contract says otherwise: integer cents, or a decimal string ("680.00").
+- The boundary is the data layer: the mock seed is written in cents; the backend sends decimal strings ("680.00") and lib/api/wire.ts is the one place that converts them, digit by digit, in both directions.
 - parseAmount reads typed amounts digit by digit into Cents (never through a float) and returns null when unreadable.
 - Advance model (decided 28 Nov): invoice factoring with a reserve. Financed = min(approved, verified). Advance 95 %, fee 1 % of financed, paid today = advance - fee. When the municipality pays the bank, the bank keeps its advance and releases the remainder (payment - advance) to the contractor. Demo invoice: financed 680.00, advance 646.00, fee 6.80, today 639.20, remainder 34.00, contractor total 673.20.
 - FinancingOffer carries reserve_amount, remainder_amount, remainder_paid_at and remainder_reference; status repaid means the remainder was released. The history has a remainder_paid event. The mock releases the remainder at the moment the officer pays.
@@ -153,13 +153,21 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - The demo contractor is the lighting one, so bin and camera cards exist on the officer side only.
 - Cameras: Nicosia Security Systems Ltd, contract NIC-CCTV-2026-002, €45 per camera per two-week period. CAM-2026-0011 (18–31 Oct) is paid; CAM-2026-0012 (1–14 Nov) awaits a decision with Stasikratous cam18 offline on 3 days.
 
-## Waiting for the contract
-Nothing below was guessed into the UI; each item has one marked place in the code and changes there when the backend's contract (AGENTS.md) settles it.
-- Auth paths. httpApi uses /api/auth/session, /api/auth/sign-in and /api/auth/sign-out provisionally (marked CONTRACT in lib/api/httpApi.ts).
-- Cookie or token sessions. httpApi sends cookies (credentials: include) and no Authorization header. A token session needs storage and a header in the one `call` function.
-- CSRF. csrfHeaders in httpApi returns nothing until the contract names the header and where its value comes from.
-- Money format. Assumed integer cents, or a decimal string (lib/api/wire.ts).
-- Error shape. Assumed { "error": { "code", "message" } } or { "detail" }; only the HTTP status decides what the user reads.
-- Totals. The officer's "This month" strip is summed from the inbox list (TODO in InvoiceInbox.tsx); it needs a month-totals endpoint. The public page already takes its totals from the API, including not_confirmed_amount and not_approved_amount.
-- Texts written by the system: agent summaries and line descriptions arrive in one language. The frontend sends Accept-Language with every request and shows what it gets.
-- The financing bank as a party on every offer (FinancingOffer.bank), with names per language.
+## Backend integration (contract 0.3.0, branch integration/frontend-backend)
+Decided on 28–29 November 2026 while integrating with the backend from codex/backend-agent. Details, the gap list for the backend and what was tested: INTEGRATION_REPORT.md.
+- Two models, one adapter. lib/api/types.ts is the frontend's own model and stays the screens' language. The backend's responses are mapped onto it in lib/api/backend/adapt.ts (pure functions). httpApi.ts is transport only. The backend's wire types are not copied: lib/api/backend/dto.ts takes them, type-only, from the generated integration/frontend/schema.d.ts, so they cannot drift.
+- Sessions are bearer tokens. The token is kept in sessionStorage: it survives a reload, belongs to one tab (an officer tab and a contractor tab stay two people, as on the mock) and ends with the tab. The backend's contract prefers memory or a server-side session; memory alone would sign the user out on every reload. Known cost: a script on the page could read it. The stricter home is an httpOnly cookie behind a server-side session.
+- Sign-in is by username on the backend. The login form's one field takes "Email or username" and is sent as the username. Five wrong attempts lock sign-in for five minutes: the form says "Too many attempts" (ApiError code rate_limited, 429).
+- Demo mode stays on mocks only (see Build flags), although the backend offers /api/demo/sign-in and /api/demo/reset in its development profile: httpApi answers both helpers with "not found". Against the backend the app is entered with a password. Relaxing this is a product decision, not taken here.
+- Every decision (approve, reject, pay, accept the advance) is sent with the invoice version last read and an Idempotency-Key, answers with an operation, and then the invoice is read again: that reading is the result. A failed operation is an error; one still in flight is not repeated.
+- Statuses. The backend's ten invoice states map onto the frontend's: received and awaiting_verification are "received"; fully_verified and needs_review are "verified"; approved is "approved", or "financed" once the contractor took the advance; paid, and partially_paid with the approved amount settled, are "paid" (what stays unpaid was never approved); voided, source_changed and anything unknown are "blocked" ("On hold"), never "rejected".
+- An invoice whose sensor check has not finished has verification "pending": the inbox shows the invoiced amount and "Checking…", the card shows a notice and the lines without verdicts, and there is no payment order to decide on. Never "confirmed €0".
+- Evidence. The backend's evidence_panel per line becomes the frontend's Evidence: nights {night, state, watts}, days, fill series, pickups, the repair cutoff. The sentence under each line is the backend's own localized reason (InvoiceLine.reason); the frontend words the evidence itself only on the mock.
+- The summary says who wrote it: summary_source "ai" shows "AI-written summary…", "rules" shows "Summary written from fixed rules on sensor data, without AI."
+- History shows the steps a person cares about (received, checked, approved or rejected, advance paid, paid, remainder paid). The backend's internal steps are left out; a completed payment is taken from the payments. The backend names roles, not people, so the organisation stands in as the actor.
+- Where the backend has no data the screens say less and invent nothing: no sensor count per service (the header chip reads "Smart Nicosia connected · synced …" and the public hero shows its heading without a count or a device grid); no jobs per service or payment on the public page (those lines are left out).
+- Public totals. The backend's month measures overlap; the page needs three that add up: paid, not confirmed by sensors (= its "unverified"), and confirmed but not approved (= its "not_approved" minus "unverified", never below zero). The amount each payment was billed for is joined in from /api/public/invoices.
+- The header of a visitor without a session takes the platform status from the public summary, because /api/workspace needs a session.
+- The officer's "This month" strip is still summed from the inbox list: the backend's /api/officer/summary returns overlapping measures (confirmed includes undecided invoices), not the four parts the strip shows.
+- The financing bank is named in the adapter ("Bank of Cyprus", with its Greek name) because an advance offer does not say which bank makes it.
+- Lists read the first 100 entries, the backend's page limit. Paging is not built.

@@ -40,17 +40,36 @@ without a password, so the build (and `next dev`) stops with an error.
 | Mocks with real sign-in | `NEXT_PUBLIC_USE_MOCKS=true npm run build` |
 | Real backend | `NEXT_PUBLIC_API_BASE_URL=https://api.example npm run build` |
 
+## Running against the backend
+
+The backend lives at the root of this repository (FastAPI; see `../docs/frontend-integration.md`).
+Start its API and worker, then:
+
+```
+# frontend/.env.local
+NEXT_PUBLIC_USE_MOCKS=false
+NEXT_PUBLIC_DEMO_MODE=false
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8002
+
+npm run build && npx next start -p 3000
+```
+
+The backend allows this app only on ports 3000 and 5173 (CORS). Sign-in needs password
+accounts configured on the backend (`APODEIXI_AUTH_USERS_JSON`); the role switcher and the
+other demo controls exist only on mocks. What works and what the backend still lacks is in
+[INTEGRATION_REPORT.md](INTEGRATION_REPORT.md).
+
 ## Data layer
 
 `lib/api` exposes one typed `api` object with two implementations:
 
 - `mockApi`: deterministic seed data plus the decisions made in the browser, kept in
   `localStorage` so several tabs share one state. Loaded only in builds that use it.
-- `httpApi`: the real backend.
+- `httpApi`: the real backend. It is transport only (paths, headers, the bearer token,
+  errors); `lib/api/backend/adapt.ts` maps the backend's responses onto the frontend's own
+  types in `lib/api/types.ts`, and `lib/api/backend/dto.ts` names the backend's wire types,
+  which are generated from its OpenAPI document.
 
-Amounts are integer cents everywhere inside the frontend (`lib/money.ts`); `lib/api/wire.ts` is
-the one place that knows the backend's money format. Every failure is an `ApiError` with a
-code the UI translates.
-
-The contract in `lib/api/types.ts` is provisional until the backend publishes its own:
-align `types.ts`, `wire.ts` and `httpApi.ts` with it. Components do not change.
+Amounts are integer cents everywhere inside the frontend (`lib/money.ts`); the backend sends
+decimal strings and `lib/api/wire.ts` is the one place that converts. Every failure is an
+`ApiError` with a code the UI translates. Components never see a backend response.

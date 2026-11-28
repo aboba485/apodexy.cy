@@ -47,7 +47,7 @@ interface MonthTotals {
   undecided: Cents;
 }
 
-// TODO(contract): take these totals from the API (a month-totals endpoint) instead of
+// TODO(backend): take these totals from the API once it returns these four parts, instead of
 // summing the inbox list, which the backend may page or filter.
 function monthTotals(invoices: InvoiceListItem[], month: string): MonthTotals {
   const received = invoices.filter((inv) => toYmd(inv.received_at).slice(0, 7) === month);
