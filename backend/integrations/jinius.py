@@ -110,7 +110,7 @@ class JiniusClient:
                 return invoices + page
             if not isinstance(page, dict):
                 raise UpstreamError("Unsupported Jinius invoice page; cursor was not advanced")
-            items = page.get("items", page.get("invoices", page.get("data")))
+            items = page.get("documents", page.get("items", page.get("invoices", page.get("data"))))
             if not isinstance(items, list):
                 raise UpstreamError("Unsupported Jinius invoice page; cursor was not advanced")
             invoices.extend(items)
@@ -119,8 +119,16 @@ class JiniusClient:
             if isinstance(next_url, dict):
                 next_url = next_url.get("href")
             if not next_url:
-                total = page.get("totalCount", page.get("total"))
-                if page.get("hasMore") or (isinstance(total, int) and total > len(invoices)):
+                metadata = page.get("pageResponse") or {}
+                if not isinstance(metadata, dict):
+                    raise UpstreamError("Unsupported Jinius pagination metadata")
+                total = metadata.get("totalItems", page.get("totalCount", page.get("total")))
+                more_pages = metadata.get("currentPage", 1) < metadata.get("totalPages", 1)
+                if (
+                    page.get("hasMore")
+                    or more_pages
+                    or (isinstance(total, int) and total > len(invoices))
+                ):
                     raise UpstreamError("Unknown Jinius pagination; cursor was not advanced")
                 return invoices
             parsed = urlparse(next_url)

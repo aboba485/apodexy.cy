@@ -180,3 +180,35 @@ def test_payment_json_preserves_exact_decimal_amount():
 
     client_for(handle).pay("invoice", "90071992547409.91")
     assert bodies == [b'{"paymentAmount":90071992547409.91}']
+
+
+@pytest.mark.parametrize("documents", [[], [{"id": "invoice-one"}]])
+def test_observed_jinius_documents_page_response(documents):
+    def handle(request):
+        if request.url.path == "/oauth/token":
+            return httpx.Response(200, json={"access_token": "token", "expires_in": 300})
+        return httpx.Response(
+            200,
+            json={
+                "documents": documents,
+                "pageResponse": {"currentPage": 1, "totalPages": 1, "totalItems": len(documents)},
+            },
+        )
+
+    assert client_for(handle).list_payable() == documents
+
+
+def test_unverified_jinius_multi_page_protocol_does_not_silently_drop_data():
+    def handle(request):
+        if request.url.path == "/oauth/token":
+            return httpx.Response(200, json={"access_token": "token", "expires_in": 300})
+        return httpx.Response(
+            200,
+            json={
+                "documents": [{"id": "invoice-one"}],
+                "pageResponse": {"currentPage": 1, "totalPages": 2, "totalItems": 2},
+            },
+        )
+
+    with pytest.raises(UpstreamError, match="pagination"):
+        client_for(handle).list_payable()

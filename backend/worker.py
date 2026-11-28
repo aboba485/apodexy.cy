@@ -1,11 +1,13 @@
 """Optional polling process. Never executes financial writes or agent verdicts."""
 
+import argparse
 import logging
 import signal
 import threading
 
 from sqlalchemy import and_, or_, select
 
+from .config import Settings
 from .errors import DomainError, UpstreamError
 from .main import create_app
 from .models import VerificationRun, now
@@ -14,8 +16,13 @@ logger = logging.getLogger(__name__)
 
 
 def main():
+    parser = argparse.ArgumentParser(
+        description="Poll Jinius and collect requested sensor snapshots"
+    )
+    parser.add_argument("--env-file", default=".env")
+    args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    app = create_app()
+    app = create_app(Settings(_env_file=args.env_file))
     stopping = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stopping.set())

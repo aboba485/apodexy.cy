@@ -98,8 +98,8 @@ worker подхватывает оставшиеся задания после �
 Jinius integration API и открытый Smart Nicosia API. Используйте отдельную базу,
 чтобы не смешивать demo и integration-данные.
 
-На этом компьютере нет Swagger `swagger_07_10_2026.json`, Postman-коллекции и
-ключей Jinius. HTTP-маршруты, стороны авторизации и TTL взяты из
+На этом компьютере пока нет Swagger `swagger_07_10_2026.json` и Postman-коллекции.
+HTTP-маршруты, стороны авторизации и TTL взяты из
 [`JINIUS_HANDOFF.md`](JINIUS_HANDOFF.md). Поля ответов, обёртки страниц и квитанции
 платежей пока поддерживаются адаптером как **предварительный контракт**.
 Сквозной тест с настоящим Jinius ещё не выполнен. Неизвестный формат явно
@@ -110,6 +110,24 @@ Jinius integration API и открытый Smart Nicosia API. Используй
 `backend/integrations/jinius.py` со Swagger, добавить реальные обезличенные
 fixtures и провести сквозной тест в integration-среде. Источник схемы и это
 ограничение видны через `/api/integrations/status`.
+
+28 ноября 2026 года обе пары ключей проверены на настоящем integration API:
+получение токенов успешно, `GET /v3/invoices/payable` муниципалитета возвращает
+HTTP 200 и пустой `documents` с метаданными `pageResponse`. Подробная схема
+счёта и платежа ещё не проверена: существующих счетов в этом ответе нет,
+Swagger пока не предоставлен. Многостраничный ответ без известной ссылки на
+следующую страницу явно останавливает sync до сверки протокола пагинации.
+
+Локальный приватный профиль `.env.jinius` содержит реальные ключи и отдельную
+базу `data/jinius-integration.db`; профиль исключён из Git. Запуск с ним:
+
+```sh
+.venv/bin/python -m uvicorn backend.main:create_app --factory --env-file .env.jinius --host 127.0.0.1 --port 8000
+```
+
+Worker использует тот же профиль командой
+`.venv/bin/python -m backend.worker --env-file .env.jinius`.
+В Swagger нужен ключ из `APODEIXI_OFFICER_API_KEY` выбранного профиля.
 
 Для PostgreSQL установите `pip install -e '.[postgres]'` и укажите
 `APODEIXI_DATABASE_URL=postgresql+psycopg://…`. SQLAlchemy-модели используют
