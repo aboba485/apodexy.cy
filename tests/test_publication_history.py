@@ -53,7 +53,7 @@ def test_partial_spend_survives_source_conflict_with_historical_amounts(client, 
     before = client.get("/api/public/invoices").json()
     assert before["items"][0]["paid_amount"] == "680.00"
     assert before["items"][0]["work_types"] == ["lighting"]
-    assert "освещения" in before["items"][0]["work_description"]
+    assert "Lighting" in before["items"][0]["work_description"]
     change_source(app, invoice["external_id"])
     assert client.post("/api/sync/jinius", headers=OFFICER).status_code == 200
     changed = client.get(f"/api/invoices/{invoice['id']}", headers=OFFICER).json()
@@ -182,7 +182,7 @@ def test_public_description_is_structured_and_contains_no_document_secrets(clien
     assert all(value not in text for value in private_values)
     entry = result["items"][0]
     assert entry["work_types"] == ["lighting"]
-    assert entry["work_description"] == "Обслуживание освещения."
+    assert entry["work_description"] == "Lighting maintenance"
     assert entry["contractor"] == "Подрядчик" and entry["contract_number"] is None
     assert (
         not {"raw", "summary", "events", "payments", "decision_note", "external_id"} & entry.keys()

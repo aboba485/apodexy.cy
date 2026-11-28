@@ -1,7 +1,16 @@
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+
+
+def decimal_string(value):
+    if not isinstance(value, str):
+        raise ValueError("Monetary amounts must be decimal strings, never JSON floats")
+    return value
+
+
+MoneyInput = Annotated[Decimal, BeforeValidator(decimal_string, json_schema_input_type=str)]
 
 
 class StrictModel(BaseModel):
@@ -10,7 +19,7 @@ class StrictModel(BaseModel):
 
 class ApproveRequest(StrictModel):
     version: int = Field(ge=1)
-    amount: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
+    amount: MoneyInput | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
     note: str | None = Field(default=None, max_length=3000)
 
 
@@ -21,7 +30,7 @@ class RejectRequest(StrictModel):
 
 class PayRequest(StrictModel):
     version: int = Field(ge=1)
-    amount: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
+    amount: MoneyInput | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
 
 
 class MappingRequest(StrictModel):

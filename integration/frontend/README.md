@@ -1,11 +1,13 @@
 # Frontend integration kit
 
 Подготовлен для Next.js frontend из `feature/arseny`.
+[Контракт 0.3.0 по ревью фронтендера](../../docs/frontend-contract.md),
+[соглашения AGENTS.md](../../AGENTS.md).
 [Инструкция по слиянию и адаптации экранов](../../docs/frontend-integration.md).
 
 - `schema.d.ts` генерируется из `docs/openapi.json`; вручную не редактировать.
 - `client.ts` — типизированный HTTP-клиент, ошибки backend, ключи идемпотентности.
-- `examples.ts` — реальные методы списка, карточки, решений, платежа и polling.
+- `examples.ts` — factory bearer-сессии, методы списка, карточки, сводок, решений, аванса и polling.
 - `fixtures.json` — настоящие ответы API с исключительно синтетическими данными.
 - `demo.env.example` — отдельный профиль backend, БД `data/frontend-demo.db`.
 

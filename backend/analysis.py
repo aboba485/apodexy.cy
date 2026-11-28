@@ -376,6 +376,9 @@ class AnalysisService:
                         allowed
                     ):
                         result.summary += "\n\nКомментарий ИИ: " + output["summary"]
+                        data["localized_summaries"] = {"en": output["summary"]}
+                        if output.get("summary_el"):
+                            data["localized_summaries"]["el"] = output["summary_el"]
                         data["llm"]["summary_source"] = "openai"
                     else:
                         data["llm"]["calls"]["summary"].update(

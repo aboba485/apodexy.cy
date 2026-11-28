@@ -54,6 +54,7 @@ def run_cycle(app, stopping=None):
             return
         app.state.analysis.process(analysis_id)
     app.state.boc.reconcile_pending()  # GET only; never initiate or execute a bank payment.
+    app.state.financing.recover_demo()  # Database-only synthetic advance/remainder recovery.
 
 
 def main():

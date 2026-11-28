@@ -5,6 +5,11 @@
 использует локальные моки. Его `lib/api/types.ts` и `httpApi.ts` пока описывают
 предварительный контракт, а не текущие ответы FastAPI.
 
+Обновление **0.3.0**: [согласованный контракт по ревью](frontend-contract.md) и
+[AGENTS.md](../AGENTS.md). Уже добавлены bearer-сессии, en/el, серверные сводки,
+панели evidence и demo-факторинг с резервом. Эти разделы имеют приоритет над
+предыдущими ограничениями подготовки к merge.
+
 ## Материалы для подключения
 
 | Файл | Назначение |
@@ -40,8 +45,8 @@ API: `http://127.0.0.1:8002`, Swagger: `http://127.0.0.1:8002/docs`.
 синтетические Jinius/сенсоры; BoC и OpenAI выключены. Worker нужен для
 автоматического импорта и проверки. API и worker должны иметь один env и БД.
 
-Demo-ключи: `demo-officer-key`, `demo-contractor-key`; service предназначен
-для обработчика, его ключ не нужен экрану. Проверочный сценарий без сети,
+Для UI используйте `POST /api/demo/sign-in {role}` и bearer-токен.
+Прежние demo-ключи доступны для серверных проверок; service-ключ экрану не нужен. Проверочный сценарий без сети,
 серверов и постоянной базы: `.venv/bin/python scripts/frontend_smoke.py`.
 Его demo-платёж не обращается к банку.
 
@@ -53,14 +58,14 @@ NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8002
 ```
 
 `NEXT_PUBLIC_API_BASE_URL` — только origin, без `/api`. Для локального demo
-можно выбрать соответствующий demo-ключ при создании клиента. Реальные
+используйте createFrontendSession().demoSignIn(role). Реальные
 officer/contractor/service-ключи не помещают в `NEXT_PUBLIC_*` или browser bundle:
 их использует серверный адаптер после аутентификации пользователя и проверки роли.
-Сам пользовательский login здесь ещё не реализован. Нельзя делать публичный
+Вход через `/api/auth/sign-in` и отзыв bearer-сессии реализованы; cookie auth не используется. Нельзя делать публичный
 proxy, принимающий произвольную роль и подставляющий соответствующий сервисный ключ.
 
 При отдельном origin frontend CORS разрешает localhost и 127.0.0.1 на портах
-3000/5173 с `X-API-Key`, `Content-Type`, `Idempotency-Key`. Другой адрес задаётся
+3000/5173 с `Authorization`, `Accept-Language`, `X-API-Key`, `Content-Type`, `Idempotency-Key`. Другой адрес задаётся
 явно через JSON-массив `APODEIXI_CORS_ORIGINS` в профиле backend. Cookie auth
 не используется; клиент отправляет `credentials: omit`.
 
@@ -76,7 +81,7 @@ proxy, принимающий произвольную роль и подста�
 | --- | --- |
 | `listInvoices(): Invoice[]` | `{items,total,limit,offset}`; страницы по limit/offset |
 | `contractor: {id,name}`, `customer` | `contractor: string`; `customer` не выдаётся; не выдумывать ID/имя |
-| `contractor_id=ctr-lighting` | Область подрядчика задаёт его ключ; query contractor_id не фильтрует API |
+| `contractor_id=ctr-lighting` | Область подрядчика задаёт сессия; query contractor_id не фильтрует API |
 | `amount: number` | Деньги/цены/количества — decimal strings; форматировать только на показе |
 | `verified_amount` всегда number | `null` = ещё нет проверки, `"0.00"` = нулевая подтверждённая сумма |
 | `period_start/end`, `received_at`, `note` | `period.start_date/end_date`, `created_at`, `decision_note` |
@@ -87,15 +92,15 @@ proxy, принимающий произвольную роль и подста�
 | Ошибка в `body.detail` | `{error:{code,message,details?}}`; `ApiError` сохраняет поля |
 | `status=verified` | `fully_verified` или `needs_review`; есть и другие состояния, см. ниже |
 | Один `payment` | Массив `payments` с собственными статусами, reserved/paid суммами |
-| `line.verdict`, плоский `line.evidence` | `line.verification`; доказательства в `invoice.verification.evidence` |
+| `line.verdict`, плоский `line.evidence` | `line.verification`, `line.evidence_panel`; исходный снимок в `invoice.verification.evidence` |
 | `{ts,type}` в событиях | `{id,created_at,kind,actor,data}`; исходные события не переименовывать в завершённую оплату |
-| `GET /api/public/summary?month=...` | `GET /api/public/invoices`; исторические версии, ключ строки publication_id |
-| financing/accept, demo/reset | Эти endpoint отсутствуют; кнопки отключить/скрыть до реализации |
+| `GET /api/public/summary?month=...` | Поддержан; поля и семантика месячных сумм описаны в frontend-contract.md; история версий — `/api/public/invoices` |
+| financing/accept, demo/reset | Поддержаны в изолированном demo; проверять financing.can_accept и health.auth.demo_sign_in; в production demo routes отсутствуют |
 
 У карточки есть version, суммы, статусы, lines, payments, events, analysis и
-verification. У списка есть только summary-поля. Для подробностей загружать
-карточку: попытка рисовать evidence или line_counts из списка требует отдельного
-запроса; пока данных нет — отображать ожидание, а не нули/подтверждение.
+verification. Список содержит компактные line_counts/line_verdicts для glyph row.
+Для подробных evidence-панелей загружать карточку; пока данных нет — отображать
+ожидание, а не нули/подтверждение. До решения подрядчику эти результаты скрыты.
 
 ## Решения, прогресс и частичная оплата
 
@@ -134,9 +139,8 @@ data.history, data.freshness, data.history_complete и data.window (Asia/Nicosia
 
 Public использует только публичный endpoint без ключа. Он публикует завершённые
 платежи и исторические версии; pending/unknown отсутствуют. У него нет приватного
-JSON документа, строк, TIN/IBAN, evidence или резюме модели. Месячная статистика
-из текущего mock-контракта не поддержана этим API: не подставлять синтетические
-jobs/jobs_confirmed в HTTP-режиме. Один invoice.id может иметь несколько публикаций.
+JSON документа, строк, TIN/IBAN, evidence или резюме модели. Месячные суммы возвращаются `/api/public/summary`; брать их с сервера.
+Произвольные jobs/jobs_confirmed из mock не выдумывать в HTTP-режиме. Один invoice.id может иметь несколько публикаций.
 
 ## BoC после слияния
 
@@ -149,8 +153,8 @@ jobs/jobs_confirmed в HTTP-режиме. Один invoice.id может име�
 payments.provider_payment_id относятся к банку; `external_id` не меняет смысл.
 SCA проходит отдельно через /api/boc/authorize и одноразовый callback/complete.
 Состояния Jinius и прямого BoC показываются отдельно; после BoC нельзя вызывать
-Jinius pay ради синхронизации. Financing и remittance delivery остаются отложены,
-как и проверка полного банковского цикла, согласованная перед этим слиянием.
+Jinius pay ради синхронизации. Модель factoring и полный synthetic flow реализованы; настоящее банковское
+исполнение аванса, remittance delivery и проверка полного банковского цикла остаются отдельными задачами.
 
 ## Предварительное разрешение конфликтов
 

@@ -103,7 +103,7 @@ def record_approval(db, operation, *, approved_at=None):
         )
         .order_by(VerificationRun.completed_at.desc(), VerificationRun.id)
     )
-    verified, work_types = None, {"other"}
+    verified, not_confirmed, no_data, work_types = None, None, None, {"other"}
     if run:
         confirmed = {
             line["line_id"] for line in run.result["lines"] if line["verdict"] == "confirmed"
@@ -117,6 +117,11 @@ def record_approval(db, operation, *, approved_at=None):
             )
         )
         verified = sum(line.amount_cents for line in lines if line.id in confirmed)
+        verdicts = {line["line_id"]: line["verdict"] for line in run.result["lines"]}
+        not_confirmed = sum(
+            line.amount_cents for line in lines if verdicts.get(line.id) == "not_confirmed"
+        )
+        no_data = sum(line.amount_cents for line in lines if verdicts.get(line.id) == "no_data")
         evidence = db.scalars(select(Evidence).where(Evidence.run_id == run.id))
         # Only structured sensor types linked to this version, never descriptions.
         by_id = {line.id: line.device_id for line in lines}
@@ -150,6 +155,8 @@ def record_approval(db, operation, *, approved_at=None):
         currency=data["currency"],
         billed_amount=money(data["amount_cents"]),
         verified_amount=money(verified),
+        not_confirmed_amount=money(not_confirmed),
+        no_data_amount=money(no_data),
         approved_amount=money(operation.request["amount_cents"]),
         previously_paid_amount=money(previously_paid),
         work_types=work_types,

@@ -31,7 +31,9 @@ def test_import_queues_and_worker_verifies_without_manual_analyze(client, app, i
     assert view["verification"]["evidence"]
     assert view["approved_amount"] is None and view["payments"] == []
     supplier = client.get(f"/api/invoices/{invoice['id']}", headers=CONTRACTOR).json()
-    assert supplier["summary"] == view["summary"]
+    assert supplier["summary"] is None and supplier["verified_amount"] is None
+    assert supplier["verification_withheld"] is True
+    assert supplier["analysis"] is None and supplier["verification"] is None
     for _ in range(2):
         run_cycle(app)
     assert len(jobs(app)) == 1

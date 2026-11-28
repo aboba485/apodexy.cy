@@ -11,6 +11,14 @@ from backend.api_models import (
     OperationOut,
     PublicPage,
 )
+from backend.auth import SessionOut
+from backend.frontend_models import (
+    FinancingOfferOut,
+    OfficerSummary,
+    PublicMonths,
+    PublicSummary,
+    WorkspaceOut,
+)
 
 
 @pytest.mark.parametrize(
@@ -28,7 +36,7 @@ def test_frontend_preflight_and_auth_errors_are_readable(client, origin):
         headers={
             "Origin": origin,
             "Access-Control-Request-Method": "POST",
-            "Access-Control-Request-Headers": "x-api-key,idempotency-key,content-type",
+            "Access-Control-Request-Headers": "authorization,accept-language,x-api-key,idempotency-key,content-type",
         },
     )
     assert response.status_code == 200
@@ -71,6 +79,16 @@ def test_frontend_fixtures_match_response_contracts():
         "public_spending": PublicPage,
         "unauthorized": ErrorEnvelope,
         "validation_error": ErrorEnvelope,
+        "contractor_before_decision": InvoiceDetail,
+        "workspace": WorkspaceOut,
+        "officer_summary": OfficerSummary,
+        "session": SessionOut,
+        "public_summary": PublicSummary,
+        "public_months": PublicMonths,
+        "financing_offered": FinancingOfferOut,
+        "advance": OperationOut,
+        "financing_paid": FinancingOfferOut,
+        "financing_repaid": FinancingOfferOut,
     }.items():
         model.model_validate(fixtures[key])
     assert fixtures["origin"] == "synthetic_demo"

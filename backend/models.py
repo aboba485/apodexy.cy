@@ -224,6 +224,64 @@ class DemoDocument(Base):
     raw: Mapped[dict] = mapped_column(JSON)
 
 
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    subject: Mapped[str] = mapped_column(String(120))
+    role: Mapped[str] = mapped_column(String(30))
+    organization_id: Mapped[str] = mapped_column(String(200))
+    credential_tag: Mapped[str] = mapped_column(String(64))
+    demo: Mapped[bool] = mapped_column(default=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AuthLoginAttempt(Base):
+    __tablename__ = "auth_login_attempts"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    failures: Mapped[int] = mapped_column(Integer, default=0)
+    last_failure: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class FinancingOffer(Base):
+    __tablename__ = "financing_offers"
+    __table_args__ = (UniqueConstraint("invoice_id", "invoice_version"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    invoice_id: Mapped[str] = mapped_column(ForeignKey("invoices.id"), index=True)
+    invoice_version: Mapped[int] = mapped_column(Integer)
+    financed_cents: Mapped[int] = mapped_column(BigInteger)
+    advance_cents: Mapped[int] = mapped_column(BigInteger)
+    fee_cents: Mapped[int] = mapped_column(BigInteger)
+    status: Mapped[str] = mapped_column(String(30), default="offered")
+    accept_operation_id: Mapped[str | None] = mapped_column(
+        ForeignKey("operations.id"), unique=True
+    )
+    advance_reference: Mapped[str | None] = mapped_column(String(120))
+    repayment_reference: Mapped[str | None] = mapped_column(String(120))
+    reserve_reference: Mapped[str | None] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    repaid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class FinancingTransfer(Base):
+    __tablename__ = "financing_transfers"
+    __table_args__ = (UniqueConstraint("offer_id", "kind", "reference"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    offer_id: Mapped[str] = mapped_column(ForeignKey("financing_offers.id"), index=True)
+    payment_id: Mapped[str | None] = mapped_column(ForeignKey("payments.id"))
+    kind: Mapped[str] = mapped_column(String(30))
+    amount_cents: Mapped[int] = mapped_column(BigInteger)
+    reference: Mapped[str] = mapped_column(String(120), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class BocConnection(Base):
     __tablename__ = "boc_connections"
 

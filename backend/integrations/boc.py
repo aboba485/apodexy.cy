@@ -192,11 +192,14 @@ class BocClient:
                 payload=payload,
             )
         )
-        if (
-            activated.get("subscriptionId", activated.get("SubscriptionId", subscription_id)) != subscription_id
-            or {a.get("accountId") for a in activated.get("selectedAccounts", [])} != {a["accountId"] for a in selected}
-        ):
-            raise UpstreamError("BoC activation differs from the approved account selection", ambiguous=True)
+        if activated.get(
+            "subscriptionId", activated.get("SubscriptionId", subscription_id)
+        ) != subscription_id or {
+            a.get("accountId") for a in activated.get("selectedAccounts", [])
+        } != {a["accountId"] for a in selected}:
+            raise UpstreamError(
+                "BoC activation differs from the approved account selection", ambiguous=True
+            )
         return activated
 
     def accounts(self, subscription_id):

@@ -1,6 +1,7 @@
 # Apodeixi — application workflow (for the backend developer)
 
-Status: draft, 28 Nov 2026. All amounts and percentages in examples are **illustrative**.
+Status: updated 28 Nov 2026. The canonical implemented API contract is [AGENTS.md](AGENTS.md).
+Factoring terms below were settled on 28 Nov; other sensor SLA examples remain illustrative.
 Related docs: `claude/jinius-handoff.md` (Jinius details), `prompts/smart-nicosia-client.md` (sensor API client), `specs/ui-screens.md` (screens).
 
 ## 1. What the app does
@@ -28,8 +29,9 @@ public spending after confirmed payment is implemented. Direct BoC PSD2 sandbox
 is implemented separately; B2B mass payments remain outside the supplied contract.
 Run API and worker with
 the same settings/database; automatic scheduling is enabled by default and can
-be explicitly disabled. Advances, FinancingOffer and routing after financing
-below remain future scope, not implemented behavior. Approval does not automatically
+be explicitly disabled. FinancingOffer, reserve arithmetic and repayment routing
+are implemented with an **isolated synthetic demo executor**. Live bank financing
+remains unavailable until the bank supplies that contract. Approval does not automatically
 execute a payment. Ordinary Jinius payment notifications are documented, but step 8
 remittance advice/delivery remains unverified: see [contract review](docs/jinius-remittance-advice.md).
 
@@ -40,7 +42,7 @@ remittance advice/delivery remains unverified: see [contract review](docs/jinius
 5. **Officer decides:**
    - **Approve:** amount defaults to `verified_amount`; editable, but a `note` is required if it differs. Backend → Jinius `approve` → creates a `FinancingOffer` for the contractor.
    - **Reject:** `rejectionReason` required. Backend → Jinius `reject`. Only before approval.
-6. **(Optional) Contractor clicks "Get paid today":** `POST /api/financing/{offer_id}/accept` → BoC pays the advance → offer `accepted` → `paid`.
+6. **(Optional) Contractor clicks "Get paid today":** `POST /api/financing/{offer_id}/accept` → offer `accepted` → `paid`. Currently the transfer is synthetic demo only; live acceptance is 503.
 7. **Officer clicks "Pay"** (a separate step from Approve, so the contractor has time to take the advance). Recipient: the contractor, or **BoC if the invoice was financed** (repays the advance).
 8. **Jinius records the payment;** the contractor sees it in Jinius and on our screens.
 9. **Contractor screens show live status** at every step.
@@ -62,9 +64,9 @@ received → verified (fully_verified | needs_review) → approved → [financed
 ```
 offered → accepted → paid (advance disbursed) → repaid (municipality paid)
 ```
-- Created at approval. Illustrative terms: advance **95%** of the financed amount, fee **1%**.
-- **Financed amount (proposal, not final):** the lower of the approved and the verified amount. The bank finances only what is proven.
-- **Proposal:** the fee is deducted from the advance, so the contractor sees one number: "You receive today: €639.20" (95% × €680 − €6.80).
+- A frozen local offer is materialized on eligible approved invoice reads. Advance **95%** of the financed amount, fee **1%** of financed.
+- **Financed amount:** the lower of the approved and the verified amount. The bank finances only what is proven.
+- The fee is deducted from the advance: "You receive today: €639.20" (95% × €680 − €6.80). After the full €680 bank repayment, the €34 reserve is released once; contractor total €673.20. Partial repayment does not release it.
 
 ## 5. Verification rules (deterministic)
 - **The same input always gives the same verdict.** Rules decide, the LLM only maps lines to devices (if the device ID is missing) and writes the summary.
@@ -86,8 +88,9 @@ offered → accepted → paid (advance disbursed) → repaid (municipality paid)
 
 ## 6. What the frontend needs from the backend
 Exact implemented paths and fields: [`docs/backend-api.md`](docs/backend-api.md)
-and generated [`docs/openapi.json`](docs/openapi.json). Financing fields in the
-draft screens below remain outside the implemented scope.
+and generated [`docs/openapi.json`](docs/openapi.json). Session scoping, contractor
+redaction, bilingual summaries, evidence panels and demo factoring are specified
+in [`docs/frontend-contract.md`](docs/frontend-contract.md).
 
 | Screen | Reads | Actions |
 |---|---|---|
@@ -107,5 +110,5 @@ draft screens below remain outside the implemented scope.
    - **Implementation update, 28 Nov 2026:** Jinius native and direct BoC PSD2 sandbox are mutually exclusive executors. No record-only `markAsPaid` contract has been verified; external receipts use local correlation with bank proof. See [integration boundary](docs/jinius-boc-integration.md) and [sandbox setup](docs/boc-sandbox.md).
 2. **Line granularity.** The Jinius e2e test uses one line `YL1508 × 10`. **Per-device verification needs one line per device** (10 lines, `quantity = 1`, `code` = device ID).
 3. **Repair date per line.** Jinius lines have no date; only the invoice has `deliveryDetails.period`. Implemented: midnight after the inclusive period end in Asia/Nicosia; accept fresh later observations through capture.
-4. **Who receives Pay after financing**, and how the advance is marked as repaid.
+4. **Pay after financing:** the financed tranche goes to the bank; full principal repayment releases the reserve. Any approved unfinanced remainder is a separate supplier payment. Implemented in synthetic demo only; no live BoC factoring API is available.
 5. **Polling interval** for Jinius (no webhooks): worker defaults to 15 seconds; contractor/officer status updates use polling APIs.

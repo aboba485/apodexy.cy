@@ -5,6 +5,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from .frontend_models import EvidencePanel, FinancingOfferOut, LineGlyph, VerdictCounts
 from .schemas import LineVerdict, VerificationResult
 
 
@@ -22,6 +23,22 @@ class ErrorBody(BaseModel):
 
 class ErrorEnvelope(BaseModel):
     error: ErrorBody
+
+
+class AuthCapabilities(BaseModel):
+    scheme: Literal["bearer"] = "bearer"
+    password_sign_in: bool
+    demo_sign_in: bool
+
+
+class HealthOut(BaseModel):
+    status: Literal["ok"] = "ok"
+    mode: Literal["demo", "live"]
+    environment: Literal["development", "production"]
+    smart_city_mode: Literal["demo", "live"]
+    ai_verifier_connected: bool
+    verification_rules: str
+    auth: AuthCapabilities
 
 
 class DeviceOut(BaseModel):
@@ -74,6 +91,8 @@ class PaymentOut(BaseModel):
     provider_payment_id: str | None = None
     bank_stage: str | None = None
     jinius_sync_status: str | None = None
+    payee: Literal["contractor", "bank", "unknown"] = "unknown"
+    payee_name: str | None = None
 
 
 class EvidenceOut(BaseModel):
@@ -108,9 +127,21 @@ class AnalysisOut(BaseModel):
     report: dict[str, Any] | None
     mapping: list[dict[str, Any]]
     llm: dict[str, Any]
+    summary: str | None = None
+    summary_language: Literal["en", "el"] = "en"
+    summary_source: Literal["openai", "rules"] | None = None
 
 
 class InvoiceSummary(BaseModel):
+    summary_language: Literal["en", "el"] | None = None
+    summary_source: Literal["openai", "rules"] | None = None
+    service_type: str = "other"
+    service_types: list[str] = []
+    line_counts: VerdictCounts | None = None
+    line_verdicts: list[LineGlyph] = []
+    verification_withheld: bool = False
+    financed: bool = False
+    financing: FinancingOfferOut | None = None
     payment_reconciliation_required: bool = False
     id: str
     external_id: str
@@ -152,6 +183,7 @@ class LineOut(BaseModel):
     unit_price: str
     amount: str
     verification: LineVerdict | None
+    evidence_panel: EvidencePanel | None = None
 
 
 class EventOut(BaseModel):
@@ -185,6 +217,8 @@ class PublicInvoiceSnapshot(BaseModel):
     currency: str
     billed_amount: str
     verified_amount: str | None
+    not_confirmed_amount: str | None = None
+    no_data_amount: str | None = None
     approved_amount: str
     previously_paid_amount: str
     work_types: list[Literal["lighting", "waste_collection", "other"]]

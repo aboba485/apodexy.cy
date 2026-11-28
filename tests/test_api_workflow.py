@@ -236,7 +236,7 @@ def test_pending_payment_is_not_published_or_marked_paid(client, app, invoice, m
             headers=OFFICER | {"Idempotency-Key": "pending-pay-002"},
             json={"version": 1},
         ).status_code
-        == 422
+        == 409
     )
 
 

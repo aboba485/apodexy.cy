@@ -24,6 +24,9 @@ if __name__ == "__main__":
             boc_mode="disabled",
             payment_executor="jinius",
             agent_llm_enabled=False,
+            environment="development",
+            demo_auth_enabled=True,
+            auth_users_json="[]",
             _env_file=None,
         )
     )

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ApiError, createApiClient, createIdempotencyKey, formatMoney, requireData } from "./.test-build/client.js";
+import { createFrontendSession } from "./.test-build/examples.js";
 
 test("authenticated reads preserve decimal strings and page shape", async () => {
   const client = createApiClient({ baseUrl: "http://backend.test/", apiKey: "demo-officer-key",
@@ -71,4 +72,61 @@ test("display distinguishes unverified null from verified zero", () => {
   assert.notEqual(formatMoney("0.00"), "—");
   const key = createIdempotencyKey("pay");
   assert.ok(key.startsWith("pay-") && key.length <= 128 && key.length >= 8);
+});
+
+test("bearer and language getters follow rotation and logout without key fallback", async () => {
+  let token = "synthetic-session-a", lang = "en";
+  const observed = [];
+  const client = createApiClient({ baseUrl: "http://backend.test", accessToken: () => token,
+    language: () => lang, fetch: async (request) => {
+      observed.push([request.headers.get("Authorization"), request.headers.get("Accept-Language")]);
+      assert.equal(request.headers.has("X-API-Key"), false);
+      assert.equal(request.credentials, "omit");
+      return Response.json({ role: "officer" });
+    },
+  });
+  await client.GET("/api/auth/session");
+  token = "synthetic-session-b"; lang = "el";
+  await client.GET("/api/auth/session");
+  token = undefined;
+  await client.GET("/api/auth/session");
+  assert.deepEqual(observed, [["Bearer synthetic-session-a", "en"], ["Bearer synthetic-session-b", "el"], [null, "el"]]);
+  assert.throws(() => createApiClient({ baseUrl: "http://backend.test", apiKey: "key", accessToken: "token" }), TypeError);
+});
+
+test("public and health requests strip bearer credentials", async () => {
+  const client = createApiClient({ baseUrl: "http://backend.test", accessToken: "synthetic-session",
+    fetch: async (request) => {
+      assert.equal(request.headers.has("Authorization"), false);
+      assert.equal(request.headers.has("X-API-Key"), false);
+      return Response.json({});
+    },
+  });
+  await client.GET("/health");
+  await client.GET("/api/public/summary");
+  await client.GET("/api/public/months");
+});
+
+test("two role factories keep independent sessions in one browser", async (t) => {
+  t.mock.method(globalThis, "fetch", async (request) => {
+    const path = new URL(request.url).pathname;
+    if (path === "/api/demo/sign-in") {
+      const { role } = await request.json();
+      assert.equal(request.headers.has("Authorization"), false);
+      return Response.json({ access_token: `synthetic-${role}`, session: { role } });
+    }
+    const token = request.headers.get("Authorization");
+    if (!token) return Response.json({ error: { code: "unauthorized", message: "Sign in" } }, { status: 401 });
+    if (path === "/api/auth/sign-out") return Response.json({ status: "signed_out" });
+    return Response.json({ role: token.endsWith("officer") ? "officer" : "contractor" });
+  });
+  const officer = createFrontendSession("http://backend.test");
+  const contractor = createFrontendSession("http://backend.test");
+  await officer.demoSignIn("officer");
+  await contractor.demoSignIn("contractor");
+  assert.equal((await officer.session()).role, "officer");
+  assert.equal((await contractor.session()).role, "contractor");
+  await officer.signOut();
+  await assert.rejects(officer.session(), (error) => error.code === "unauthorized");
+  assert.equal((await contractor.session()).role, "contractor");
 });

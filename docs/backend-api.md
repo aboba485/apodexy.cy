@@ -1,6 +1,8 @@
 # Контракт backend для frontend и агента
 
-Версия 0.2.0. Источники процесса: `app-workflow.md`, `JINIUS_HANDOFF.md`.
+Версия 0.3.0. Источники процесса: `app-workflow.md`, `JINIUS_HANDOFF.md`.
+Согласованный frontend-контракт: [AGENTS.md](../AGENTS.md),
+[сессии, язык, сводки, evidence panels и аванс](frontend-contract.md).
 Машинный контракт генерируется из работающего FastAPI в `docs/openapi.json`.
 Пути здесь — API Apodeixi, а не прямые адреса Jinius.
 
@@ -10,8 +12,12 @@
 
 ## Основные соглашения
 
-- Закрытые маршруты используют заголовок `X-API-Key`.
+- Frontend использует bearer-сессии (`/api/auth/sign-in`, `/api/auth/session`, `/api/auth/sign-out`).
+  `X-API-Key` поддерживается для legacy server/service запросов. API подрядчика
+  `/api/me/invoices` и старые generic reads ограничены его организацией; до
+  решения результаты проверки скрыты. Роль не задаётся клиентским contractor_id.
 - Деньги в ответах — строки с двумя десятичными знаками, например `"680.00"`.
+  Денежные поля запросов также строки; JSON numbers в approve/pay отвергаются.
   В базе хранятся целые центы; валюты не смешиваются.
 - `id` — UUID Apodeixi; `external_id` — идентификатор Jinius. В URL нашего API
   передаётся `id`, если явно не указано обратное.
@@ -19,6 +25,9 @@
   получает HTTP 409 `stale_version`.
 - Моменты времени — ISO 8601 UTC; период работ — ISO-даты. Окно телеметрии
   строится в `Asia/Nicosia`; timestamps датчиков — миллисекунды UTC.
+  Для UI есть `line.evidence_panel` с ISO-временем и локальными night/date.
+- `Accept-Language: en | el`, по умолчанию en. Ответы содержат Content-Language;
+  собственные системные сообщения локализуются без нового LLM-запроса на GET.
 - Новые данные датчиков сохраняются в отдельном `VerificationRun`; предыдущий
   снимок не перезаписывается. Один результат относится к одному run и версии.
 - Все действия create/approve/reject/pay требуют `Idempotency-Key` (8–128

@@ -8,8 +8,9 @@ from urllib.parse import urlencode
 from fastapi import Header, Query
 from pydantic import BaseModel, Field, SecretStr, model_validator
 
+from .boc_service import plain
 from .errors import DomainError
-from .schemas import StrictModel
+from .schemas import MoneyInput, StrictModel
 
 
 class SelectedBankAccount(BaseModel):
@@ -49,7 +50,7 @@ class BocLinkOut(BaseModel):
 
 class BocSubscriptionRequest(StrictModel):
     payment_limit: int = Field(default=100, ge=1, le=1_000_000)
-    payment_amount: Decimal = Field(
+    payment_amount: MoneyInput = Field(
         default=Decimal("10000.00"), gt=0, max_digits=14, decimal_places=2
     )
 
@@ -150,15 +151,15 @@ def register_boc_routes(app, service, Officer):
 
     @app.get("/api/boc/accounts", tags=["BoC sandbox"])
     def accounts(_identity: Officer):
-        return {"items": service.accounts(), "provider": "boc_sandbox"}
+        return {"items": plain(service.accounts()), "provider": "boc_sandbox"}
 
     @app.get("/api/boc/accounts/{account_id}", tags=["BoC sandbox"])
     def account(account_id: str, _identity: Officer):
-        return service.account_data(account_id, "")
+        return plain(service.account_data(account_id, ""))
 
     @app.get("/api/boc/accounts/{account_id}/balance", tags=["BoC sandbox"])
     def balance(account_id: str, _identity: Officer):
-        return service.account_data(account_id, "balance")
+        return plain(service.account_data(account_id, "balance"))
 
     @app.get("/api/boc/accounts/{account_id}/statement", tags=["BoC sandbox"])
     def statement(
@@ -179,7 +180,7 @@ def register_boc_routes(app, service, Officer):
                 "maxCount": max_count,
             }
         )
-        return service.account_data(account_id, "statement", query)
+        return plain(service.account_data(account_id, "statement", query))
 
     @app.get("/api/boc/invoices/{invoice_id}/unmatched-jinius-payments", tags=["BoC sandbox"])
     def observations(invoice_id: str, _identity: Officer):

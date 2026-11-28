@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 
 from .bank_repository import payment_reconciliation_required
+from .i18n import language, summary_text
 from .models import (
     AnalysisJob,
     BocPayment,
@@ -20,7 +21,7 @@ def iso(value: datetime | None):
     return value.replace(tzinfo=UTC).isoformat() if value is not None else None
 
 
-def payment_view(payment, bank=None):
+def payment_view(payment, bank=None, operation=None):
     return {
         "id": payment.id,
         "external_id": payment.external_id,
@@ -34,6 +35,8 @@ def payment_view(payment, bank=None):
         "provider_payment_id": bank.bank_payment_id if bank else payment.external_id,
         "bank_stage": bank.stage if bank else None,
         "jinius_sync_status": bank.jinius_sync_status if bank else None,
+        "payee": (operation.request.get("payment_payee", "contractor") if operation else "unknown"),
+        "payee_name": operation.request.get("payment_payee_name") if operation else None,
     }
 
 
@@ -59,6 +62,8 @@ def analysis_view(job: AnalysisJob):
         phase: {key: value for key, value in call.items() if key != "payload"}
         for phase, call in llm.get("calls", {}).items()
     }
+    report = job.data.get("report")
+    localized = job.data.get("localized_summaries", {}).get(language())
     return {
         "id": job.id,
         "invoice_id": job.invoice_id,
@@ -68,7 +73,20 @@ def analysis_view(job: AnalysisJob):
         "error": job.error,
         "created_at": iso(job.created_at),
         "completed_at": iso(job.completed_at),
-        "report": job.data.get("report"),
+        "report": report,
+        "summary": localized
+        or (
+            summary_text(
+                report["billed_amount"],
+                report["verified_amount"],
+                report["counts"],
+                report["currency"],
+            )
+            if report
+            else None
+        ),
+        "summary_language": language(),
+        "summary_source": "openai" if localized else "rules" if report else None,
         "mapping": job.data.get("mapping", []),
         "llm": llm,
     }
@@ -182,7 +200,11 @@ def invoice_view(db, invoice, *, detail=False):
             for line in lines
         ]
         result["payments"] = [
-            payment_view(p, db.get(BocPayment, p.operation_id) if p.operation_id else None)
+            payment_view(
+                p,
+                db.get(BocPayment, p.operation_id) if p.operation_id else None,
+                db.get(Operation, p.operation_id) if p.operation_id else None,
+            )
             for p in payments
         ]
         result["events"] = [

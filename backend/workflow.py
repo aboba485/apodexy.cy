@@ -34,9 +34,10 @@ from .views import invoice_view, operation_view
 
 
 class WorkflowService:
-    def __init__(self, sessions, jinius, settings, boc=None):
+    def __init__(self, sessions, jinius, settings, boc=None, financing=None):
         self.sessions, self.jinius, self.settings = sessions, jinius, settings
         self.boc = boc
+        self.financing = financing
 
     def refresh(self, invoice_id):
         with self.sessions() as db:
@@ -145,7 +146,19 @@ class WorkflowService:
                         )
                     view = invoice_view(db, invoice)
                     available = cents(view["approved_remaining"])
+                    if available <= 0:
+                        if cents(view["reserved_amount"]) > 0:
+                            raise DomainError(
+                                "payment_pending",
+                                "The approved balance is reserved by a pending payment",
+                            )
+                        raise DomainError("already_paid", "No unreserved approved balance remains")
                     amount = available if request.amount is None else cents(request.amount)
+                    if self.financing:
+                        amount, routing = self.financing.route(
+                            db, invoice, amount, default_amount=request.amount is None
+                        )
+                        data.update(routing)
                     if not 0 < amount <= available:
                         raise DomainError(
                             "invalid_payment_amount",
@@ -153,6 +166,8 @@ class WorkflowService:
                             422,
                         )
                     data["amount_cents"] = amount
+                    data.setdefault("payment_payee", "contractor")
+                    data.setdefault("payment_payee_name", invoice.contractor)
                     if self.settings.payment_executor == "boc":
                         if (
                             self.boc is None
@@ -289,7 +304,16 @@ class WorkflowService:
                     return
                 # Legacy operations predate executor snapshots and belong to Jinius.
                 require_jinius_executor(request.get("payment_executor", "jinius"))
-                receipt = self.jinius.pay(external_id, money(request["amount_cents"]))
+                receipt = (
+                    self.financing.pay_demo_bank(
+                        external_id,
+                        money(request["amount_cents"]),
+                        operation_id,
+                        request["financing_offer_id"],
+                    )
+                    if request.get("financing_offer_id")
+                    else self.jinius.pay(external_id, money(request["amount_cents"]))
+                )
                 accepted = True
                 candidate = (
                     receipt.get("payment", receipt) if isinstance(receipt, dict) else receipt
@@ -343,6 +367,8 @@ class WorkflowService:
                         operation_id=operation.id,
                     )
                     check_payment_limits(db, invoice)
+                    if self.financing:
+                        self.financing.record_repayment(db, payment, operation)
                     record_completed_payments(db, invoice.id)
                     db.commit()
                 return
@@ -563,6 +589,8 @@ class WorkflowService:
                     payment_id=payment.id,
                     status=payment.status,
                 )
+                if self.financing:
+                    self.financing.record_repayment(db, payment, operation)
                 record_completed_payments(db, invoice.id)
                 db.commit()
             self.refresh(invoice.id)

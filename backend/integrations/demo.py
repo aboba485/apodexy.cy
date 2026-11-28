@@ -103,7 +103,9 @@ class DemoJinius:
     def reject(self, external_id, reason):
         return self._update_status(external_id, "Rejected")
 
-    def pay(self, external_id, amount):
+    def pay(
+        self, external_id, amount, *, payee="contractor", financing_offer_id=None, reference=None
+    ):
         with self.sessions() as db:
             doc = db.get(DemoDocument, external_id)
             raw = deepcopy(doc.raw)
@@ -113,8 +115,10 @@ class DemoJinius:
                 "id": str(uuid4()),
                 "paymentAmount": amount,
                 "status": "Completed",
-                "reference": f"DEMO-{uuid4().hex[:12]}",
+                "reference": reference or f"DEMO-{uuid4().hex[:12]}",
                 "origin": "synthetic_demo",
+                "payee": payee,
+                "financing_offer_id": financing_offer_id,
             }
             raw["payments"].append(payment)
             total = sum(
@@ -165,11 +169,31 @@ class DemoSensors:
                 if key in keys
             ]
         latest = self.get_latest(name, keys)
-        # Synthetic before/after samples inside the requested window.
+        # Explicit synthetic night readings, not an invented reconstruction of real telemetry.
+        zone = ZoneInfo("Asia/Nicosia")
+        start_day = datetime.fromtimestamp(start_ms / 1000, zone).date()
+        end_day = datetime.fromtimestamp(end_ms / 1000, zone).date()
+        repair = datetime.combine(datetime.now(zone).date(), datetime.min.time(), zone)
+        times = {start_ms, end_ms}
+        for offset in range(min(94, (end_day - start_day).days + 1)):
+            day = start_day + timedelta(days=offset)
+            for hour in (5, 19):
+                sample = datetime.combine(day, datetime.min.time(), zone) + timedelta(hours=hour)
+                instant = int(sample.timestamp() * 1000)
+                if start_ms <= instant <= end_ms:
+                    times.add(instant)
         return [
-            {"key": key, "ts": ts, "value": value["value"]}
+            {
+                "key": key,
+                "ts": ts,
+                "value": (
+                    "False"
+                    if key == "last_lamp_status" and ts < repair.timestamp() * 1000
+                    else value["value"]
+                ),
+            }
             for key, value in latest.items()
-            for ts in sorted({start_ms, end_ms})
+            for ts in sorted(times)
         ]
 
     def get_attributes(self, name):

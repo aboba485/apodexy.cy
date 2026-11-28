@@ -22,6 +22,10 @@ def run_smoke():
         boc_mode="disabled",
         agent_llm_enabled=False,
         agent_auto_analyze=True,
+        environment="development",
+        demo_auth_enabled=True,
+        auth_users_json="[]",
+        financing_executor="demo",
         officer_api_key="demo-officer-key",
         contractor_api_key="demo-contractor-key",
         service_api_key="demo-service-key",
@@ -30,11 +34,17 @@ def run_smoke():
         _env_file=None,
     )
     app = create_app(settings)
-    officer = {"X-API-Key": "demo-officer-key"}
-    contractor = {"X-API-Key": "demo-contractor-key"}
     checks = []
     fixtures = {"origin": "synthetic_demo", "api_version": app.version}
     with TestClient(app) as client:
+        officer = {
+            "Authorization": "Bearer "
+            + client.post("/api/demo/sign-in", json={"role": "officer"}).json()["access_token"]
+        }
+        contractor = {
+            "Authorization": "Bearer "
+            + client.post("/api/demo/sign-in", json={"role": "contractor"}).json()["access_token"]
+        }
 
         def request(method, path, *, expected=200, headers=None, **kwargs):
             response = client.request(
@@ -67,6 +77,12 @@ def run_smoke():
         fixtures["invoice"] = request("GET", card_path)
         invoice = fixtures["invoice"]
         assert invoice["verified_amount"] == "680.00" and invoice["status"] == "needs_review"
+        hidden = request("GET", "/api/me/invoices/" + invoice_id, headers=contractor)
+        assert hidden["summary"] is None and hidden["verified_amount"] is None
+        fixtures["contractor_before_decision"] = hidden
+        fixtures["workspace"] = request("GET", "/api/workspace")
+        fixtures["officer_summary"] = request("GET", "/api/officer/summary")
+        fixtures["session"] = request("GET", "/api/auth/session")
         fixtures["validation_error"] = request(
             "POST",
             card_path + "/approve",
@@ -102,14 +118,54 @@ def run_smoke():
         assert paid["outstanding_amount"] == "170.00" and paid["approved_settled"] is True
         fixtures["partially_paid"] = request("GET", "/api/invoices")
         fixtures["public_spending"] = request("GET", "/api/public/invoices", headers={})
+        fixtures["public_summary"] = request("GET", "/api/public/summary", headers={})
+        fixtures["public_months"] = request("GET", "/api/public/months", headers={})
         assert fixtures["public_spending"]["items"][0]["paid_amount"] == "680.00"
+        # A second independent synthetic scenario supplies the factoring panels.
+        request("POST", "/api/demo/reset")
+        fresh = request("GET", "/api/invoices")["items"][0]
+        fresh_path = f"/api/invoices/{fresh['id']}"
+        request(
+            "POST",
+            fresh_path + "/analyze",
+            expected=202,
+            json={"version": fresh["version"], "force": False},
+        )
+        request(
+            "POST",
+            fresh_path + "/approve",
+            headers=officer | {"Idempotency-Key": "factoring-smoke-approve"},
+            json={"version": fresh["version"]},
+        )
+        offer = request("GET", "/api/me/invoices/" + fresh["id"] + "/financing", headers=contractor)
+        fixtures["financing_offered"] = offer
+        assert offer["can_accept"] is True and offer["net_today"] == "639.20"
+        offer_path = "/api/financing/" + offer["id"]
+        fixtures["advance"] = request(
+            "POST",
+            offer_path + "/accept",
+            headers=contractor | {"Idempotency-Key": "factoring-smoke-accept"},
+            json={"version": fresh["version"]},
+        )
+        fixtures["financing_paid"] = request("GET", offer_path, headers=contractor)
+        assert fixtures["financing_paid"]["status"] == "paid"
+        assert request("GET", fresh_path)["paid_amount"] == "0.00"
+        request(
+            "POST",
+            fresh_path + "/pay",
+            headers=officer | {"Idempotency-Key": "factoring-smoke-repay"},
+            json={"version": fresh["version"]},
+        )
+        fixtures["financing_repaid"] = request("GET", offer_path, headers=contractor)
+        assert fixtures["financing_repaid"]["status"] == "repaid"
+        assert fixtures["financing_repaid"]["remainder_released"] == "34.00"
         for origin in ("http://localhost:3000", "http://127.0.0.1:3000"):
             response = client.options(
                 "/api/invoices",
                 headers={
                     "Origin": origin,
                     "Access-Control-Request-Method": "POST",
-                    "Access-Control-Request-Headers": "x-api-key,idempotency-key,content-type",
+                    "Access-Control-Request-Headers": "authorization,accept-language,idempotency-key,content-type",
                 },
             )
             assert response.status_code == 200
