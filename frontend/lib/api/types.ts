@@ -301,7 +301,7 @@ export interface CityDevice {
   state: CityDeviceState;
 }
 
-/** The devices behind the counts of the public page, for its map. */
+/** The devices the signed-in user may see on the map of their workspace. */
 export interface CityDevices {
   /** Devices that have a position. Empty when the source has none. */
   devices: CityDevice[];
@@ -401,7 +401,11 @@ export interface Api {
   payInvoice(id: string, idempotencyKey: string): Promise<Invoice>;
   acceptFinancing(offerId: string, idempotencyKey: string): Promise<MyInvoice>;
   getPublicSummary(month: string): Promise<PublicSummary>;
-  /** Every device of the verified services with a position, for the public map. Needs no session. */
+  /**
+   * The devices for the map of a workspace. The session decides which: an officer gets every
+   * device of the verified services, a contractor only the devices their own invoices name
+   * that are not working (faulty or silent).
+   */
   getCityDevices(): Promise<CityDevices>;
   /** Demo helper: restore the initial state. */
   resetDemo(): Promise<void>;

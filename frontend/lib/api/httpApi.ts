@@ -277,7 +277,7 @@ export const httpApi: Api = {
   },
 
   async getCityDevices() {
-    return toCityDevices(await request<CityDevicesDto>("/api/public/devices", { anonymous: true }));
+    return toCityDevices(await request<CityDevicesDto>("/api/city/devices"));
   },
 
   resetDemo: mockOnly,

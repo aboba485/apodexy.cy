@@ -413,7 +413,7 @@ function snapshotTime(services: CityServiceDto[]): string | null {
   return services.reduce<string | null>((latest, s) => (latest === null || s.checked_at > latest ? s.checked_at : latest), null);
 }
 
-/** The devices of the backend's snapshot that have a position. A service the screens do not know is left out. */
+/** The devices the backend gives this session, with their positions. A service the screens do not know is left out. */
 export function toCityDevices(dto: CityDevicesDto): CityDevices {
   return {
     devices: dto.items.flatMap((device) => {

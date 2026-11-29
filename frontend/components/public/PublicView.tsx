@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { DeviceGlyph, type DeviceStatus } from "@/components/DeviceGlyph";
-import { CityMap } from "@/components/public/CityMap";
 import { SERVICE_ICONS } from "@/components/services";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
@@ -123,7 +122,6 @@ function CityStatus({ reading }: { reading: CityReading | null }) {
               ))}
             </div>
             <CityLegend services={services} />
-            <CityMap />
           </>
         )}
       </div>

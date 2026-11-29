@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { AmountChange } from "@/components/AmountChange";
 import { ApiProblem, LoadingState } from "@/components/states";
 import { AdvanceAvailableBadge, StatusBadge } from "@/components/badges";
+import { CityMap } from "@/components/CityMap";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import type { MyInvoiceListItem, Party } from "@/lib/api/types";
@@ -105,6 +106,10 @@ export function ContractorInvoiceList() {
         <AvailableToday amount={availableToday} bank={openOffers[0]?.bank} />
         <Stat label={t("awaitingPayment")} value={f.eur(awaitingPayment)} hint={t("awaitingPaymentHint")} />
         <Stat label={t("paidRecently")} value={f.eur(paidRecently)} hint={t("paidRecentlyHint")} />
+      </div>
+
+      <div className="mt-5">
+        <CityMap view="own" />
       </div>
 
       {error && (

@@ -404,25 +404,30 @@
     "headlineNoCount": "City sensors check the work Nicosia pays for.",
     "unavailable": "Figures are temporarily unavailable. They will appear here as soon as the server answers.",
     "monthSwitcher": "Month",
-    "paymentLineNoJobs": "{date} · {service}",
-    "map": {
+    "paymentLineNoJobs": "{date} · {service}"
+  },
+  "map": {
+    "hide": "Hide the map",
+    "unavailable": "The map is not available right now.",
+    "filterServices": "Services shown on the map",
+    "filterStates": "States shown on the map",
+    "state": {
+      "active": "working",
+      "faulty": "not working",
+      "silent": "no data"
+    },
+    "device": "{id} · {service} · {state}",
+    "unlocated": "{count, plural, one {# device has no position on the platform and is} other {# devices have no position on the platform and are}} not on the map.",
+    "city": {
       "show": "Show the sensors on a map",
-      "hide": "Hide the map",
       "label": "Map of Nicosia with the city's sensors",
-      "unavailable": "The map is not available right now.",
-      "empty": "The platform has not given the sensors' positions yet.",
-      "you": "You are here",
-      "locate": "Show where I am",
-      "locationUnknown": "Your browser did not share your location, so it is not on the map.",
-      "filterServices": "Services shown on the map",
-      "filterStates": "States shown on the map",
-      "state": {
-        "active": "working",
-        "faulty": "not working",
-        "silent": "no data"
-      },
-      "device": "{id} · {service} · {state}",
-      "unlocated": "{count, plural, one {# sensor has no position on the platform and is} other {# sensors have no position on the platform and are}} not on the map."
+      "empty": "The platform has not given the sensors' positions yet."
+    },
+    "own": {
+      "show": "Show my devices that are not working",
+      "label": "Map of Nicosia with the devices on your invoices that are not working",
+      "note": "The devices your invoices name whose sensors report a fault or send no data.",
+      "empty": "None of the devices on your invoices is reported as not working."
     }
   },
   "login": {
