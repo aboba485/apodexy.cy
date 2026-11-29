@@ -400,3 +400,27 @@ Still open: the advance exists only in the fully synthetic profile (the backend 
 synthetic advance next to real providers, and no real BoC advance API was supplied);
 cameras and info screens have no agreed rule; gaps 4 to 8 above; lamp wattage is not passed
 through; the backend is configured for one municipality and one contractor.
+
+## First payment through Jinius from the app (29 November)
+
+Three invoices now exist on the Jinius integration platform. APOD-TEST-002 and APOD-TEST-003
+were created by the owner in the Jinius portal and were read, checked against real sensors,
+approved and (003) paid from this app.
+
+- **Fetching works.** A new portal invoice appears within one worker cycle (15 seconds). The
+  line item code is the device ID; the invoice period is the checked night.
+- **Checking is not automatic in the handed-over profiles** (`APODEIXI_AGENT_AUTO_ANALYZE` is
+  false there, because a check can call OpenAI). With it off, a fetched invoice stays pending
+  and the app has no button to start the check. The local profile used for the run has it on.
+- **Paying works, and exposed two faults, both fixed.** Jinius took and completed the €170
+  payment of APOD-TEST-003, but answered the request with something the backend does not
+  recognise as a receipt, so the operation stayed "unknown"; and the officer's screen kept
+  the confirm step open. The backend now settles such a payment from Jinius's own record of
+  it (one unambiguous match, read only, never a resend), and the screen closes the confirm
+  step once a payment has been sent. The invoice reads Paid, with the Jinius reference.
+- **The €85 payment of APOD-TEST-001 is unchanged:** Jinius shows no payment for it, so it
+  stays unconfirmed and locked.
+
+Not verified: the shape of Jinius's answer to a payment request (it was not kept; the next
+one will be saved), and the closed confirm step on screen for an unconfirmed outcome (covered
+by typecheck and build only).
