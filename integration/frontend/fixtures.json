@@ -24,52 +24,52 @@
         },
         "line_verdicts": [
           {
-            "line_id": "f49c3b97-0acc-4183-8846-64b3e048a96f",
+            "line_id": "0a8f6ca7-2b5e-40af-9e01-a82be2832322",
             "device_id": "DEMO-L01",
             "verdict": null
           },
           {
-            "line_id": "06a07196-a8ae-4484-a894-d32c5ebfe842",
+            "line_id": "71517468-85bc-4d84-87ec-1a04f0a78d7d",
             "device_id": "DEMO-L02",
             "verdict": null
           },
           {
-            "line_id": "0ca927f7-b63e-43a8-a1cb-2b98398e3e2d",
+            "line_id": "d083ccdd-7b7d-4d3c-b95e-a8bd63dc745c",
             "device_id": "DEMO-L03",
             "verdict": null
           },
           {
-            "line_id": "c5813e08-6c30-427d-81af-7d85cc9e9d70",
+            "line_id": "f5d761ba-8308-49f3-9ef6-c31b96de61d6",
             "device_id": "DEMO-L04",
             "verdict": null
           },
           {
-            "line_id": "9e153107-34ec-483b-b48c-06686a5b7f78",
+            "line_id": "1f838b8f-4dc6-4bd8-ae94-84ebbfa04fcc",
             "device_id": "DEMO-L05",
             "verdict": null
           },
           {
-            "line_id": "c9fcd82b-b6ab-451f-9e2a-a11bbfdbdd67",
+            "line_id": "22a2f40b-a17f-4d22-be73-056950a6ac9d",
             "device_id": "DEMO-L06",
             "verdict": null
           },
           {
-            "line_id": "dd6b0db0-619b-4b5a-9cb7-8b150b7fee9b",
+            "line_id": "b826de98-485b-4182-b60c-a9124c383c91",
             "device_id": "DEMO-L07",
             "verdict": null
           },
           {
-            "line_id": "26c56cb7-57c1-4d23-998c-1c631684978f",
+            "line_id": "e21ad470-a10c-400b-91cf-99ec52fda6fd",
             "device_id": "DEMO-L08",
             "verdict": null
           },
           {
-            "line_id": "8b633962-e7fc-4d46-b741-c0e7ef23061b",
+            "line_id": "27b25fe1-5d34-493c-85f3-1b83863d059a",
             "device_id": "DEMO-L09",
             "verdict": null
           },
           {
-            "line_id": "9672054d-5bee-4070-88f0-1f7d9452a33f",
+            "line_id": "e62e69f3-bc78-4386-a5d4-a11760dee332",
             "device_id": "DEMO-L10",
             "verdict": null
           }
@@ -78,7 +78,7 @@
         "financed": false,
         "financing": null,
         "payment_reconciliation_required": false,
-        "id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
+        "id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
         "external_id": "demo-lighting-001",
         "number": "DEMO-2026-0042",
         "contractor": "Apodeixi Demo Lighting Services Ltd",
@@ -106,8 +106,8 @@
         "summary": null,
         "latest_run_id": null,
         "pending_operation_id": null,
-        "created_at": "2026-11-29T00:30:53.720365Z",
-        "updated_at": "2026-11-29T00:30:53.720368Z"
+        "created_at": "2026-11-29T07:40:30.885783Z",
+        "updated_at": "2026-11-29T07:40:30.885786Z"
       }
     ],
     "total": 1,
@@ -115,13 +115,13 @@
     "offset": 0
   },
   "analysis_accepted": {
-    "id": "b1ed05f1-0f77-472d-99b9-269a332181e5",
-    "invoice_id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
+    "id": "4cd2685a-8e3d-493a-90f3-9f3d8ed87c2f",
+    "invoice_id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
     "version": 1,
     "run_id": null,
     "status": "queued",
     "error": null,
-    "created_at": "2026-11-29T00:30:53.734617Z",
+    "created_at": "2026-11-29T07:40:30.899159Z",
     "completed_at": null,
     "report": null,
     "mapping": [],
@@ -153,52 +153,52 @@
     },
     "line_verdicts": [
       {
-        "line_id": "f49c3b97-0acc-4183-8846-64b3e048a96f",
+        "line_id": "0a8f6ca7-2b5e-40af-9e01-a82be2832322",
         "device_id": "DEMO-L01",
         "verdict": "confirmed"
       },
       {
-        "line_id": "06a07196-a8ae-4484-a894-d32c5ebfe842",
+        "line_id": "71517468-85bc-4d84-87ec-1a04f0a78d7d",
         "device_id": "DEMO-L02",
         "verdict": "confirmed"
       },
       {
-        "line_id": "0ca927f7-b63e-43a8-a1cb-2b98398e3e2d",
+        "line_id": "d083ccdd-7b7d-4d3c-b95e-a8bd63dc745c",
         "device_id": "DEMO-L03",
         "verdict": "confirmed"
       },
       {
-        "line_id": "c5813e08-6c30-427d-81af-7d85cc9e9d70",
+        "line_id": "f5d761ba-8308-49f3-9ef6-c31b96de61d6",
         "device_id": "DEMO-L04",
         "verdict": "confirmed"
       },
       {
-        "line_id": "9e153107-34ec-483b-b48c-06686a5b7f78",
+        "line_id": "1f838b8f-4dc6-4bd8-ae94-84ebbfa04fcc",
         "device_id": "DEMO-L05",
         "verdict": "confirmed"
       },
       {
-        "line_id": "c9fcd82b-b6ab-451f-9e2a-a11bbfdbdd67",
+        "line_id": "22a2f40b-a17f-4d22-be73-056950a6ac9d",
         "device_id": "DEMO-L06",
         "verdict": "confirmed"
       },
       {
-        "line_id": "dd6b0db0-619b-4b5a-9cb7-8b150b7fee9b",
+        "line_id": "b826de98-485b-4182-b60c-a9124c383c91",
         "device_id": "DEMO-L07",
         "verdict": "confirmed"
       },
       {
-        "line_id": "26c56cb7-57c1-4d23-998c-1c631684978f",
+        "line_id": "e21ad470-a10c-400b-91cf-99ec52fda6fd",
         "device_id": "DEMO-L08",
         "verdict": "confirmed"
       },
       {
-        "line_id": "8b633962-e7fc-4d46-b741-c0e7ef23061b",
+        "line_id": "27b25fe1-5d34-493c-85f3-1b83863d059a",
         "device_id": "DEMO-L09",
         "verdict": "not_confirmed"
       },
       {
-        "line_id": "9672054d-5bee-4070-88f0-1f7d9452a33f",
+        "line_id": "e62e69f3-bc78-4386-a5d4-a11760dee332",
         "device_id": "DEMO-L10",
         "verdict": "no_data"
       }
@@ -207,7 +207,7 @@
     "financed": false,
     "financing": null,
     "payment_reconciliation_required": false,
-    "id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
+    "id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
     "external_id": "demo-lighting-001",
     "number": "DEMO-2026-0042",
     "contractor": "Apodeixi Demo Lighting Services Ltd",
@@ -233,13 +233,13 @@
     },
     "decision_note": null,
     "summary": "680.00 of 850.00 EUR verified. Lines: 8 confirmed, 1 not confirmed, 1 with insufficient data.",
-    "latest_run_id": "1c075f88-27d1-49de-885d-336020019321",
+    "latest_run_id": "923b44fd-42fd-4680-9d52-0cfad74f8b09",
     "pending_operation_id": null,
-    "created_at": "2026-11-29T00:30:53.720365Z",
-    "updated_at": "2026-11-29T00:30:53.812974Z",
+    "created_at": "2026-11-29T07:40:30.885783Z",
+    "updated_at": "2026-11-29T07:40:30.970006Z",
     "lines": [
       {
-        "id": "f49c3b97-0acc-4183-8846-64b3e048a96f",
+        "id": "0a8f6ca7-2b5e-40af-9e01-a82be2832322",
         "position": 0,
         "code": "DEMO-L01",
         "device_id": "DEMO-L01",
@@ -249,19 +249,19 @@
         "unit_price": "85",
         "amount": "85.00",
         "verification": {
-          "line_id": "f49c3b97-0acc-4183-8846-64b3e048a96f",
+          "line_id": "0a8f6ca7-2b5e-40af-9e01-a82be2832322",
           "verdict": "confirmed",
           "reason": "A fresh post-repair reading confirms that the lamp is lit.",
           "evidence_ids": [
-            "b9f0cf67-2c65-4536-b54f-fbbf1e4148b8"
+            "1b908e1a-09ed-40c6-a3d6-feee2503eeef"
           ]
         },
         "evidence_panel": {
           "kind": "lighting",
           "evidence_ids": [
-            "b9f0cf67-2c65-4536-b54f-fbbf1e4148b8"
+            "1b908e1a-09ed-40c6-a3d6-feee2503eeef"
           ],
-          "captured_at": "2026-11-29T00:30:53.788173Z",
+          "captured_at": "2026-11-29T07:40:30.947860Z",
           "repair_cutoff": "2026-11-28T22:00:00Z",
           "platform_state": "online",
           "timezone": "Asia/Nicosia",
@@ -286,8 +286,8 @@
               "end_at": "2026-11-29T04:00:00Z",
               "state": "lit",
               "watts": null,
-              "sample_count": 3,
-              "observed_at": "2026-11-29T00:30:53.788000Z"
+              "sample_count": 2,
+              "observed_at": "2026-11-29T03:00:00Z"
             }
           ],
           "days": [],
@@ -296,7 +296,7 @@
         }
       },
       {
-        "id": "06a07196-a8ae-4484-a894-d32c5ebfe842",
+        "id": "71517468-85bc-4d84-87ec-1a04f0a78d7d",
         "position": 1,
         "code": "DEMO-L02",
         "device_id": "DEMO-L02",
@@ -306,19 +306,19 @@
         "unit_price": "85",
         "amount": "85.00",
         "verification": {
-          "line_id": "06a07196-a8ae-4484-a894-d32c5ebfe842",
+          "line_id": "71517468-85bc-4d84-87ec-1a04f0a78d7d",
           "verdict": "confirmed",
           "reason": "A fresh post-repair reading confirms that the lamp is lit.",
           "evidence_ids": [
-            "399cb1ec-c090-494e-bfb4-7b76d46a237f"
+            "5627aeb7-7b03-49cf-baff-92e2c5f1bf9e"
           ]
         },
         "evidence_panel": {
           "kind": "lighting",
           "evidence_ids": [
-            "399cb1ec-c090-494e-bfb4-7b76d46a237f"
+            "5627aeb7-7b03-49cf-baff-92e2c5f1bf9e"
           ],
-          "captured_at": "2026-11-29T00:30:53.790059Z",
+          "captured_at": "2026-11-29T07:40:30.949658Z",
           "repair_cutoff": "2026-11-28T22:00:00Z",
           "platform_state": "online",
           "timezone": "Asia/Nicosia",
@@ -343,8 +343,8 @@
               "end_at": "2026-11-29T04:00:00Z",
               "state": "lit",
               "watts": null,
-              "sample_count": 3,
-              "observed_at": "2026-11-29T00:30:53.790000Z"
+              "sample_count": 2,
+              "observed_at": "2026-11-29T03:00:00Z"
             }
           ],
           "days": [],
@@ -353,7 +353,7 @@
         }
       },
       {
-        "id": "0ca927f7-b63e-43a8-a1cb-2b98398e3e2d",
+        "id": "d083ccdd-7b7d-4d3c-b95e-a8bd63dc745c",
         "position": 2,
         "code": "DEMO-L03",
         "device_id": "DEMO-L03",
@@ -363,19 +363,19 @@
         "unit_price": "85",
         "amount": "85.00",
         "verification": {
-          "line_id": "0ca927f7-b63e-43a8-a1cb-2b98398e3e2d",
+          "line_id": "d083ccdd-7b7d-4d3c-b95e-a8bd63dc745c",
           "verdict": "confirmed",
           "reason": "A fresh post-repair reading confirms that the lamp is lit.",
           "evidence_ids": [
-            "895e4367-466d-4422-869a-8e49b1e3566f"
+            "b1955a92-91cb-48be-b1fc-ae8da6ac06eb"
           ]
         },
         "evidence_panel": {
           "kind": "lighting",
           "evidence_ids": [
-            "895e4367-466d-4422-869a-8e49b1e3566f"
+            "b1955a92-91cb-48be-b1fc-ae8da6ac06eb"
           ],
-          "captured_at": "2026-11-29T00:30:53.791272Z",
+          "captured_at": "2026-11-29T07:40:30.950741Z",
           "repair_cutoff": "2026-11-28T22:00:00Z",
           "platform_state": "online",
           "timezone": "Asia/Nicosia",
@@ -400,8 +400,8 @@
               "end_at": "2026-11-29T04:00:00Z",
               "state": "lit",
               "watts": null,
-              "sample_count": 3,
-              "observed_at": "2026-11-29T00:30:53.791000Z"
+              "sample_count": 2,
+              "observed_at": "2026-11-29T03:00:00Z"
             }
           ],
           "days": [],
@@ -410,7 +410,7 @@
         }
       },
       {
-        "id": "c5813e08-6c30-427d-81af-7d85cc9e9d70",
+        "id": "f5d761ba-8308-49f3-9ef6-c31b96de61d6",
         "position": 3,
         "code": "DEMO-L04",
         "device_id": "DEMO-L04",
@@ -420,19 +420,19 @@
         "unit_price": "85",
         "amount": "85.00",
         "verification": {
-          "line_id": "c5813e08-6c30-427d-81af-7d85cc9e9d70",
+          "line_id": "f5d761ba-8308-49f3-9ef6-c31b96de61d6",
           "verdict": "confirmed",
           "reason": "A fresh post-repair reading confirms that the lamp is lit.",
           "evidence_ids": [
-            "0a73d383-cc26-4d50-bde5-740262ac7fdc"
+            "4289e7c6-657c-40bb-adf4-10a21580bba5"
           ]
         },
         "evidence_panel": {
           "kind": "lighting",
           "evidence_ids": [
-            "0a73d383-cc26-4d50-bde5-740262ac7fdc"
+            "4289e7c6-657c-40bb-adf4-10a21580bba5"
           ],
-          "captured_at": "2026-11-29T00:30:53.792427Z",
+          "captured_at": "2026-11-29T07:40:30.951755Z",
           "repair_cutoff": "2026-11-28T22:00:00Z",
           "platform_state": "online",
           "timezone": "Asia/Nicosia",
@@ -457,8 +457,8 @@
               "end_at": "2026-11-29T04:00:00Z",
               "state": "lit",
               "watts": null,
-              "sample_count": 3,
-              "observed_at": "2026-11-29T00:30:53.792000Z"
+              "sample_count": 2,
+              "observed_at": "2026-11-29T03:00:00Z"
             }
           ],
           "days": [],
@@ -467,7 +467,7 @@
         }
       },
       {
-        "id": "9e153107-34ec-483b-b48c-06686a5b7f78",
+        "id": "1f838b8f-4dc6-4bd8-ae94-84ebbfa04fcc",
         "position": 4,
         "code": "DEMO-L05",
         "device_id": "DEMO-L05",
@@ -477,19 +477,19 @@
         "unit_price": "85",
         "amount": "85.00",
         "verification": {
-          "line_id": "9e153107-34ec-483b-b48c-06686a5b7f78",
+          "line_id": "1f838b8f-4dc6-4bd8-ae94-84ebbfa04fcc",
           "verdict": "confirmed",
           "reason": "A fresh post-repair reading confirms that the lamp is lit.",
           "evidence_ids": [
-            "45d28718-44f5-4430-9743-c66abbb3098e"
+            "d0d1a045-f847-423b-b3a1-65eced75511f"
           ]
         },
         "evidence_panel": {
           "kind": "lighting",
           "evidence_ids": [
-            "45d28718-44f5-4430-9743-c66abbb3098e"
+            "d0d1a045-f847-423b-b3a1-65eced75511f"
           ],
-          "captured_at": "2026-11-29T00:30:53.793425Z",
+          "captured_at": "2026-11-29T07:40:30.952713Z",
           "repair_cutoff": "2026-11-28T22:00:00Z",
           "platform_state": "online",
           "timezone": "Asia/Nicosia",
@@ -514,8 +514,8 @@
               "end_at": "2026-11-29T04:00:00Z",
               "state": "lit",
               "watts": null,
-              "sample_count": 3,
-              "observed_at": "2026-11-29T00:30:53.793000Z"
+              "sample_count": 2,
+              "observed_at": "2026-11-29T03:00:00Z"
             }
           ],
           "days": [],
@@ -524,7 +524,7 @@
         }
       },
       {
-        "id": "c9fcd82b-b6ab-451f-9e2a-a11bbfdbdd67",
+        "id": "22a2f40b-a17f-4d22-be73-056950a6ac9d",
         "position": 5,
         "code": "DEMO-L06",
         "device_id": "DEMO-L06",
@@ -534,19 +534,19 @@
         "unit_price": "85",
         "amount": "85.00",
         "verification": {
-          "line_id": "c9fcd82b-b6ab-451f-9e2a-a11bbfdbdd67",
+          "line_id": "22a2f40b-a17f-4d22-be73-056950a6ac9d",
           "verdict": "confirmed",
           "reason": "A fresh post-repair reading confirms that the lamp is lit.",
           "evidence_ids": [
-            "f33981d0-f6fd-4461-a310-6c3893a0ce2b"
+            "f5c25ce7-88cf-4e3f-8c4f-3ebffc7127db"
           ]
         },
         "evidence_panel": {
           "kind": "lighting",
           "evidence_ids": [
-            "f33981d0-f6fd-4461-a310-6c3893a0ce2b"
+            "f5c25ce7-88cf-4e3f-8c4f-3ebffc7127db"
           ],
-          "captured_at": "2026-11-29T00:30:53.794711Z",
+          "captured_at": "2026-11-29T07:40:30.953687Z",
           "repair_cutoff": "2026-11-28T22:00:00Z",
           "platform_state": "online",
           "timezone": "Asia/Nicosia",
@@ -571,8 +571,8 @@
               "end_at": "2026-11-29T04:00:00Z",
               "state": "lit",
               "watts": null,
-              "sample_count": 3,
-              "observed_at": "2026-11-29T00:30:53.794000Z"
+              "sample_count": 2,
+              "observed_at": "2026-11-29T03:00:00Z"
             }
           ],
           "days": [],
@@ -581,7 +581,7 @@
         }
       },
       {
-        "id": "dd6b0db0-619b-4b5a-9cb7-8b150b7fee9b",
+        "id": "b826de98-485b-4182-b60c-a9124c383c91",
         "position": 6,
         "code": "DEMO-L07",
         "device_id": "DEMO-L07",
@@ -591,19 +591,19 @@
         "unit_price": "85",
         "amount": "85.00",
         "verification": {
-          "line_id": "dd6b0db0-619b-4b5a-9cb7-8b150b7fee9b",
+          "line_id": "b826de98-485b-4182-b60c-a9124c383c91",
           "verdict": "confirmed",
           "reason": "A fresh post-repair reading confirms that the lamp is lit.",
           "evidence_ids": [
-            "0652537a-3c4b-4775-b7f6-31d897219ff6"
+            "3d9452ea-ba4f-44b2-a33f-64e416aaea16"
           ]
         },
         "evidence_panel": {
           "kind": "lighting",
           "evidence_ids": [
-            "0652537a-3c4b-4775-b7f6-31d897219ff6"
+            "3d9452ea-ba4f-44b2-a33f-64e416aaea16"
           ],
-          "captured_at": "2026-11-29T00:30:53.795766Z",
+          "captured_at": "2026-11-29T07:40:30.954605Z",
           "repair_cutoff": "2026-11-28T22:00:00Z",
           "platform_state": "online",
           "timezone": "Asia/Nicosia",
@@ -628,8 +628,8 @@
               "end_at": "2026-11-29T04:00:00Z",
               "state": "lit",
               "watts": null,
-              "sample_count": 3,
-              "observed_at": "2026-11-29T00:30:53.795000Z"
+              "sample_count": 2,
+              "observed_at": "2026-11-29T03:00:00Z"
             }
           ],
           "days": [],
@@ -638,7 +638,7 @@
         }
       },
       {
-        "id": "26c56cb7-57c1-4d23-998c-1c631684978f",
+        "id": "e21ad470-a10c-400b-91cf-99ec52fda6fd",
         "position": 7,
         "code": "DEMO-L08",
         "device_id": "DEMO-L08",
@@ -648,19 +648,19 @@
         "unit_price": "85",
         "amount": "85.00",
         "verification": {
-          "line_id": "26c56cb7-57c1-4d23-998c-1c631684978f",
+          "line_id": "e21ad470-a10c-400b-91cf-99ec52fda6fd",
           "verdict": "confirmed",
           "reason": "A fresh post-repair reading confirms that the lamp is lit.",
           "evidence_ids": [
-            "5fda71db-c782-489c-a181-fc9894d556df"
+            "c56a9789-8d95-4d9f-ae31-42822b4a845e"
           ]
         },
         "evidence_panel": {
           "kind": "lighting",
           "evidence_ids": [
-            "5fda71db-c782-489c-a181-fc9894d556df"
+            "c56a9789-8d95-4d9f-ae31-42822b4a845e"
           ],
-          "captured_at": "2026-11-29T00:30:53.796974Z",
+          "captured_at": "2026-11-29T07:40:30.955509Z",
           "repair_cutoff": "2026-11-28T22:00:00Z",
           "platform_state": "online",
           "timezone": "Asia/Nicosia",
@@ -685,8 +685,8 @@
               "end_at": "2026-11-29T04:00:00Z",
               "state": "lit",
               "watts": null,
-              "sample_count": 3,
-              "observed_at": "2026-11-29T00:30:53.796000Z"
+              "sample_count": 2,
+              "observed_at": "2026-11-29T03:00:00Z"
             }
           ],
           "days": [],
@@ -695,7 +695,7 @@
         }
       },
       {
-        "id": "8b633962-e7fc-4d46-b741-c0e7ef23061b",
+        "id": "27b25fe1-5d34-493c-85f3-1b83863d059a",
         "position": 8,
         "code": "DEMO-L09",
         "device_id": "DEMO-L09",
@@ -705,19 +705,19 @@
         "unit_price": "85",
         "amount": "85.00",
         "verification": {
-          "line_id": "8b633962-e7fc-4d46-b741-c0e7ef23061b",
+          "line_id": "27b25fe1-5d34-493c-85f3-1b83863d059a",
           "verdict": "not_confirmed",
           "reason": "A fresh post-repair reading shows the lamp is dark; repair is not confirmed.",
           "evidence_ids": [
-            "008a594f-0acc-4ab7-8f89-6244b5484fa0"
+            "42660b23-3a60-443c-b7f4-540cae1d56d6"
           ]
         },
         "evidence_panel": {
           "kind": "lighting",
           "evidence_ids": [
-            "008a594f-0acc-4ab7-8f89-6244b5484fa0"
+            "42660b23-3a60-443c-b7f4-540cae1d56d6"
           ],
-          "captured_at": "2026-11-29T00:30:53.798420Z",
+          "captured_at": "2026-11-29T07:40:30.956793Z",
           "repair_cutoff": "2026-11-28T22:00:00Z",
           "platform_state": "online",
           "timezone": "Asia/Nicosia",
@@ -742,8 +742,8 @@
               "end_at": "2026-11-29T04:00:00Z",
               "state": "dark",
               "watts": null,
-              "sample_count": 3,
-              "observed_at": "2026-11-29T00:30:53.798000Z"
+              "sample_count": 2,
+              "observed_at": "2026-11-29T03:00:00Z"
             }
           ],
           "days": [],
@@ -752,7 +752,7 @@
         }
       },
       {
-        "id": "9672054d-5bee-4070-88f0-1f7d9452a33f",
+        "id": "e62e69f3-bc78-4386-a5d4-a11760dee332",
         "position": 9,
         "code": "DEMO-L10",
         "device_id": "DEMO-L10",
@@ -762,19 +762,19 @@
         "unit_price": "85",
         "amount": "85.00",
         "verification": {
-          "line_id": "9672054d-5bee-4070-88f0-1f7d9452a33f",
+          "line_id": "e62e69f3-bc78-4386-a5d4-a11760dee332",
           "verdict": "no_data",
           "reason": "There is insufficient reliable evidence for this line.",
           "evidence_ids": [
-            "4f2859a8-1350-4227-888d-d8d26e7e70e0"
+            "b0e625ab-3fc8-49d2-843f-762f3f0a4972"
           ]
         },
         "evidence_panel": {
           "kind": "lighting",
           "evidence_ids": [
-            "4f2859a8-1350-4227-888d-d8d26e7e70e0"
+            "b0e625ab-3fc8-49d2-843f-762f3f0a4972"
           ],
-          "captured_at": "2026-11-29T00:30:53.799502Z",
+          "captured_at": "2026-11-29T07:40:30.957754Z",
           "repair_cutoff": "2026-11-28T22:00:00Z",
           "platform_state": "unknown",
           "timezone": "Asia/Nicosia",
@@ -812,155 +812,155 @@
     "payments": [],
     "events": [
       {
-        "id": "43f9b37f-055d-47d2-ac6f-b4a793fbd8cb",
+        "id": "b0cc513a-7619-415f-a077-ac9d5c7317f1",
         "kind": "received",
         "actor": "jinius",
         "data": {
           "version": 1
         },
-        "created_at": "2026-11-29T00:30:53.721804Z"
+        "created_at": "2026-11-29T07:40:30.887181Z"
       },
       {
-        "id": "b47ad152-3482-49c3-9af9-ba65cf15c975",
+        "id": "60e1aa10-12a2-4640-a6dc-481d9b0138d4",
         "kind": "analysis_requested",
         "actor": "system",
         "data": {
-          "analysis_id": "b1ed05f1-0f77-472d-99b9-269a332181e5",
+          "analysis_id": "4cd2685a-8e3d-493a-90f3-9f3d8ed87c2f",
           "version": 1
         },
-        "created_at": "2026-11-29T00:30:53.735098Z"
+        "created_at": "2026-11-29T07:40:30.899681Z"
       },
       {
-        "id": "00b23ff8-b8a9-4173-835c-be9576854cab",
+        "id": "d140148f-ab30-47bd-baf0-22b1a78f819f",
         "kind": "evidence_requested",
         "actor": "agent",
         "data": {
-          "run_id": "1c075f88-27d1-49de-885d-336020019321",
+          "run_id": "923b44fd-42fd-4680-9d52-0cfad74f8b09",
           "version": 1
         },
-        "created_at": "2026-11-29T00:30:53.781444Z"
+        "created_at": "2026-11-29T07:40:30.943519Z"
       },
       {
-        "id": "2d3cf1a2-63c7-44dc-8ee4-732cfba9d91a",
+        "id": "f83eaf76-20b0-4651-92d0-ad2ea9cef75f",
         "kind": "evidence_ready",
         "actor": "system",
         "data": {
-          "run_id": "1c075f88-27d1-49de-885d-336020019321"
+          "run_id": "923b44fd-42fd-4680-9d52-0cfad74f8b09"
         },
-        "created_at": "2026-11-29T00:30:53.801676Z"
+        "created_at": "2026-11-29T07:40:30.959769Z"
       },
       {
-        "id": "6c20d2a4-73be-4bac-bdb6-762998366242",
+        "id": "eef0a6dd-1622-428d-a0db-506b38bb9b93",
         "kind": "verified",
         "actor": "agent",
         "data": {
-          "run_id": "1c075f88-27d1-49de-885d-336020019321",
+          "run_id": "923b44fd-42fd-4680-9d52-0cfad74f8b09",
           "verified_amount": "680.00"
         },
-        "created_at": "2026-11-29T00:30:53.813591Z"
+        "created_at": "2026-11-29T07:40:30.970674Z"
       },
       {
-        "id": "dff214b5-8a20-41e5-b8d6-75cd4a8aafd2",
+        "id": "ced93cfa-8dfd-4b59-a4e5-80397e4bf74d",
         "kind": "analysis_completed",
         "actor": "agent",
         "data": {
-          "analysis_id": "b1ed05f1-0f77-472d-99b9-269a332181e5",
-          "run_id": "1c075f88-27d1-49de-885d-336020019321",
+          "analysis_id": "4cd2685a-8e3d-493a-90f3-9f3d8ed87c2f",
+          "run_id": "923b44fd-42fd-4680-9d52-0cfad74f8b09",
           "rules_version": "nicosia-mvp-2",
           "model": null,
           "summary_source": "rules"
         },
-        "created_at": "2026-11-29T00:30:53.818721Z"
+        "created_at": "2026-11-29T07:40:30.974910Z"
       }
     ],
     "verification": {
-      "id": "1c075f88-27d1-49de-885d-336020019321",
-      "invoice_id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
+      "id": "923b44fd-42fd-4680-9d52-0cfad74f8b09",
+      "invoice_id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
       "version": 1,
       "status": "completed",
-      "created_at": "2026-11-29T00:30:53.779330Z",
-      "completed_at": "2026-11-29T00:30:53.813329Z",
+      "created_at": "2026-11-29T07:40:30.941438Z",
+      "completed_at": "2026-11-29T07:40:30.970363Z",
       "result": {
         "version": 1,
         "lines": [
           {
-            "line_id": "f49c3b97-0acc-4183-8846-64b3e048a96f",
+            "line_id": "0a8f6ca7-2b5e-40af-9e01-a82be2832322",
             "verdict": "confirmed",
             "reason": "The saved evidence confirms this line.",
             "evidence_ids": [
-              "b9f0cf67-2c65-4536-b54f-fbbf1e4148b8"
+              "1b908e1a-09ed-40c6-a3d6-feee2503eeef"
             ]
           },
           {
-            "line_id": "06a07196-a8ae-4484-a894-d32c5ebfe842",
+            "line_id": "71517468-85bc-4d84-87ec-1a04f0a78d7d",
             "verdict": "confirmed",
             "reason": "The saved evidence confirms this line.",
             "evidence_ids": [
-              "399cb1ec-c090-494e-bfb4-7b76d46a237f"
+              "5627aeb7-7b03-49cf-baff-92e2c5f1bf9e"
             ]
           },
           {
-            "line_id": "0ca927f7-b63e-43a8-a1cb-2b98398e3e2d",
+            "line_id": "d083ccdd-7b7d-4d3c-b95e-a8bd63dc745c",
             "verdict": "confirmed",
             "reason": "The saved evidence confirms this line.",
             "evidence_ids": [
-              "895e4367-466d-4422-869a-8e49b1e3566f"
+              "b1955a92-91cb-48be-b1fc-ae8da6ac06eb"
             ]
           },
           {
-            "line_id": "c5813e08-6c30-427d-81af-7d85cc9e9d70",
+            "line_id": "f5d761ba-8308-49f3-9ef6-c31b96de61d6",
             "verdict": "confirmed",
             "reason": "The saved evidence confirms this line.",
             "evidence_ids": [
-              "0a73d383-cc26-4d50-bde5-740262ac7fdc"
+              "4289e7c6-657c-40bb-adf4-10a21580bba5"
             ]
           },
           {
-            "line_id": "9e153107-34ec-483b-b48c-06686a5b7f78",
+            "line_id": "1f838b8f-4dc6-4bd8-ae94-84ebbfa04fcc",
             "verdict": "confirmed",
             "reason": "The saved evidence confirms this line.",
             "evidence_ids": [
-              "45d28718-44f5-4430-9743-c66abbb3098e"
+              "d0d1a045-f847-423b-b3a1-65eced75511f"
             ]
           },
           {
-            "line_id": "c9fcd82b-b6ab-451f-9e2a-a11bbfdbdd67",
+            "line_id": "22a2f40b-a17f-4d22-be73-056950a6ac9d",
             "verdict": "confirmed",
             "reason": "The saved evidence confirms this line.",
             "evidence_ids": [
-              "f33981d0-f6fd-4461-a310-6c3893a0ce2b"
+              "f5c25ce7-88cf-4e3f-8c4f-3ebffc7127db"
             ]
           },
           {
-            "line_id": "dd6b0db0-619b-4b5a-9cb7-8b150b7fee9b",
+            "line_id": "b826de98-485b-4182-b60c-a9124c383c91",
             "verdict": "confirmed",
             "reason": "The saved evidence confirms this line.",
             "evidence_ids": [
-              "0652537a-3c4b-4775-b7f6-31d897219ff6"
+              "3d9452ea-ba4f-44b2-a33f-64e416aaea16"
             ]
           },
           {
-            "line_id": "26c56cb7-57c1-4d23-998c-1c631684978f",
+            "line_id": "e21ad470-a10c-400b-91cf-99ec52fda6fd",
             "verdict": "confirmed",
             "reason": "The saved evidence confirms this line.",
             "evidence_ids": [
-              "5fda71db-c782-489c-a181-fc9894d556df"
+              "c56a9789-8d95-4d9f-ae31-42822b4a845e"
             ]
           },
           {
-            "line_id": "8b633962-e7fc-4d46-b741-c0e7ef23061b",
+            "line_id": "27b25fe1-5d34-493c-85f3-1b83863d059a",
             "verdict": "not_confirmed",
             "reason": "The saved evidence does not confirm this line.",
             "evidence_ids": [
-              "008a594f-0acc-4ab7-8f89-6244b5484fa0"
+              "42660b23-3a60-443c-b7f4-540cae1d56d6"
             ]
           },
           {
-            "line_id": "9672054d-5bee-4070-88f0-1f7d9452a33f",
+            "line_id": "e62e69f3-bc78-4386-a5d4-a11760dee332",
             "verdict": "no_data",
             "reason": "There is insufficient reliable evidence for this line.",
             "evidence_ids": [
-              "4f2859a8-1350-4227-888d-d8d26e7e70e0"
+              "b0e625ab-3fc8-49d2-843f-762f3f0a4972"
             ]
           }
         ],
@@ -968,17 +968,17 @@
       },
       "evidence": [
         {
-          "id": "008a594f-0acc-4ab7-8f89-6244b5484fa0",
-          "line_id": "8b633962-e7fc-4d46-b741-c0e7ef23061b",
-          "device_id": "DEMO-L09",
+          "id": "1b908e1a-09ed-40c6-a3d6-feee2503eeef",
+          "line_id": "0a8f6ca7-2b5e-40af-9e01-a82be2832322",
+          "device_id": "DEMO-L01",
           "status": "collected",
           "data": {
             "origin": "synthetic_demo",
-            "captured_at": "2026-11-29T00:30:53.798420+00:00",
+            "captured_at": "2026-11-29T07:40:30.947860+00:00",
             "latest": {
               "last_lamp_status": {
-                "value": "False",
-                "ts": 1795911953798
+                "value": "True",
+                "ts": 1795937730947
               }
             },
             "history": [
@@ -1009,13 +1009,18 @@
               },
               {
                 "key": "last_lamp_status",
-                "ts": 1795912253798,
-                "value": "False"
+                "ts": 1795921200000,
+                "value": "True"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795938030947,
+                "value": "True"
               }
             ],
             "freshness": {
               "last_lamp_status": {
-                "ts": 1795911953798,
+                "ts": 1795937730947,
                 "age_ms": 300000,
                 "fresh": true
               },
@@ -1032,10 +1037,10 @@
             },
             "history_complete": true,
             "device": {
-              "name": "DEMO-L09",
+              "name": "DEMO-L01",
               "type": "Lighting",
               "lat": 35.17,
-              "lon": 33.3609
+              "lon": 33.3601
             },
             "requested_keys": [
               "last_lamp_status",
@@ -1044,27 +1049,27 @@
             ],
             "window": {
               "start_ms": 1795730400000,
-              "end_ms": 1795912253798,
+              "end_ms": 1795938030947,
               "truncated": false,
               "timezone": "Asia/Nicosia",
               "includes_post_period_day": true,
               "observations_through_capture": true
             }
           },
-          "captured_at": "2026-11-29T00:30:53.802681Z"
+          "captured_at": "2026-11-29T07:40:30.960595Z"
         },
         {
-          "id": "0652537a-3c4b-4775-b7f6-31d897219ff6",
-          "line_id": "dd6b0db0-619b-4b5a-9cb7-8b150b7fee9b",
+          "id": "3d9452ea-ba4f-44b2-a33f-64e416aaea16",
+          "line_id": "b826de98-485b-4182-b60c-a9124c383c91",
           "device_id": "DEMO-L07",
           "status": "collected",
           "data": {
             "origin": "synthetic_demo",
-            "captured_at": "2026-11-29T00:30:53.795766+00:00",
+            "captured_at": "2026-11-29T07:40:30.954605+00:00",
             "latest": {
               "last_lamp_status": {
                 "value": "True",
-                "ts": 1795911953795
+                "ts": 1795937730954
               }
             },
             "history": [
@@ -1095,13 +1100,18 @@
               },
               {
                 "key": "last_lamp_status",
-                "ts": 1795912253795,
+                "ts": 1795921200000,
+                "value": "True"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795938030954,
                 "value": "True"
               }
             ],
             "freshness": {
               "last_lamp_status": {
-                "ts": 1795911953795,
+                "ts": 1795937730954,
                 "age_ms": 300000,
                 "fresh": true
               },
@@ -1130,27 +1140,27 @@
             ],
             "window": {
               "start_ms": 1795730400000,
-              "end_ms": 1795912253795,
+              "end_ms": 1795938030954,
               "truncated": false,
               "timezone": "Asia/Nicosia",
               "includes_post_period_day": true,
               "observations_through_capture": true
             }
           },
-          "captured_at": "2026-11-29T00:30:53.802673Z"
+          "captured_at": "2026-11-29T07:40:30.960621Z"
         },
         {
-          "id": "0a73d383-cc26-4d50-bde5-740262ac7fdc",
-          "line_id": "c5813e08-6c30-427d-81af-7d85cc9e9d70",
-          "device_id": "DEMO-L04",
+          "id": "42660b23-3a60-443c-b7f4-540cae1d56d6",
+          "line_id": "27b25fe1-5d34-493c-85f3-1b83863d059a",
+          "device_id": "DEMO-L09",
           "status": "collected",
           "data": {
             "origin": "synthetic_demo",
-            "captured_at": "2026-11-29T00:30:53.792427+00:00",
+            "captured_at": "2026-11-29T07:40:30.956793+00:00",
             "latest": {
               "last_lamp_status": {
-                "value": "True",
-                "ts": 1795911953792
+                "value": "False",
+                "ts": 1795937730956
               }
             },
             "history": [
@@ -1181,13 +1191,109 @@
               },
               {
                 "key": "last_lamp_status",
-                "ts": 1795912253792,
+                "ts": 1795921200000,
+                "value": "False"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795938030956,
+                "value": "False"
+              }
+            ],
+            "freshness": {
+              "last_lamp_status": {
+                "ts": 1795937730956,
+                "age_ms": 300000,
+                "fresh": true
+              },
+              "state": {
+                "ts": null,
+                "age_ms": null,
+                "fresh": false
+              },
+              "level": {
+                "ts": null,
+                "age_ms": null,
+                "fresh": false
+              }
+            },
+            "history_complete": true,
+            "device": {
+              "name": "DEMO-L09",
+              "type": "Lighting",
+              "lat": 35.17,
+              "lon": 33.3609
+            },
+            "requested_keys": [
+              "last_lamp_status",
+              "state",
+              "level"
+            ],
+            "window": {
+              "start_ms": 1795730400000,
+              "end_ms": 1795938030956,
+              "truncated": false,
+              "timezone": "Asia/Nicosia",
+              "includes_post_period_day": true,
+              "observations_through_capture": true
+            }
+          },
+          "captured_at": "2026-11-29T07:40:30.960629Z"
+        },
+        {
+          "id": "4289e7c6-657c-40bb-adf4-10a21580bba5",
+          "line_id": "f5d761ba-8308-49f3-9ef6-c31b96de61d6",
+          "device_id": "DEMO-L04",
+          "status": "collected",
+          "data": {
+            "origin": "synthetic_demo",
+            "captured_at": "2026-11-29T07:40:30.951755+00:00",
+            "latest": {
+              "last_lamp_status": {
+                "value": "True",
+                "ts": 1795937730951
+              }
+            },
+            "history": [
+              {
+                "key": "last_lamp_status",
+                "ts": 1795730400000,
+                "value": "False"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795748400000,
+                "value": "False"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795798800000,
+                "value": "False"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795834800000,
+                "value": "False"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795885200000,
+                "value": "False"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795921200000,
+                "value": "True"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795938030951,
                 "value": "True"
               }
             ],
             "freshness": {
               "last_lamp_status": {
-                "ts": 1795911953792,
+                "ts": 1795937730951,
                 "age_ms": 300000,
                 "fresh": true
               },
@@ -1216,27 +1322,27 @@
             ],
             "window": {
               "start_ms": 1795730400000,
-              "end_ms": 1795912253792,
+              "end_ms": 1795938030951,
               "truncated": false,
               "timezone": "Asia/Nicosia",
               "includes_post_period_day": true,
               "observations_through_capture": true
             }
           },
-          "captured_at": "2026-11-29T00:30:53.802661Z"
+          "captured_at": "2026-11-29T07:40:30.960610Z"
         },
         {
-          "id": "399cb1ec-c090-494e-bfb4-7b76d46a237f",
-          "line_id": "06a07196-a8ae-4484-a894-d32c5ebfe842",
+          "id": "5627aeb7-7b03-49cf-baff-92e2c5f1bf9e",
+          "line_id": "71517468-85bc-4d84-87ec-1a04f0a78d7d",
           "device_id": "DEMO-L02",
           "status": "collected",
           "data": {
             "origin": "synthetic_demo",
-            "captured_at": "2026-11-29T00:30:53.790059+00:00",
+            "captured_at": "2026-11-29T07:40:30.949658+00:00",
             "latest": {
               "last_lamp_status": {
                 "value": "True",
-                "ts": 1795911953790
+                "ts": 1795937730949
               }
             },
             "history": [
@@ -1267,13 +1373,18 @@
               },
               {
                 "key": "last_lamp_status",
-                "ts": 1795912253790,
+                "ts": 1795921200000,
+                "value": "True"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795938030949,
                 "value": "True"
               }
             ],
             "freshness": {
               "last_lamp_status": {
-                "ts": 1795911953790,
+                "ts": 1795937730949,
                 "age_ms": 300000,
                 "fresh": true
               },
@@ -1302,109 +1413,23 @@
             ],
             "window": {
               "start_ms": 1795730400000,
-              "end_ms": 1795912253790,
+              "end_ms": 1795938030949,
               "truncated": false,
               "timezone": "Asia/Nicosia",
               "includes_post_period_day": true,
               "observations_through_capture": true
             }
           },
-          "captured_at": "2026-11-29T00:30:53.802652Z"
+          "captured_at": "2026-11-29T07:40:30.960602Z"
         },
         {
-          "id": "45d28718-44f5-4430-9743-c66abbb3098e",
-          "line_id": "9e153107-34ec-483b-b48c-06686a5b7f78",
-          "device_id": "DEMO-L05",
-          "status": "collected",
-          "data": {
-            "origin": "synthetic_demo",
-            "captured_at": "2026-11-29T00:30:53.793425+00:00",
-            "latest": {
-              "last_lamp_status": {
-                "value": "True",
-                "ts": 1795911953793
-              }
-            },
-            "history": [
-              {
-                "key": "last_lamp_status",
-                "ts": 1795730400000,
-                "value": "False"
-              },
-              {
-                "key": "last_lamp_status",
-                "ts": 1795748400000,
-                "value": "False"
-              },
-              {
-                "key": "last_lamp_status",
-                "ts": 1795798800000,
-                "value": "False"
-              },
-              {
-                "key": "last_lamp_status",
-                "ts": 1795834800000,
-                "value": "False"
-              },
-              {
-                "key": "last_lamp_status",
-                "ts": 1795885200000,
-                "value": "False"
-              },
-              {
-                "key": "last_lamp_status",
-                "ts": 1795912253793,
-                "value": "True"
-              }
-            ],
-            "freshness": {
-              "last_lamp_status": {
-                "ts": 1795911953793,
-                "age_ms": 300000,
-                "fresh": true
-              },
-              "state": {
-                "ts": null,
-                "age_ms": null,
-                "fresh": false
-              },
-              "level": {
-                "ts": null,
-                "age_ms": null,
-                "fresh": false
-              }
-            },
-            "history_complete": true,
-            "device": {
-              "name": "DEMO-L05",
-              "type": "Lighting",
-              "lat": 35.17,
-              "lon": 33.3605
-            },
-            "requested_keys": [
-              "last_lamp_status",
-              "state",
-              "level"
-            ],
-            "window": {
-              "start_ms": 1795730400000,
-              "end_ms": 1795912253793,
-              "truncated": false,
-              "timezone": "Asia/Nicosia",
-              "includes_post_period_day": true,
-              "observations_through_capture": true
-            }
-          },
-          "captured_at": "2026-11-29T00:30:53.802664Z"
-        },
-        {
-          "id": "4f2859a8-1350-4227-888d-d8d26e7e70e0",
-          "line_id": "9672054d-5bee-4070-88f0-1f7d9452a33f",
+          "id": "b0e625ab-3fc8-49d2-843f-762f3f0a4972",
+          "line_id": "e62e69f3-bc78-4386-a5d4-a11760dee332",
           "device_id": "DEMO-L10",
           "status": "no_data",
           "data": {
             "origin": "synthetic_demo",
-            "captured_at": "2026-11-29T00:30:53.799502+00:00",
+            "captured_at": "2026-11-29T07:40:30.957754+00:00",
             "latest": {},
             "history": [],
             "freshness": {
@@ -1438,113 +1463,27 @@
             ],
             "window": {
               "start_ms": 1795730400000,
-              "end_ms": 1795912253799,
+              "end_ms": 1795938030957,
               "truncated": false,
               "timezone": "Asia/Nicosia",
               "includes_post_period_day": true,
               "observations_through_capture": true
             }
           },
-          "captured_at": "2026-11-29T00:30:53.802685Z"
+          "captured_at": "2026-11-29T07:40:30.960633Z"
         },
         {
-          "id": "5fda71db-c782-489c-a181-fc9894d556df",
-          "line_id": "26c56cb7-57c1-4d23-998c-1c631684978f",
-          "device_id": "DEMO-L08",
-          "status": "collected",
-          "data": {
-            "origin": "synthetic_demo",
-            "captured_at": "2026-11-29T00:30:53.796974+00:00",
-            "latest": {
-              "last_lamp_status": {
-                "value": "True",
-                "ts": 1795911953796
-              }
-            },
-            "history": [
-              {
-                "key": "last_lamp_status",
-                "ts": 1795730400000,
-                "value": "False"
-              },
-              {
-                "key": "last_lamp_status",
-                "ts": 1795748400000,
-                "value": "False"
-              },
-              {
-                "key": "last_lamp_status",
-                "ts": 1795798800000,
-                "value": "False"
-              },
-              {
-                "key": "last_lamp_status",
-                "ts": 1795834800000,
-                "value": "False"
-              },
-              {
-                "key": "last_lamp_status",
-                "ts": 1795885200000,
-                "value": "False"
-              },
-              {
-                "key": "last_lamp_status",
-                "ts": 1795912253796,
-                "value": "True"
-              }
-            ],
-            "freshness": {
-              "last_lamp_status": {
-                "ts": 1795911953796,
-                "age_ms": 300000,
-                "fresh": true
-              },
-              "state": {
-                "ts": null,
-                "age_ms": null,
-                "fresh": false
-              },
-              "level": {
-                "ts": null,
-                "age_ms": null,
-                "fresh": false
-              }
-            },
-            "history_complete": true,
-            "device": {
-              "name": "DEMO-L08",
-              "type": "Lighting",
-              "lat": 35.17,
-              "lon": 33.3608
-            },
-            "requested_keys": [
-              "last_lamp_status",
-              "state",
-              "level"
-            ],
-            "window": {
-              "start_ms": 1795730400000,
-              "end_ms": 1795912253796,
-              "truncated": false,
-              "timezone": "Asia/Nicosia",
-              "includes_post_period_day": true,
-              "observations_through_capture": true
-            }
-          },
-          "captured_at": "2026-11-29T00:30:53.802677Z"
-        },
-        {
-          "id": "895e4367-466d-4422-869a-8e49b1e3566f",
-          "line_id": "0ca927f7-b63e-43a8-a1cb-2b98398e3e2d",
+          "id": "b1955a92-91cb-48be-b1fc-ae8da6ac06eb",
+          "line_id": "d083ccdd-7b7d-4d3c-b95e-a8bd63dc745c",
           "device_id": "DEMO-L03",
           "status": "collected",
           "data": {
             "origin": "synthetic_demo",
-            "captured_at": "2026-11-29T00:30:53.791272+00:00",
+            "captured_at": "2026-11-29T07:40:30.950741+00:00",
             "latest": {
               "last_lamp_status": {
                 "value": "True",
-                "ts": 1795911953791
+                "ts": 1795937730950
               }
             },
             "history": [
@@ -1575,13 +1514,18 @@
               },
               {
                 "key": "last_lamp_status",
-                "ts": 1795912253791,
+                "ts": 1795921200000,
+                "value": "True"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795938030950,
                 "value": "True"
               }
             ],
             "freshness": {
               "last_lamp_status": {
-                "ts": 1795911953791,
+                "ts": 1795937730950,
                 "age_ms": 300000,
                 "fresh": true
               },
@@ -1610,27 +1554,27 @@
             ],
             "window": {
               "start_ms": 1795730400000,
-              "end_ms": 1795912253791,
+              "end_ms": 1795938030950,
               "truncated": false,
               "timezone": "Asia/Nicosia",
               "includes_post_period_day": true,
               "observations_through_capture": true
             }
           },
-          "captured_at": "2026-11-29T00:30:53.802656Z"
+          "captured_at": "2026-11-29T07:40:30.960606Z"
         },
         {
-          "id": "b9f0cf67-2c65-4536-b54f-fbbf1e4148b8",
-          "line_id": "f49c3b97-0acc-4183-8846-64b3e048a96f",
-          "device_id": "DEMO-L01",
+          "id": "c56a9789-8d95-4d9f-ae31-42822b4a845e",
+          "line_id": "e21ad470-a10c-400b-91cf-99ec52fda6fd",
+          "device_id": "DEMO-L08",
           "status": "collected",
           "data": {
             "origin": "synthetic_demo",
-            "captured_at": "2026-11-29T00:30:53.788173+00:00",
+            "captured_at": "2026-11-29T07:40:30.955509+00:00",
             "latest": {
               "last_lamp_status": {
                 "value": "True",
-                "ts": 1795911953788
+                "ts": 1795937730955
               }
             },
             "history": [
@@ -1661,13 +1605,18 @@
               },
               {
                 "key": "last_lamp_status",
-                "ts": 1795912253788,
+                "ts": 1795921200000,
+                "value": "True"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795938030955,
                 "value": "True"
               }
             ],
             "freshness": {
               "last_lamp_status": {
-                "ts": 1795911953788,
+                "ts": 1795937730955,
                 "age_ms": 300000,
                 "fresh": true
               },
@@ -1684,10 +1633,10 @@
             },
             "history_complete": true,
             "device": {
-              "name": "DEMO-L01",
+              "name": "DEMO-L08",
               "type": "Lighting",
               "lat": 35.17,
-              "lon": 33.3601
+              "lon": 33.3608
             },
             "requested_keys": [
               "last_lamp_status",
@@ -1696,27 +1645,27 @@
             ],
             "window": {
               "start_ms": 1795730400000,
-              "end_ms": 1795912253788,
+              "end_ms": 1795938030955,
               "truncated": false,
               "timezone": "Asia/Nicosia",
               "includes_post_period_day": true,
               "observations_through_capture": true
             }
           },
-          "captured_at": "2026-11-29T00:30:53.802646Z"
+          "captured_at": "2026-11-29T07:40:30.960626Z"
         },
         {
-          "id": "f33981d0-f6fd-4461-a310-6c3893a0ce2b",
-          "line_id": "c9fcd82b-b6ab-451f-9e2a-a11bbfdbdd67",
-          "device_id": "DEMO-L06",
+          "id": "d0d1a045-f847-423b-b3a1-65eced75511f",
+          "line_id": "1f838b8f-4dc6-4bd8-ae94-84ebbfa04fcc",
+          "device_id": "DEMO-L05",
           "status": "collected",
           "data": {
             "origin": "synthetic_demo",
-            "captured_at": "2026-11-29T00:30:53.794711+00:00",
+            "captured_at": "2026-11-29T07:40:30.952713+00:00",
             "latest": {
               "last_lamp_status": {
                 "value": "True",
-                "ts": 1795911953794
+                "ts": 1795937730952
               }
             },
             "history": [
@@ -1747,13 +1696,109 @@
               },
               {
                 "key": "last_lamp_status",
-                "ts": 1795912253794,
+                "ts": 1795921200000,
+                "value": "True"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795938030952,
                 "value": "True"
               }
             ],
             "freshness": {
               "last_lamp_status": {
-                "ts": 1795911953794,
+                "ts": 1795937730952,
+                "age_ms": 300000,
+                "fresh": true
+              },
+              "state": {
+                "ts": null,
+                "age_ms": null,
+                "fresh": false
+              },
+              "level": {
+                "ts": null,
+                "age_ms": null,
+                "fresh": false
+              }
+            },
+            "history_complete": true,
+            "device": {
+              "name": "DEMO-L05",
+              "type": "Lighting",
+              "lat": 35.17,
+              "lon": 33.3605
+            },
+            "requested_keys": [
+              "last_lamp_status",
+              "state",
+              "level"
+            ],
+            "window": {
+              "start_ms": 1795730400000,
+              "end_ms": 1795938030952,
+              "truncated": false,
+              "timezone": "Asia/Nicosia",
+              "includes_post_period_day": true,
+              "observations_through_capture": true
+            }
+          },
+          "captured_at": "2026-11-29T07:40:30.960613Z"
+        },
+        {
+          "id": "f5c25ce7-88cf-4e3f-8c4f-3ebffc7127db",
+          "line_id": "22a2f40b-a17f-4d22-be73-056950a6ac9d",
+          "device_id": "DEMO-L06",
+          "status": "collected",
+          "data": {
+            "origin": "synthetic_demo",
+            "captured_at": "2026-11-29T07:40:30.953687+00:00",
+            "latest": {
+              "last_lamp_status": {
+                "value": "True",
+                "ts": 1795937730953
+              }
+            },
+            "history": [
+              {
+                "key": "last_lamp_status",
+                "ts": 1795730400000,
+                "value": "False"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795748400000,
+                "value": "False"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795798800000,
+                "value": "False"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795834800000,
+                "value": "False"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795885200000,
+                "value": "False"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795921200000,
+                "value": "True"
+              },
+              {
+                "key": "last_lamp_status",
+                "ts": 1795938030953,
+                "value": "True"
+              }
+            ],
+            "freshness": {
+              "last_lamp_status": {
+                "ts": 1795937730953,
                 "age_ms": 300000,
                 "fresh": true
               },
@@ -1782,26 +1827,26 @@
             ],
             "window": {
               "start_ms": 1795730400000,
-              "end_ms": 1795912253794,
+              "end_ms": 1795938030953,
               "truncated": false,
               "timezone": "Asia/Nicosia",
               "includes_post_period_day": true,
               "observations_through_capture": true
             }
           },
-          "captured_at": "2026-11-29T00:30:53.802669Z"
+          "captured_at": "2026-11-29T07:40:30.960617Z"
         }
       ]
     },
     "analysis": {
-      "id": "b1ed05f1-0f77-472d-99b9-269a332181e5",
-      "invoice_id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
+      "id": "4cd2685a-8e3d-493a-90f3-9f3d8ed87c2f",
+      "invoice_id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
       "version": 1,
-      "run_id": "1c075f88-27d1-49de-885d-336020019321",
+      "run_id": "923b44fd-42fd-4680-9d52-0cfad74f8b09",
       "status": "completed",
       "error": null,
-      "created_at": "2026-11-29T00:30:53.734617Z",
-      "completed_at": "2026-11-29T00:30:53.817913Z",
+      "created_at": "2026-11-29T07:40:30.899159Z",
+      "completed_at": "2026-11-29T07:40:30.974078Z",
       "report": {
         "rules_version": "nicosia-mvp-2",
         "currency": "EUR",
@@ -1818,93 +1863,93 @@
         },
         "lines": [
           {
-            "line_id": "f49c3b97-0acc-4183-8846-64b3e048a96f",
+            "line_id": "0a8f6ca7-2b5e-40af-9e01-a82be2832322",
             "verdict": "confirmed",
             "rule_code": "lamp_on_after_repair",
             "reason": "A fresh post-repair reading confirms that the lamp is lit.",
             "evidence_ids": [
-              "b9f0cf67-2c65-4536-b54f-fbbf1e4148b8"
+              "1b908e1a-09ed-40c6-a3d6-feee2503eeef"
             ]
           },
           {
-            "line_id": "06a07196-a8ae-4484-a894-d32c5ebfe842",
+            "line_id": "71517468-85bc-4d84-87ec-1a04f0a78d7d",
             "verdict": "confirmed",
             "rule_code": "lamp_on_after_repair",
             "reason": "A fresh post-repair reading confirms that the lamp is lit.",
             "evidence_ids": [
-              "399cb1ec-c090-494e-bfb4-7b76d46a237f"
+              "5627aeb7-7b03-49cf-baff-92e2c5f1bf9e"
             ]
           },
           {
-            "line_id": "0ca927f7-b63e-43a8-a1cb-2b98398e3e2d",
+            "line_id": "d083ccdd-7b7d-4d3c-b95e-a8bd63dc745c",
             "verdict": "confirmed",
             "rule_code": "lamp_on_after_repair",
             "reason": "A fresh post-repair reading confirms that the lamp is lit.",
             "evidence_ids": [
-              "895e4367-466d-4422-869a-8e49b1e3566f"
+              "b1955a92-91cb-48be-b1fc-ae8da6ac06eb"
             ]
           },
           {
-            "line_id": "c5813e08-6c30-427d-81af-7d85cc9e9d70",
+            "line_id": "f5d761ba-8308-49f3-9ef6-c31b96de61d6",
             "verdict": "confirmed",
             "rule_code": "lamp_on_after_repair",
             "reason": "A fresh post-repair reading confirms that the lamp is lit.",
             "evidence_ids": [
-              "0a73d383-cc26-4d50-bde5-740262ac7fdc"
+              "4289e7c6-657c-40bb-adf4-10a21580bba5"
             ]
           },
           {
-            "line_id": "9e153107-34ec-483b-b48c-06686a5b7f78",
+            "line_id": "1f838b8f-4dc6-4bd8-ae94-84ebbfa04fcc",
             "verdict": "confirmed",
             "rule_code": "lamp_on_after_repair",
             "reason": "A fresh post-repair reading confirms that the lamp is lit.",
             "evidence_ids": [
-              "45d28718-44f5-4430-9743-c66abbb3098e"
+              "d0d1a045-f847-423b-b3a1-65eced75511f"
             ]
           },
           {
-            "line_id": "c9fcd82b-b6ab-451f-9e2a-a11bbfdbdd67",
+            "line_id": "22a2f40b-a17f-4d22-be73-056950a6ac9d",
             "verdict": "confirmed",
             "rule_code": "lamp_on_after_repair",
             "reason": "A fresh post-repair reading confirms that the lamp is lit.",
             "evidence_ids": [
-              "f33981d0-f6fd-4461-a310-6c3893a0ce2b"
+              "f5c25ce7-88cf-4e3f-8c4f-3ebffc7127db"
             ]
           },
           {
-            "line_id": "dd6b0db0-619b-4b5a-9cb7-8b150b7fee9b",
+            "line_id": "b826de98-485b-4182-b60c-a9124c383c91",
             "verdict": "confirmed",
             "rule_code": "lamp_on_after_repair",
             "reason": "A fresh post-repair reading confirms that the lamp is lit.",
             "evidence_ids": [
-              "0652537a-3c4b-4775-b7f6-31d897219ff6"
+              "3d9452ea-ba4f-44b2-a33f-64e416aaea16"
             ]
           },
           {
-            "line_id": "26c56cb7-57c1-4d23-998c-1c631684978f",
+            "line_id": "e21ad470-a10c-400b-91cf-99ec52fda6fd",
             "verdict": "confirmed",
             "rule_code": "lamp_on_after_repair",
             "reason": "A fresh post-repair reading confirms that the lamp is lit.",
             "evidence_ids": [
-              "5fda71db-c782-489c-a181-fc9894d556df"
+              "c56a9789-8d95-4d9f-ae31-42822b4a845e"
             ]
           },
           {
-            "line_id": "8b633962-e7fc-4d46-b741-c0e7ef23061b",
+            "line_id": "27b25fe1-5d34-493c-85f3-1b83863d059a",
             "verdict": "not_confirmed",
             "rule_code": "lamp_off_after_repair",
             "reason": "A fresh post-repair reading shows the lamp is dark; repair is not confirmed.",
             "evidence_ids": [
-              "008a594f-0acc-4ab7-8f89-6244b5484fa0"
+              "42660b23-3a60-443c-b7f4-540cae1d56d6"
             ]
           },
           {
-            "line_id": "9672054d-5bee-4070-88f0-1f7d9452a33f",
+            "line_id": "e62e69f3-bc78-4386-a5d4-a11760dee332",
             "verdict": "no_data",
             "rule_code": "no_data",
             "reason": "There is insufficient reliable evidence for this line.",
             "evidence_ids": [
-              "4f2859a8-1350-4227-888d-d8d26e7e70e0"
+              "b0e625ab-3fc8-49d2-843f-762f3f0a4972"
             ]
           }
         ],
@@ -1938,7 +1983,7 @@
     "financed": false,
     "financing": null,
     "payment_reconciliation_required": false,
-    "id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
+    "id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
     "external_id": "demo-lighting-001",
     "number": "DEMO-2026-0042",
     "contractor": "Apodeixi Demo Lighting Services Ltd",
@@ -1966,11 +2011,11 @@
     "summary": null,
     "latest_run_id": null,
     "pending_operation_id": null,
-    "created_at": "2026-11-29T00:30:53.720365Z",
-    "updated_at": "2026-11-29T00:30:53.812974Z",
+    "created_at": "2026-11-29T07:40:30.885783Z",
+    "updated_at": "2026-11-29T07:40:30.970006Z",
     "lines": [
       {
-        "id": "f49c3b97-0acc-4183-8846-64b3e048a96f",
+        "id": "0a8f6ca7-2b5e-40af-9e01-a82be2832322",
         "position": 0,
         "code": "DEMO-L01",
         "device_id": "DEMO-L01",
@@ -1983,7 +2028,7 @@
         "evidence_panel": null
       },
       {
-        "id": "06a07196-a8ae-4484-a894-d32c5ebfe842",
+        "id": "71517468-85bc-4d84-87ec-1a04f0a78d7d",
         "position": 1,
         "code": "DEMO-L02",
         "device_id": "DEMO-L02",
@@ -1996,7 +2041,7 @@
         "evidence_panel": null
       },
       {
-        "id": "0ca927f7-b63e-43a8-a1cb-2b98398e3e2d",
+        "id": "d083ccdd-7b7d-4d3c-b95e-a8bd63dc745c",
         "position": 2,
         "code": "DEMO-L03",
         "device_id": "DEMO-L03",
@@ -2009,7 +2054,7 @@
         "evidence_panel": null
       },
       {
-        "id": "c5813e08-6c30-427d-81af-7d85cc9e9d70",
+        "id": "f5d761ba-8308-49f3-9ef6-c31b96de61d6",
         "position": 3,
         "code": "DEMO-L04",
         "device_id": "DEMO-L04",
@@ -2022,7 +2067,7 @@
         "evidence_panel": null
       },
       {
-        "id": "9e153107-34ec-483b-b48c-06686a5b7f78",
+        "id": "1f838b8f-4dc6-4bd8-ae94-84ebbfa04fcc",
         "position": 4,
         "code": "DEMO-L05",
         "device_id": "DEMO-L05",
@@ -2035,7 +2080,7 @@
         "evidence_panel": null
       },
       {
-        "id": "c9fcd82b-b6ab-451f-9e2a-a11bbfdbdd67",
+        "id": "22a2f40b-a17f-4d22-be73-056950a6ac9d",
         "position": 5,
         "code": "DEMO-L06",
         "device_id": "DEMO-L06",
@@ -2048,7 +2093,7 @@
         "evidence_panel": null
       },
       {
-        "id": "dd6b0db0-619b-4b5a-9cb7-8b150b7fee9b",
+        "id": "b826de98-485b-4182-b60c-a9124c383c91",
         "position": 6,
         "code": "DEMO-L07",
         "device_id": "DEMO-L07",
@@ -2061,7 +2106,7 @@
         "evidence_panel": null
       },
       {
-        "id": "26c56cb7-57c1-4d23-998c-1c631684978f",
+        "id": "e21ad470-a10c-400b-91cf-99ec52fda6fd",
         "position": 7,
         "code": "DEMO-L08",
         "device_id": "DEMO-L08",
@@ -2074,7 +2119,7 @@
         "evidence_panel": null
       },
       {
-        "id": "8b633962-e7fc-4d46-b741-c0e7ef23061b",
+        "id": "27b25fe1-5d34-493c-85f3-1b83863d059a",
         "position": 8,
         "code": "DEMO-L09",
         "device_id": "DEMO-L09",
@@ -2087,7 +2132,7 @@
         "evidence_panel": null
       },
       {
-        "id": "9672054d-5bee-4070-88f0-1f7d9452a33f",
+        "id": "e62e69f3-bc78-4386-a5d4-a11760dee332",
         "position": 9,
         "code": "DEMO-L10",
         "device_id": "DEMO-L10",
@@ -2103,13 +2148,13 @@
     "payments": [],
     "events": [
       {
-        "id": "43f9b37f-055d-47d2-ac6f-b4a793fbd8cb",
+        "id": "b0cc513a-7619-415f-a077-ac9d5c7317f1",
         "kind": "received",
         "actor": "jinius",
         "data": {
           "version": 1
         },
-        "created_at": "2026-11-29T00:30:53.721804Z"
+        "created_at": "2026-11-29T07:40:30.887181Z"
       }
     ],
     "verification": null,
@@ -2130,10 +2175,10 @@
       "observed_devices": 10,
       "fresh_devices": 9,
       "stale_or_missing_devices": 1,
-      "checked_at": "2026-11-29T00:30:53.802685Z"
+      "checked_at": "2026-11-29T07:40:30.960633Z"
     },
     "city_services": [],
-    "synced_at": "2026-11-29T00:30:53.736691Z",
+    "synced_at": "2026-11-29T07:40:30.900800Z",
     "language": "en",
     "financing_execution": "synthetic_demo"
   },
@@ -2156,7 +2201,7 @@
     "organization_id": "11496656Q",
     "subject": "demo-officer",
     "authentication": "bearer",
-    "expires_at": "2026-11-29T08:30:53.687938Z",
+    "expires_at": "2026-11-29T15:40:30.854686Z",
     "demo": true
   },
   "validation_error": {
@@ -2176,13 +2221,13 @@
     }
   },
   "approval": {
-    "id": "b508af5c-f5d1-4f1a-8c27-587e92c5873c",
-    "invoice_id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
+    "id": "abb38521-06ce-4ebf-94ea-104449ce1972",
+    "invoice_id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
     "action": "approve",
     "status": "succeeded",
     "error": null,
-    "created_at": "2026-11-29T00:30:53.900336Z",
-    "updated_at": "2026-11-29T00:30:53.907619Z",
+    "created_at": "2026-11-29T07:40:31.049958Z",
+    "updated_at": "2026-11-29T07:40:31.056257Z",
     "payment_executor": null,
     "bank_stage": null
   },
@@ -2203,52 +2248,52 @@
         },
         "line_verdicts": [
           {
-            "line_id": "f49c3b97-0acc-4183-8846-64b3e048a96f",
+            "line_id": "0a8f6ca7-2b5e-40af-9e01-a82be2832322",
             "device_id": "DEMO-L01",
             "verdict": "confirmed"
           },
           {
-            "line_id": "06a07196-a8ae-4484-a894-d32c5ebfe842",
+            "line_id": "71517468-85bc-4d84-87ec-1a04f0a78d7d",
             "device_id": "DEMO-L02",
             "verdict": "confirmed"
           },
           {
-            "line_id": "0ca927f7-b63e-43a8-a1cb-2b98398e3e2d",
+            "line_id": "d083ccdd-7b7d-4d3c-b95e-a8bd63dc745c",
             "device_id": "DEMO-L03",
             "verdict": "confirmed"
           },
           {
-            "line_id": "c5813e08-6c30-427d-81af-7d85cc9e9d70",
+            "line_id": "f5d761ba-8308-49f3-9ef6-c31b96de61d6",
             "device_id": "DEMO-L04",
             "verdict": "confirmed"
           },
           {
-            "line_id": "9e153107-34ec-483b-b48c-06686a5b7f78",
+            "line_id": "1f838b8f-4dc6-4bd8-ae94-84ebbfa04fcc",
             "device_id": "DEMO-L05",
             "verdict": "confirmed"
           },
           {
-            "line_id": "c9fcd82b-b6ab-451f-9e2a-a11bbfdbdd67",
+            "line_id": "22a2f40b-a17f-4d22-be73-056950a6ac9d",
             "device_id": "DEMO-L06",
             "verdict": "confirmed"
           },
           {
-            "line_id": "dd6b0db0-619b-4b5a-9cb7-8b150b7fee9b",
+            "line_id": "b826de98-485b-4182-b60c-a9124c383c91",
             "device_id": "DEMO-L07",
             "verdict": "confirmed"
           },
           {
-            "line_id": "26c56cb7-57c1-4d23-998c-1c631684978f",
+            "line_id": "e21ad470-a10c-400b-91cf-99ec52fda6fd",
             "device_id": "DEMO-L08",
             "verdict": "confirmed"
           },
           {
-            "line_id": "8b633962-e7fc-4d46-b741-c0e7ef23061b",
+            "line_id": "27b25fe1-5d34-493c-85f3-1b83863d059a",
             "device_id": "DEMO-L09",
             "verdict": "not_confirmed"
           },
           {
-            "line_id": "9672054d-5bee-4070-88f0-1f7d9452a33f",
+            "line_id": "e62e69f3-bc78-4386-a5d4-a11760dee332",
             "device_id": "DEMO-L10",
             "verdict": "no_data"
           }
@@ -2256,8 +2301,8 @@
         "verification_withheld": false,
         "financed": false,
         "financing": {
-          "id": "0d52c357-a192-4e26-9338-ce47b33b6a3a",
-          "invoice_id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
+          "id": "3a07740a-6e4d-4966-9c7c-e4b8de4a435d",
+          "invoice_id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
           "invoice_version": 1,
           "currency": "EUR",
           "status": "offered",
@@ -2282,7 +2327,7 @@
           "repaid_at": null
         },
         "payment_reconciliation_required": false,
-        "id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
+        "id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
         "external_id": "demo-lighting-001",
         "number": "DEMO-2026-0042",
         "contractor": "Apodeixi Demo Lighting Services Ltd",
@@ -2308,10 +2353,10 @@
         },
         "decision_note": null,
         "summary": "680.00 of 850.00 EUR verified. Lines: 8 confirmed, 1 not confirmed, 1 with insufficient data.",
-        "latest_run_id": "1c075f88-27d1-49de-885d-336020019321",
+        "latest_run_id": "923b44fd-42fd-4680-9d52-0cfad74f8b09",
         "pending_operation_id": null,
-        "created_at": "2026-11-29T00:30:53.720365Z",
-        "updated_at": "2026-11-29T00:30:53.906976Z"
+        "created_at": "2026-11-29T07:40:30.885783Z",
+        "updated_at": "2026-11-29T07:40:31.055773Z"
       }
     ],
     "total": 1,
@@ -2319,13 +2364,13 @@
     "offset": 0
   },
   "payment": {
-    "id": "83c783c7-0461-490b-b14e-7bbb3258d531",
-    "invoice_id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
+    "id": "868d44b2-9752-42e1-b532-0e3279a5381e",
+    "invoice_id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
     "action": "pay",
     "status": "succeeded",
     "error": null,
-    "created_at": "2026-11-29T00:30:53.963279Z",
-    "updated_at": "2026-11-29T00:30:53.971690Z",
+    "created_at": "2026-11-29T07:40:31.103433Z",
+    "updated_at": "2026-11-29T07:40:31.109628Z",
     "payment_executor": "jinius",
     "bank_stage": null
   },
@@ -2346,52 +2391,52 @@
         },
         "line_verdicts": [
           {
-            "line_id": "f49c3b97-0acc-4183-8846-64b3e048a96f",
+            "line_id": "0a8f6ca7-2b5e-40af-9e01-a82be2832322",
             "device_id": "DEMO-L01",
             "verdict": "confirmed"
           },
           {
-            "line_id": "06a07196-a8ae-4484-a894-d32c5ebfe842",
+            "line_id": "71517468-85bc-4d84-87ec-1a04f0a78d7d",
             "device_id": "DEMO-L02",
             "verdict": "confirmed"
           },
           {
-            "line_id": "0ca927f7-b63e-43a8-a1cb-2b98398e3e2d",
+            "line_id": "d083ccdd-7b7d-4d3c-b95e-a8bd63dc745c",
             "device_id": "DEMO-L03",
             "verdict": "confirmed"
           },
           {
-            "line_id": "c5813e08-6c30-427d-81af-7d85cc9e9d70",
+            "line_id": "f5d761ba-8308-49f3-9ef6-c31b96de61d6",
             "device_id": "DEMO-L04",
             "verdict": "confirmed"
           },
           {
-            "line_id": "9e153107-34ec-483b-b48c-06686a5b7f78",
+            "line_id": "1f838b8f-4dc6-4bd8-ae94-84ebbfa04fcc",
             "device_id": "DEMO-L05",
             "verdict": "confirmed"
           },
           {
-            "line_id": "c9fcd82b-b6ab-451f-9e2a-a11bbfdbdd67",
+            "line_id": "22a2f40b-a17f-4d22-be73-056950a6ac9d",
             "device_id": "DEMO-L06",
             "verdict": "confirmed"
           },
           {
-            "line_id": "dd6b0db0-619b-4b5a-9cb7-8b150b7fee9b",
+            "line_id": "b826de98-485b-4182-b60c-a9124c383c91",
             "device_id": "DEMO-L07",
             "verdict": "confirmed"
           },
           {
-            "line_id": "26c56cb7-57c1-4d23-998c-1c631684978f",
+            "line_id": "e21ad470-a10c-400b-91cf-99ec52fda6fd",
             "device_id": "DEMO-L08",
             "verdict": "confirmed"
           },
           {
-            "line_id": "8b633962-e7fc-4d46-b741-c0e7ef23061b",
+            "line_id": "27b25fe1-5d34-493c-85f3-1b83863d059a",
             "device_id": "DEMO-L09",
             "verdict": "not_confirmed"
           },
           {
-            "line_id": "9672054d-5bee-4070-88f0-1f7d9452a33f",
+            "line_id": "e62e69f3-bc78-4386-a5d4-a11760dee332",
             "device_id": "DEMO-L10",
             "verdict": "no_data"
           }
@@ -2399,8 +2444,8 @@
         "verification_withheld": false,
         "financed": false,
         "financing": {
-          "id": "0d52c357-a192-4e26-9338-ce47b33b6a3a",
-          "invoice_id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
+          "id": "3a07740a-6e4d-4966-9c7c-e4b8de4a435d",
+          "invoice_id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
           "invoice_version": 1,
           "currency": "EUR",
           "status": "offered",
@@ -2425,7 +2470,7 @@
           "repaid_at": null
         },
         "payment_reconciliation_required": false,
-        "id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
+        "id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
         "external_id": "demo-lighting-001",
         "number": "DEMO-2026-0042",
         "contractor": "Apodeixi Demo Lighting Services Ltd",
@@ -2451,10 +2496,10 @@
         },
         "decision_note": null,
         "summary": "680.00 of 850.00 EUR verified. Lines: 8 confirmed, 1 not confirmed, 1 with insufficient data.",
-        "latest_run_id": "1c075f88-27d1-49de-885d-336020019321",
+        "latest_run_id": "923b44fd-42fd-4680-9d52-0cfad74f8b09",
         "pending_operation_id": null,
-        "created_at": "2026-11-29T00:30:53.720365Z",
-        "updated_at": "2026-11-29T00:30:53.971366Z"
+        "created_at": "2026-11-29T07:40:30.885783Z",
+        "updated_at": "2026-11-29T07:40:31.109462Z"
       }
     ],
     "total": 1,
@@ -2482,8 +2527,8 @@
           "lighting"
         ],
         "work_description": "Lighting maintenance",
-        "id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
-        "publication_id": "acf911e8-28fb-49a9-adaf-ffb390b1d87e",
+        "id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
+        "publication_id": "4d998772-0a00-44f4-b3de-18b1f900f0c8",
         "version": 1,
         "paid_amount": "680.00",
         "outstanding_amount": "170.00"
@@ -2516,10 +2561,10 @@
     ],
     "recent_payments": [
       {
-        "publication_id": "acf911e8-28fb-49a9-adaf-ffb390b1d87e",
-        "invoice_id": "6e54df44-d47f-4391-8e09-b80f5edd5096",
+        "publication_id": "4d998772-0a00-44f4-b3de-18b1f900f0c8",
+        "invoice_id": "4f9bee2a-beda-406c-9602-0e7d3264ae13",
         "version": 1,
-        "paid_at": "2026-11-29T00:30:53.978901Z",
+        "paid_at": "2026-11-29T07:40:31.113151Z",
         "amount": "680.00",
         "contractor": "Apodeixi Demo Lighting Services Ltd",
         "service_type": "lighting"
@@ -2531,7 +2576,7 @@
       "observed_devices": 10,
       "fresh_devices": 9,
       "stale_or_missing_devices": 1,
-      "checked_at": "2026-11-29T00:30:53.802685Z"
+      "checked_at": "2026-11-29T07:40:30.960633Z"
     },
     "city_services": [],
     "months": [
@@ -2543,9 +2588,16 @@
       "2026-11"
     ]
   },
+  "public_devices": {
+    "scope": "provider_catalogue_snapshot",
+    "origin": null,
+    "checked_at": null,
+    "unlocated": 0,
+    "items": []
+  },
   "financing_offered": {
-    "id": "93120603-f8b8-41ca-a85d-2d5f40e483d8",
-    "invoice_id": "5c848b72-b9e9-4951-88f0-c0f4845cde9f",
+    "id": "0fc40722-1982-4566-b485-4b03b18555cc",
+    "invoice_id": "34c3250c-fa5e-4c4e-b29f-f7d74c74d577",
     "invoice_version": 1,
     "currency": "EUR",
     "status": "offered",
@@ -2570,19 +2622,19 @@
     "repaid_at": null
   },
   "advance": {
-    "id": "170fe904-8695-41f8-bf02-a81b9015f52d",
-    "invoice_id": "5c848b72-b9e9-4951-88f0-c0f4845cde9f",
+    "id": "fd9ffaaa-cfd1-44b4-b68a-990fdf1b6917",
+    "invoice_id": "34c3250c-fa5e-4c4e-b29f-f7d74c74d577",
     "action": "accept_advance",
     "status": "succeeded",
     "error": null,
-    "created_at": "2026-11-29T00:30:54.163166Z",
-    "updated_at": "2026-11-29T00:30:54.169106Z",
+    "created_at": "2026-11-29T07:40:31.269004Z",
+    "updated_at": "2026-11-29T07:40:31.274851Z",
     "payment_executor": null,
     "bank_stage": "demo_advance_paid"
   },
   "financing_paid": {
-    "id": "93120603-f8b8-41ca-a85d-2d5f40e483d8",
-    "invoice_id": "5c848b72-b9e9-4951-88f0-c0f4845cde9f",
+    "id": "0fc40722-1982-4566-b485-4b03b18555cc",
+    "invoice_id": "34c3250c-fa5e-4c4e-b29f-f7d74c74d577",
     "invoice_version": 1,
     "currency": "EUR",
     "status": "paid",
@@ -2599,16 +2651,16 @@
     "reserve_released": false,
     "can_accept": false,
     "execution": "synthetic_demo",
-    "advance_reference": "DEMO-ADV-170fe904-8695-41f8-bf02-a81b9015f52d",
+    "advance_reference": "DEMO-ADV-fd9ffaaa-cfd1-44b4-b68a-990fdf1b6917",
     "repayment_reference": null,
     "reserve_reference": null,
-    "accepted_at": "2026-11-29T00:30:54.164561Z",
-    "paid_at": "2026-11-29T00:30:54.166870Z",
+    "accepted_at": "2026-11-29T07:40:31.270312Z",
+    "paid_at": "2026-11-29T07:40:31.272648Z",
     "repaid_at": null
   },
   "financing_repaid": {
-    "id": "93120603-f8b8-41ca-a85d-2d5f40e483d8",
-    "invoice_id": "5c848b72-b9e9-4951-88f0-c0f4845cde9f",
+    "id": "0fc40722-1982-4566-b485-4b03b18555cc",
+    "invoice_id": "34c3250c-fa5e-4c4e-b29f-f7d74c74d577",
     "invoice_version": 1,
     "currency": "EUR",
     "status": "repaid",
@@ -2625,11 +2677,11 @@
     "reserve_released": true,
     "can_accept": false,
     "execution": "synthetic_demo",
-    "advance_reference": "DEMO-ADV-170fe904-8695-41f8-bf02-a81b9015f52d",
-    "repayment_reference": "DEMO-REPAY-0dcbec16-c903-413d-9e40-738bb9b81037",
-    "reserve_reference": "DEMO-RESERVE-93120603-f8b8-41ca-a85d-2d5f40e483d8",
-    "accepted_at": "2026-11-29T00:30:54.164561Z",
-    "paid_at": "2026-11-29T00:30:54.166870Z",
-    "repaid_at": "2026-11-29T00:30:54.211085Z"
+    "advance_reference": "DEMO-ADV-fd9ffaaa-cfd1-44b4-b68a-990fdf1b6917",
+    "repayment_reference": "DEMO-REPAY-a4765b81-cf6a-4a7b-bc36-b0c6f5116db5",
+    "reserve_reference": "DEMO-RESERVE-0fc40722-1982-4566-b485-4b03b18555cc",
+    "accepted_at": "2026-11-29T07:40:31.270312Z",
+    "paid_at": "2026-11-29T07:40:31.272648Z",
+    "repaid_at": "2026-11-29T07:40:31.314485Z"
   }
 }

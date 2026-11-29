@@ -6,6 +6,7 @@ from sqlalchemy import (
     BigInteger,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     String,
@@ -202,6 +203,18 @@ class CityServiceSnapshot(Base):
     silent: Mapped[int] = mapped_column(Integer, default=0)
     checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     origin: Mapped[str] = mapped_column(String(40), default="synthetic_demo")
+
+
+class CityDeviceSnapshot(Base):
+    """One catalogue device of the latest snapshot: where it is and what its telemetry says."""
+
+    __tablename__ = "city_device_snapshots"
+
+    name: Mapped[str] = mapped_column(String(120), primary_key=True)
+    service_type: Mapped[str] = mapped_column(String(40))
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lon: Mapped[float | None] = mapped_column(Float, nullable=True)
+    state: Mapped[str] = mapped_column(String(10))
 
 
 class InvoicePublication(Base):

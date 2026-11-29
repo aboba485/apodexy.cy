@@ -119,7 +119,7 @@ the localized explanation are visible. Historical offer data keeps its invoice_v
 | Contractor | `/api/me/invoices`, `/{id}`, `/{id}/financing`; another organisation is 404 |
 | Advance | `GET /api/financing/{offer_id}`, `POST /api/financing/{offer_id}/accept {version}` with contractor session and Idempotency-Key |
 | Header | `GET /api/workspace`: municipality/contractor names with name_el, city_status, synced_at, language, financing_execution |
-| Public | `GET /api/public/summary?month=YYYY-MM`, `/api/public/months`, `/api/public/invoices` |
+| Public | `GET /api/public/summary?month=YYYY-MM`, `/api/public/months`, `/api/public/invoices`, `/api/public/devices` |
 
 **Month semantics matter.** Inbox work month is period.end_date, or received
 month when absent. Officer rejected/undecided totals are decision measures and
@@ -153,6 +153,14 @@ waste_collection, camera and info_screen. It is a snapshot saved by the worker
 For lighting, active means lit at the last reading of the night and faulty means dark;
 for the other services active means a fresh healthy reading, faulty a fresh reading
 that reports a fault, silent no fresh reading. It is not a verification verdict.
+
+`GET /api/public/devices` (added 29 November 2026) is the same snapshot per device, for a
+map: `{scope, origin, checked_at, unlocated, items: [{name, service_type, lat, lon,
+state}]}`. `state` is active/faulty/silent with the meanings above. Only devices with
+coordinates are listed; `unlocated` says how many the provider lists without them.
+`origin` and `checked_at` are null and `items` is empty until the first snapshot. The
+response changes only when the worker takes a new snapshot (every 15 minutes by
+default), so poll it slowly.
 
 ## Evidence panels
 

@@ -7483,6 +7483,128 @@
         }
       }
     },
+    "/api/public/devices": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "Get Public Devices",
+        "description": "The saved snapshot only: the sensor provider is never called to draw a map.",
+        "operationId": "get_public_devices_api_public_devices_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CityDevices"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/months": {
       "get": {
         "tags": [
@@ -8393,6 +8515,108 @@
         "additionalProperties": false,
         "type": "object",
         "title": "BocSubscriptionRequest"
+      },
+      "CityDevice": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "service_type": {
+            "type": "string",
+            "enum": [
+              "lighting",
+              "waste_collection",
+              "camera",
+              "info_screen"
+            ],
+            "title": "Service Type"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "faulty",
+              "silent"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "service_type",
+          "lat",
+          "lon",
+          "state"
+        ],
+        "title": "CityDevice",
+        "description": "One catalogue device with the provider's coordinates and its state in the snapshot."
+      },
+      "CityDevices": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "const": "provider_catalogue_snapshot",
+            "title": "Scope",
+            "default": "provider_catalogue_snapshot"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "smart_nicosia",
+                  "synthetic_demo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "unlocated": {
+            "type": "integer",
+            "title": "Unlocated"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CityDevice"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "origin",
+          "checked_at",
+          "unlocated",
+          "items"
+        ],
+        "title": "CityDevices",
+        "description": "The devices of the saved snapshot that have a position. Empty until the first one."
       },
       "CityService": {
         "properties": {

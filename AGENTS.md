@@ -105,6 +105,12 @@ For full examples and configuration see `docs/frontend-contract.md`.
   connectionState, an info screen by state. It judges no invoice line. A refresh in
   which more than 5% of device reads fail is discarded, so an outage is never saved
   as a silent city. Empty until the first snapshot; never hardcode a device count.
+- `GET /api/public/devices` is the same snapshot per device, for the public map: name,
+  service_type, the provider's lat/lon and the state (active/faulty/silent). Counts and
+  devices are saved in one transaction and each refresh replaces the devices, so the map
+  and the counts always agree and a delisted device leaves the map. A device without
+  usable coordinates is counted in `unlocated`, never placed by guess. The endpoint is
+  public and read-only: it never calls the provider.
 - With real sensors the synthetic invoice source does not seed its demo invoice: it
   names synthetic devices. Create invoices on real device IDs instead.
 - A Jinius payment whose answer could not be read stays `unknown` and locked, and is

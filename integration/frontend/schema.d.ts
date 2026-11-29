@@ -866,6 +866,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Public Devices
+         * @description The saved snapshot only: the sensor provider is never called to draw a map.
+         */
+        get: operations["get_public_devices_api_public_devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/months": {
         parameters: {
             query?: never;
@@ -1123,6 +1143,48 @@ export interface components {
              * @default 10000.00
              */
             payment_amount: string;
+        };
+        /**
+         * CityDevice
+         * @description One catalogue device with the provider's coordinates and its state in the snapshot.
+         */
+        CityDevice: {
+            /** Name */
+            name: string;
+            /**
+             * Service Type
+             * @enum {string}
+             */
+            service_type: "lighting" | "waste_collection" | "camera" | "info_screen";
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "faulty" | "silent";
+        };
+        /**
+         * CityDevices
+         * @description The devices of the saved snapshot that have a position. Empty until the first one.
+         */
+        CityDevices: {
+            /**
+             * Scope
+             * @default provider_catalogue_snapshot
+             * @constant
+             */
+            scope: "provider_catalogue_snapshot";
+            /** Origin */
+            origin: ("smart_nicosia" | "synthetic_demo") | null;
+            /** Checked At */
+            checked_at: string | null;
+            /** Unlocated */
+            unlocated: number;
+            /** Items */
+            items: components["schemas"]["CityDevice"][];
         };
         /**
          * CityService
@@ -8003,6 +8065,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicSummary"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_public_devices_api_public_devices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityDevices"];
                 };
             };
             /** @description Bad Request */

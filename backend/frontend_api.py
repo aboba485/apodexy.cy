@@ -8,10 +8,12 @@ from sqlalchemy import select
 
 from .api_models import InvoiceDetail, InvoicePage, OperationOut
 from .auth import SessionOut, TokenOut, session_view
+from .city import city_devices
 from .dashboard import officer_summary, public_summary, workspace
 from .db import Base
 from .errors import DomainError
 from .frontend_models import (
+    CityDevices,
     FinancingOfferOut,
     OfficerSummary,
     PublicMonths,
@@ -138,6 +140,12 @@ def register_frontend_routes(
     def get_public_summary(month: str | None = None):
         with sessions() as db:
             return public_summary(db, settings, month)
+
+    @app.get("/api/public/devices", response_model=CityDevices, tags=["public"])
+    def get_public_devices():
+        """The saved snapshot only: the sensor provider is never called to draw a map."""
+        with sessions() as db:
+            return city_devices(db)
 
     @app.get("/api/public/months", response_model=PublicMonths, tags=["public"])
     def get_public_months():

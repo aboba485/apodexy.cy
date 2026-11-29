@@ -4,6 +4,9 @@ This is a different measure from ``city_status`` (devices saved as invoice evide
 counts every device the sensor provider lists for the four verified services and sorts each
 one by its own latest telemetry. It judges no invoice line and feeds no verdict.
 
+The same snapshot keeps each device with the provider's coordinates and its state, for the
+public map. Counts and devices are saved in one transaction, so they always agree.
+
 The worker takes the snapshot. A GET only reads the saved rows: rendering a header or the
 public page never calls the provider.
 """
@@ -13,9 +16,9 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
-from .models import CityServiceSnapshot, now
+from .models import CityDeviceSnapshot, CityServiceSnapshot, now
 from .presentation import DEVICE_SERVICE
 from .verification import timestamp
 from .views import iso
@@ -50,6 +53,13 @@ def _sample(latest, key):
 
 def _text(sample):
     return str(sample.get("value", "")).strip().lower()
+
+
+def _coordinate(value, limit):
+    """A provider coordinate, or None when it is missing or not a place on Earth."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value) if -limit <= value <= limit else None
 
 
 def _fresh(sample, now_ms, fresh_ms):
@@ -140,7 +150,7 @@ class CitySnapshotService:
         )
 
     def refresh(self):
-        """Read every catalogue device of the four services once and save the counts."""
+        """Read every catalogue device of the four services once; save counts and devices."""
         moment = now()
         devices = [
             device
@@ -181,6 +191,20 @@ class CitySnapshotService:
                 row.total, row.active = values["total"], values["active"]
                 row.faulty, row.silent = values["faulty"], values["silent"]
                 row.checked_at, row.origin = moment, self.origin
+            # The devices of this snapshot replace those of the last one: a device the
+            # provider no longer lists must not stay on the map.
+            db.execute(delete(CityDeviceSnapshot))
+            saved = {}
+            for device, state in zip(devices, states, strict=True):
+                # A name listed twice is one device; the last listing wins, as in a lookup.
+                saved[str(device["name"])] = CityDeviceSnapshot(
+                    name=str(device["name"]),
+                    service_type=DEVICE_SERVICE[device["type"]],
+                    lat=_coordinate(device.get("lat"), 90),
+                    lon=_coordinate(device.get("lon"), 180),
+                    state=state or "silent",
+                )
+            db.add_all(saved.values())
             db.commit()
         logger.info("City snapshot saved: %s devices, %s unread", len(devices), failed)
         return counts
@@ -203,3 +227,39 @@ def city_services(db):
         for service in SERVICE_ORDER
         if service in rows
     ]
+
+
+def city_devices(db):
+    """The devices of the saved snapshot that have a position, for the public map.
+
+    Read-only, like ``city_services``, and taken at the same moment. A device the provider
+    lists without coordinates cannot be drawn: it is counted in ``unlocated``, not dropped
+    silently.
+    """
+    latest = db.scalar(
+        select(CityServiceSnapshot).order_by(CityServiceSnapshot.checked_at.desc()).limit(1)
+    )
+    rows = list(
+        db.scalars(
+            select(CityDeviceSnapshot).order_by(
+                CityDeviceSnapshot.service_type, CityDeviceSnapshot.name
+            )
+        )
+    )
+    located = [row for row in rows if row.lat is not None and row.lon is not None]
+    return {
+        "scope": "provider_catalogue_snapshot",
+        "origin": latest.origin if latest else None,
+        "checked_at": iso(latest.checked_at) if latest else None,
+        "unlocated": len(rows) - len(located),
+        "items": [
+            {
+                "name": row.name,
+                "service_type": row.service_type,
+                "lat": row.lat,
+                "lon": row.lon,
+                "state": row.state,
+            }
+            for row in located
+        ],
+    }

@@ -114,6 +114,26 @@ class CityService(BaseModel):
     checked_at: datetime
 
 
+class CityDevice(BaseModel):
+    """One catalogue device with the provider's coordinates and its state in the snapshot."""
+
+    name: str
+    service_type: Literal["lighting", "waste_collection", "camera", "info_screen"]
+    lat: float
+    lon: float
+    state: Literal["active", "faulty", "silent"]
+
+
+class CityDevices(BaseModel):
+    """The devices of the saved snapshot that have a position. Empty until the first one."""
+
+    scope: Literal["provider_catalogue_snapshot"] = "provider_catalogue_snapshot"
+    origin: Literal["smart_nicosia", "synthetic_demo"] | None
+    checked_at: datetime | None
+    unlocated: int
+    items: list[CityDevice]
+
+
 class WorkspaceParty(BaseModel):
     name: str
     name_el: str | None
