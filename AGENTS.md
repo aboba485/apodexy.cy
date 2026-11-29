@@ -107,6 +107,14 @@ For full examples and configuration see `docs/frontend-contract.md`.
   as a silent city. Empty until the first snapshot; never hardcode a device count.
 - With real sensors the synthetic invoice source does not seed its demo invoice: it
   names synthetic devices. Create invoices on real device IDs instead.
+- A Jinius payment whose answer could not be read stays `unknown` and locked, and is
+  never resent. The worker settles it from Jinius's own record
+  (`WorkflowService.settle_observed_payments`, GET only): exactly one payment on the
+  invoice with the reserved amount and currency, first seen after the request and not
+  linked to another operation. Zero or several candidates leave it for the officer
+  (`/api/operations/{id}/reconcile` with the payment ID). The unreadable answer is saved
+  in `operations.response`. Seen on the integration platform on 29 Nov 2026: the payment
+  completed there, its reference arrives as `referenceNumber`.
 - Public: `GET /api/public/summary?month=...`, `/api/public/months`,
   `/api/public/invoices`. No token required. Paid uses completed published payment
   records, grouped by observed completion month in Asia/Nicosia. Verification and

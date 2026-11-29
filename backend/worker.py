@@ -25,6 +25,13 @@ def run_cycle(app, stopping=None):
         )
     except (DomainError, UpstreamError):
         logger.warning("Jinius sync incomplete; previous cursor retained")
+    try:
+        # GET only: links a payment whose answer was unreadable to the provider's record of it.
+        settled = app.state.workflow.settle_observed_payments()
+        if settled:
+            logger.info("Settled %s payment(s) from the provider's record", settled)
+    except Exception:
+        logger.warning("Settling observed payments failed; the locks are kept")
     with app.state.sessions() as db:
         queued = list(
             db.scalars(

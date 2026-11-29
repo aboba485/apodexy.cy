@@ -205,6 +205,7 @@ def normalize_payment(raw: dict):
         "external_id": str(external_id),
         "amount_cents": cents(amount),
         "status": status,
-        "reference": first(raw, "reference", "paymentReference"),
+        # referenceNumber is what the Jinius integration platform returns (seen 29 Nov 2026).
+        "reference": first(raw, "reference", "paymentReference", "referenceNumber"),
         "raw": raw,
     }

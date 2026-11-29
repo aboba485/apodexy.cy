@@ -281,6 +281,7 @@ class WorkflowService:
             external_id = invoice.external_id if invoice else None
             action, request = operation.action, operation.request
         accepted = False
+        receipt = None
         try:
             if action == "create":
                 receipt = self.jinius.create_invoice(request["payload"])
@@ -389,6 +390,77 @@ class WorkflowService:
             self._fail(
                 operation_id, True, "Unrecognized provider response; reconcile before retrying"
             )
+            if action == "pay" and isinstance(receipt, (dict, list)):
+                # Keep the answer nobody could read: it is the only record of its shape.
+                with self.sessions() as db:
+                    db.get(Operation, operation_id).response = receipt
+                    db.commit()
+
+    def _observed_payment_id(self, db, operation, payment, raw):
+        """The provider payment a request produced, when the provider's record leaves no doubt.
+
+        For a request whose answer could not be read. A record on the invoice qualifies when it
+        has the reserved amount and currency, was not known before the request and is not linked
+        to another operation. Exactly one must qualify; otherwise the officer supplies the ID.
+        """
+        requested = operation.created_at.replace(tzinfo=None)
+        found = set()
+        for record in payment_records(raw):
+            observed = normalize_payment(record)
+            if (
+                observed["amount_cents"] != payment.amount_cents
+                or record.get("currency", payment.currency) != payment.currency
+            ):
+                continue
+            known = db.scalar(select(Payment).where(Payment.external_id == observed["external_id"]))
+            if known is not None and (
+                known.invoice_id != payment.invoice_id
+                or known.operation_id not in (None, operation.id)
+                or known.created_at.replace(tzinfo=None) < requested
+            ):
+                continue
+            found.add(observed["external_id"])
+        return found.pop() if len(found) == 1 else None
+
+    def settle_observed_payments(self):
+        """Worker step: settle unknown Jinius payments from the provider's own record. Never sends.
+
+        Jinius is read only for an operation that synchronization has already saved a possible
+        payment for, so a request with no trace at the provider costs nothing and stays locked.
+        """
+        with self.sessions() as db:
+            waiting = db.execute(
+                select(Operation, Payment)
+                .join(Payment, Payment.operation_id == Operation.id)
+                .join(Invoice, Invoice.pending_operation_id == Operation.id)
+                .where(Operation.action == "pay", Operation.status == "unknown")
+            ).all()
+            ready = [
+                operation.id
+                for operation, payment in waiting
+                if operation.request.get("payment_executor", "jinius") == "jinius"
+                and (
+                    payment.external_id
+                    or db.scalar(
+                        select(Payment.id)
+                        .where(
+                            Payment.invoice_id == payment.invoice_id,
+                            Payment.operation_id.is_(None),
+                            Payment.external_id.is_not(None),
+                            Payment.amount_cents == payment.amount_cents,
+                            Payment.created_at >= operation.created_at,
+                        )
+                        .limit(1)
+                    )
+                )
+            ]
+        settled = 0
+        for operation_id in ready:
+            try:
+                settled += self.reconcile(operation_id)["status"] != "unknown"
+            except (DomainError, UpstreamError):
+                continue  # Still ambiguous: the lock stays and the officer decides.
+        return settled
 
     def _finish_decision(self, operation_id, raw):
         with self.sessions() as db:
@@ -535,7 +607,11 @@ class WorkflowService:
             with self.sessions() as db:
                 operation = db.get(Operation, operation_id)
                 payment = db.scalar(select(Payment).where(Payment.operation_id == operation.id))
-                match_id = payment.external_id or external_payment_id
+                match_id = (
+                    payment.external_id
+                    or external_payment_id
+                    or self._observed_payment_id(db, operation, payment, raw)
+                )
                 if not match_id:
                     raise DomainError(
                         "payment_id_required",
