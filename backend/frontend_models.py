@@ -101,6 +101,19 @@ class CityStatus(BaseModel):
     checked_at: datetime | None
 
 
+class CityService(BaseModel):
+    """Every catalogue device of one service, sorted by its own latest telemetry."""
+
+    service_type: Literal["lighting", "waste_collection", "camera", "info_screen"]
+    scope: Literal["provider_catalogue_snapshot"] = "provider_catalogue_snapshot"
+    origin: Literal["smart_nicosia", "synthetic_demo"]
+    total: int
+    active: int
+    faulty: int
+    silent: int
+    checked_at: datetime
+
+
 class WorkspaceParty(BaseModel):
     name: str
     name_el: str | None
@@ -110,6 +123,7 @@ class WorkspaceOut(BaseModel):
     municipality: WorkspaceParty
     contractor: WorkspaceParty
     city_status: CityStatus
+    city_services: list[CityService]
     synced_at: datetime | None
     language: Literal["en", "el"]
     financing_execution: Literal["synthetic_demo", "unavailable"]
@@ -165,6 +179,7 @@ class PublicSummary(BaseModel):
     services: list[PublicServiceSummary]
     recent_payments: list[RecentPublicPayment]
     city_status: CityStatus
+    city_services: list[CityService]
     months: list[str]
 
 

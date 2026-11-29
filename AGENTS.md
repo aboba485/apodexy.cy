@@ -95,6 +95,18 @@ For full examples and configuration see `docs/frontend-contract.md`.
 - city_status describes **saved observed devices**, not every device in the city.
   Unknown/stale data never turns into an invented green status. No upstream call
   is made just to render a header or public monthly totals.
+- city_services (workspace and public summary) is a **separate measure**: a saved
+  snapshot of the provider's whole catalogue for the four verified services, one
+  entry per service with total/active/faulty/silent, scope
+  `provider_catalogue_snapshot`, origin and checked_at. The worker takes it every
+  `APODEIXI_CITY_SNAPSHOT_MINUTES` (default 15, 0 = off); a GET only reads the saved
+  rows. Each device is sorted by its own latest telemetry: a lamp by its last reading
+  of the night (lamps are off by day by design), a bin by a fresh level, a camera by
+  connectionState, an info screen by state. It judges no invoice line. A refresh in
+  which more than 5% of device reads fail is discarded, so an outage is never saved
+  as a silent city. Empty until the first snapshot; never hardcode a device count.
+- With real sensors the synthetic invoice source does not seed its demo invoice: it
+  names synthetic devices. Create invoices on real device IDs instead.
 - Public: `GET /api/public/summary?month=...`, `/api/public/months`,
   `/api/public/invoices`. No token required. Paid uses completed published payment
   records, grouped by observed completion month in Asia/Nicosia. Verification and

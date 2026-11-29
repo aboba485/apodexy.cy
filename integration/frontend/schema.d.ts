@@ -1124,6 +1124,41 @@ export interface components {
              */
             payment_amount: string;
         };
+        /**
+         * CityService
+         * @description Every catalogue device of one service, sorted by its own latest telemetry.
+         */
+        CityService: {
+            /**
+             * Service Type
+             * @enum {string}
+             */
+            service_type: "lighting" | "waste_collection" | "camera" | "info_screen";
+            /**
+             * Scope
+             * @default provider_catalogue_snapshot
+             * @constant
+             */
+            scope: "provider_catalogue_snapshot";
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "smart_nicosia" | "synthetic_demo";
+            /** Total */
+            total: number;
+            /** Active */
+            active: number;
+            /** Faulty */
+            faulty: number;
+            /** Silent */
+            silent: number;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+        };
         /** CityStatus */
         CityStatus: {
             /**
@@ -2102,6 +2137,8 @@ export interface components {
             /** Recent Payments */
             recent_payments: components["schemas"]["RecentPublicPayment"][];
             city_status: components["schemas"]["CityStatus"];
+            /** City Services */
+            city_services: components["schemas"]["CityService"][];
             /** Months */
             months: string[];
         };
@@ -2292,6 +2329,8 @@ export interface components {
             municipality: components["schemas"]["WorkspaceParty"];
             contractor: components["schemas"]["WorkspaceParty"];
             city_status: components["schemas"]["CityStatus"];
+            /** City Services */
+            city_services: components["schemas"]["CityService"][];
             /** Synced At */
             synced_at: string | null;
             /**

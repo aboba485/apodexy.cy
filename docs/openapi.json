@@ -8394,6 +8394,67 @@
         "type": "object",
         "title": "BocSubscriptionRequest"
       },
+      "CityService": {
+        "properties": {
+          "service_type": {
+            "type": "string",
+            "enum": [
+              "lighting",
+              "waste_collection",
+              "camera",
+              "info_screen"
+            ],
+            "title": "Service Type"
+          },
+          "scope": {
+            "type": "string",
+            "const": "provider_catalogue_snapshot",
+            "title": "Scope",
+            "default": "provider_catalogue_snapshot"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "smart_nicosia",
+              "synthetic_demo"
+            ],
+            "title": "Origin"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "faulty": {
+            "type": "integer",
+            "title": "Faulty"
+          },
+          "silent": {
+            "type": "integer",
+            "title": "Silent"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_type",
+          "origin",
+          "total",
+          "active",
+          "faulty",
+          "silent",
+          "checked_at"
+        ],
+        "title": "CityService",
+        "description": "Every catalogue device of one service, sorted by its own latest telemetry."
+      },
       "CityStatus": {
         "properties": {
           "state": {
@@ -11069,6 +11130,13 @@
           "city_status": {
             "$ref": "#/components/schemas/CityStatus"
           },
+          "city_services": {
+            "items": {
+              "$ref": "#/components/schemas/CityService"
+            },
+            "type": "array",
+            "title": "City Services"
+          },
           "months": {
             "items": {
               "type": "string"
@@ -11089,6 +11157,7 @@
           "services",
           "recent_payments",
           "city_status",
+          "city_services",
           "months"
         ],
         "title": "PublicSummary"
@@ -11561,6 +11630,13 @@
           "city_status": {
             "$ref": "#/components/schemas/CityStatus"
           },
+          "city_services": {
+            "items": {
+              "$ref": "#/components/schemas/CityService"
+            },
+            "type": "array",
+            "title": "City Services"
+          },
           "synced_at": {
             "anyOf": [
               {
@@ -11595,6 +11671,7 @@
           "municipality",
           "contractor",
           "city_status",
+          "city_services",
           "synced_at",
           "language",
           "financing_execution"

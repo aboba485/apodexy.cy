@@ -61,6 +61,8 @@ class Settings(BaseSettings):
     poll_seconds: int = 15
     max_evidence_days: int = 93
     sensor_freshness_hours: int = 24
+    # How often the worker re-reads the whole device catalogue for the per-service counts. 0 = never.
+    city_snapshot_minutes: int = Field(default=15, ge=0, le=1440)
     agent_auto_analyze: bool = True
     agent_llm_enabled: bool = False
     agent_max_lines: int = 50

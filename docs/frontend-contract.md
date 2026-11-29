@@ -145,6 +145,15 @@ city_status state is unknown/operational/degraded/unavailable, with counts and
 checked_at. Its scope is `saved_observed_devices`, **not all city devices**.
 Neither workspace nor public reads fetch new sensor data or invoke OpenAI.
 
+`city_services` (added 29 November 2026) is the catalogue-wide measure the header and
+the public hero need: `[{service_type, scope: "provider_catalogue_snapshot", origin,
+total, active, faulty, silent, checked_at}]`, in display order, for lighting,
+waste_collection, camera and info_screen. It is a snapshot saved by the worker
+(`backend/city.py`), read-only for every GET, and empty until the first snapshot.
+For lighting, active means lit at the last reading of the night and faulty means dark;
+for the other services active means a fresh healthy reading, faulty a fresh reading
+that reports a fault, silent no fresh reading. It is not a verification verdict.
+
 ## Evidence panels
 
 The authoritative per-line verdict remains line.verification. Each panel is a

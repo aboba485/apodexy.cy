@@ -55,6 +55,13 @@ def run_cycle(app, stopping=None):
         app.state.analysis.process(analysis_id)
     app.state.boc.reconcile_pending()  # GET only; never initiate or execute a bank payment.
     app.state.financing.recover_demo()  # Database-only synthetic advance/remainder recovery.
+    if stopping.is_set():
+        return
+    try:
+        # Read-only towards the sensor provider; at most once per city_snapshot_minutes.
+        app.state.city.refresh_if_due()
+    except Exception:
+        logger.warning("City snapshot failed; the previous one is kept")
 
 
 def main():

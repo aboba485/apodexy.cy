@@ -55,8 +55,12 @@ def demo_invoice():
 
 
 class DemoJinius:
-    def __init__(self, sessions):
+    def __init__(self, sessions, *, seed=True):
+        """``seed`` adds the demo invoice. It names synthetic devices (DEMO-L01...), so a profile
+        with real sensors must not seed it: it would be an invoice on lamps that do not exist."""
         self.sessions = sessions
+        if not seed:
+            return
         with sessions() as db:
             if db.get(DemoDocument, "demo-lighting-001") is None:
                 db.add(DemoDocument(id="demo-lighting-001", raw=demo_invoice()))
