@@ -177,3 +177,33 @@ body {
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------ public map
+ * OpenStreetMap's standard tiles, turned grey and dark so the map belongs to the night
+ * hero and only the device marks carry colour. Leaflet's own controls follow the hero.
+ */
+.city-map.leaflet-container {
+  background: var(--color-night);
+  font: inherit;
+}
+
+.city-map .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) brightness(0.8) contrast(0.85);
+}
+
+.city-map .leaflet-bar a,
+.city-map .leaflet-bar a:hover {
+  background: var(--color-night);
+  color: var(--color-paper);
+  border-color: color-mix(in srgb, var(--color-paper) 20%, transparent);
+}
+
+/* Two classes on the container: Leaflet styles the attribution with its own container class. */
+.city-map.leaflet-container .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--color-night) 85%, transparent);
+  color: color-mix(in srgb, var(--color-paper) 75%, transparent);
+}
+
+.city-map.leaflet-container .leaflet-control-attribution a {
+  color: var(--color-paper);
+}

@@ -404,7 +404,20 @@
     "headlineNoCount": "City sensors check the work Nicosia pays for.",
     "unavailable": "Figures are temporarily unavailable. They will appear here as soon as the server answers.",
     "monthSwitcher": "Month",
-    "paymentLineNoJobs": "{date} · {service}"
+    "paymentLineNoJobs": "{date} · {service}",
+    "map": {
+      "title": "Where the sensors are",
+      "label": "Map of Nicosia with the city's sensors",
+      "filterServices": "Services shown on the map",
+      "filterStates": "States shown on the map",
+      "state": {
+        "active": "working",
+        "faulty": "not working",
+        "silent": "no data"
+      },
+      "device": "{id} · {service} · {state}",
+      "unlocated": "{count, plural, one {# sensor has no position on the platform and is} other {# sensors have no position on the platform and are}} not on the map."
+    }
   },
   "login": {
     "title": "Sign in",

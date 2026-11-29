@@ -14,6 +14,7 @@ export type WorkspaceDto = Schemas["WorkspaceOut"];
 export type WorkspacePartyDto = Schemas["WorkspaceParty"];
 export type CityStatusDto = Schemas["CityStatus"];
 export type CityServiceDto = Schemas["CityService"];
+export type CityDevicesDto = Schemas["CityDevices"];
 export type InvoiceSummaryDto = Schemas["InvoiceSummary"];
 export type InvoiceDetailDto = Schemas["InvoiceDetail"];
 export type InvoicePageDto = Schemas["InvoicePage"];

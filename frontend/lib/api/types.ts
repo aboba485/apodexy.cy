@@ -288,6 +288,27 @@ export interface CityServiceStatus {
   silent: number;
 }
 
+/** What a device's own latest readings say: the three counts of CityServiceStatus, per device. */
+export type CityDeviceState = "active" | "faulty" | "silent";
+
+/** One device of the city platform, where the platform says it is. */
+export interface CityDevice {
+  /** The platform's name for the device, as invoices name it. */
+  id: string;
+  service_type: ServiceType;
+  lat: number;
+  lon: number;
+  state: CityDeviceState;
+}
+
+/** The devices behind the counts of the public page, for its map. */
+export interface CityDevices {
+  /** Devices that have a position. Empty when the source has none. */
+  devices: CityDevice[];
+  /** Devices the platform lists without a position: counted, not drawn. */
+  unlocated: number;
+}
+
 /** The state of the city platform, shown in the header chip. */
 export interface Workspace {
   /**
@@ -380,6 +401,8 @@ export interface Api {
   payInvoice(id: string, idempotencyKey: string): Promise<Invoice>;
   acceptFinancing(offerId: string, idempotencyKey: string): Promise<MyInvoice>;
   getPublicSummary(month: string): Promise<PublicSummary>;
+  /** Every device of the verified services with a position, for the public map. Needs no session. */
+  getCityDevices(): Promise<CityDevices>;
   /** Demo helper: restore the initial state. */
   resetDemo(): Promise<void>;
 }

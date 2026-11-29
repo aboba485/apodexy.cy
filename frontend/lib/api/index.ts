@@ -55,6 +55,7 @@ export const api: Api = {
   payInvoice: guarded("payInvoice"),
   acceptFinancing: guarded("acceptFinancing"),
   getPublicSummary: guarded("getPublicSummary"),
+  getCityDevices: guarded("getCityDevices"),
   resetDemo: guarded("resetDemo"),
 };
 

@@ -38,6 +38,7 @@ import {
   OFFICER_NAME,
   advanceReference,
   buildSeed,
+  mockCityDevices,
   paymentReference,
   remainderReference,
   type MockAccount,
@@ -520,6 +521,10 @@ export const mockApi: Api = {
       payments,
     };
     return delay(summary);
+  },
+
+  async getCityDevices() {
+    return delay({ devices: mockCityDevices(), unlocated: 0 });
   },
 
   async resetDemo() {
