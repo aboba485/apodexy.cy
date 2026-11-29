@@ -406,8 +406,14 @@
     "monthSwitcher": "Month",
     "paymentLineNoJobs": "{date} · {service}",
     "map": {
-      "title": "Where the sensors are",
+      "show": "Show the sensors on a map",
+      "hide": "Hide the map",
       "label": "Map of Nicosia with the city's sensors",
+      "unavailable": "The map is not available right now.",
+      "empty": "The platform has not given the sensors' positions yet.",
+      "you": "You are here",
+      "locate": "Show where I am",
+      "locationUnknown": "Your browser did not share your location, so it is not on the map.",
       "filterServices": "Services shown on the map",
       "filterStates": "States shown on the map",
       "state": {
