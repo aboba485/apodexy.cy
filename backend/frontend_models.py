@@ -125,9 +125,13 @@ class CityDevice(BaseModel):
 
 
 class CityDevices(BaseModel):
-    """The devices of the saved snapshot that have a position. Empty until the first one."""
+    """The devices of the saved snapshot that have a position. Empty until the first one.
 
-    scope: Literal["provider_catalogue_snapshot"] = "provider_catalogue_snapshot"
+    ``scope`` says which devices: the whole catalogue (an officer), or the devices a
+    contractor's invoices name that are faulty or silent (that contractor).
+    """
+
+    scope: Literal["provider_catalogue_snapshot", "contractor_invoiced_not_working"]
     origin: Literal["smart_nicosia", "synthetic_demo"] | None
     checked_at: datetime | None
     unlocated: int

@@ -131,6 +131,18 @@ def register_frontend_routes(
         with sessions() as db:
             return workspace(db, settings, financing, identity)
 
+    @app.get("/api/city/devices", response_model=CityDevices, tags=["frontend"])
+    def get_city_devices(identity: Reader):
+        """The map of a workspace, from the saved snapshot only: no call to the sensor provider.
+
+        An officer gets every device. A contractor gets only the devices their own invoices
+        name that are faulty or silent; the session decides whose, no id is sent.
+        """
+        with sessions() as db:
+            return city_devices(
+                db, identity.organization_id if identity.role == "contractor" else None
+            )
+
     @app.get("/api/officer/summary", response_model=OfficerSummary, tags=["frontend"])
     def get_officer_summary(identity: Officer, month: str | None = None):
         with sessions() as db:
@@ -140,12 +152,6 @@ def register_frontend_routes(
     def get_public_summary(month: str | None = None):
         with sessions() as db:
             return public_summary(db, settings, month)
-
-    @app.get("/api/public/devices", response_model=CityDevices, tags=["public"])
-    def get_public_devices():
-        """The saved snapshot only: the sensor provider is never called to draw a map."""
-        with sessions() as db:
-            return city_devices(db)
 
     @app.get("/api/public/months", response_model=PublicMonths, tags=["public"])
     def get_public_months():

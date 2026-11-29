@@ -5,7 +5,7 @@ counts every device the sensor provider lists for the four verified services and
 one by its own latest telemetry. It judges no invoice line and feeds no verdict.
 
 The same snapshot keeps each device with the provider's coordinates and its state, for the
-public map. Counts and devices are saved in one transaction, so they always agree.
+map of the workspaces. Counts and devices are saved in one transaction, so they always agree.
 
 The worker takes the snapshot. A GET only reads the saved rows: rendering a header or the
 public page never calls the provider.
@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, select
 
-from .models import CityDeviceSnapshot, CityServiceSnapshot, now
+from .models import CityDeviceSnapshot, CityServiceSnapshot, Invoice, InvoiceLine, now
 from .presentation import DEVICE_SERVICE
 from .verification import timestamp
 from .views import iso
@@ -229,26 +229,43 @@ def city_services(db):
     ]
 
 
-def city_devices(db):
-    """The devices of the saved snapshot that have a position, for the public map.
+def city_devices(db, contractor_key=None):
+    """The devices of the saved snapshot that have a position, for the map of a workspace.
 
     Read-only, like ``city_services``, and taken at the same moment. A device the provider
     lists without coordinates cannot be drawn: it is counted in ``unlocated``, not dropped
     silently.
+
+    Without ``contractor_key`` it is the whole catalogue. With one it is that contractor's
+    worklist: the devices the current version of their invoices names whose own telemetry
+    does not say they work (faulty or silent). A device no invoice of theirs names is not
+    theirs to see here, whatever its state.
     """
     latest = db.scalar(
         select(CityServiceSnapshot).order_by(CityServiceSnapshot.checked_at.desc()).limit(1)
     )
-    rows = list(
-        db.scalars(
-            select(CityDeviceSnapshot).order_by(
-                CityDeviceSnapshot.service_type, CityDeviceSnapshot.name
+    query = select(CityDeviceSnapshot)
+    if contractor_key is not None:
+        invoiced = (
+            select(InvoiceLine.device_id)
+            .join(Invoice, Invoice.id == InvoiceLine.invoice_id)
+            .where(
+                Invoice.contractor_key == contractor_key,
+                InvoiceLine.invoice_version == Invoice.version,
+                InvoiceLine.device_id.is_not(None),
             )
         )
+        query = query.where(
+            CityDeviceSnapshot.name.in_(invoiced), CityDeviceSnapshot.state != "active"
+        )
+    rows = list(
+        db.scalars(query.order_by(CityDeviceSnapshot.service_type, CityDeviceSnapshot.name))
     )
     located = [row for row in rows if row.lat is not None and row.lon is not None]
     return {
-        "scope": "provider_catalogue_snapshot",
+        "scope": "provider_catalogue_snapshot"
+        if contractor_key is None
+        else "contractor_invoiced_not_working",
         "origin": latest.origin if latest else None,
         "checked_at": iso(latest.checked_at) if latest else None,
         "unlocated": len(rows) - len(located),
