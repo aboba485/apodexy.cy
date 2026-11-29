@@ -60,9 +60,21 @@ const STATUS_CLASS: Record<InvoiceStatus, string> = {
 };
 
 /** The state of an invoice in one badge. A financed invoice names the bank that paid the advance. */
-export function StatusBadge({ status, financing }: Pick<InvoiceCore, "status" | "financing">) {
+export function StatusBadge({
+  status,
+  financing,
+  payment_pending: paymentPending = false,
+}: Pick<InvoiceCore, "status" | "financing"> & Partial<Pick<InvoiceCore, "payment_pending">>) {
   const t = useTranslations("status");
   const nameOf = usePartyName();
+  // A payment in flight is the most important thing to know about an approved invoice.
+  if (paymentPending && status !== "paid") {
+    return (
+      <Badge className="bg-lamp/20 text-ink" title={`status: ${status}, payment unconfirmed`}>
+        {t("paymentPending")}
+      </Badge>
+    );
+  }
   return (
     <Badge className={STATUS_CLASS[status]} title={`status: ${status}`}>
       {status === "financed" && financing ? t("financedBy", { bank: nameOf(financing.bank) }) : t(status)}

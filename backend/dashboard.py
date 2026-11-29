@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_, or_, select
 
+from .city import city_services
 from .errors import DomainError
 from .i18n import language
 from .models import (
@@ -18,7 +19,7 @@ from .models import (
     VerificationRun,
     now,
 )
-from .normalization import cents, money
+from .normalization import cents, first, money
 from .views import iso
 
 ZONE = ZoneInfo("Asia/Nicosia")
@@ -94,11 +95,13 @@ def workspace(db, settings, financing, actor):
         query = query.where(Invoice.contractor_key == actor.organization_id)
     latest = db.scalar(query.order_by(Invoice.created_at.desc()).limit(1))
     raw = latest.raw if latest else {}
-    buyer = raw.get("buyer") if isinstance(raw.get("buyer"), dict) else {}
-    seller = raw.get("seller") if isinstance(raw.get("seller"), dict) else {}
+    # The same fields invoice normalisation reads: a synthetic document and a Jinius one name the buyer differently.
+    buyer = raw.get("buyer") or raw.get("recipientLegalEntityDetails")
+    buyer = buyer if isinstance(buyer, dict) else {}
+    buyer_name = first(buyer, "registeredBusinessName", "name", "companyName", default=None)
     return {
         "municipality": {
-            "name": settings.municipality_name or buyer.get("name") or "Municipality",
+            "name": settings.municipality_name or buyer_name or "Municipality",
             "name_el": settings.municipality_name_el,
         },
         "contractor": {
@@ -107,13 +110,14 @@ def workspace(db, settings, financing, actor):
                 if actor.role != "contractor" or actor.organization_id == settings.contractor_tin
                 else ""
             )
-            or seller.get("name")
+            or (latest.contractor if latest else None)
             or "Contractor",
             "name_el": settings.contractor_name_el
             if actor.role != "contractor" or actor.organization_id == settings.contractor_tin
             else None,
         },
         "city_status": city_status(db, settings),
+        "city_services": city_services(db),
         "synced_at": iso(last.last_success) if last else None,
         "language": language(),
         "financing_execution": "synthetic_demo" if financing.demo else "unavailable",
@@ -263,4 +267,5 @@ def public_summary(db, settings, month):
         "recent_payments": recent,
         "months": sorted(months, reverse=True),
         "city_status": city_status(db, settings),
+        "city_services": city_services(db),
     }

@@ -78,7 +78,7 @@ export function OfficerInvoiceView() {
             verification={invoice.verification_status}
             counts={invoice.line_counts}
           />
-          <StatusBadge status={invoice.status} financing={invoice.financing} />
+          <StatusBadge status={invoice.status} financing={invoice.financing} payment_pending={invoice.payment_pending} />
         </div>
       </div>
 

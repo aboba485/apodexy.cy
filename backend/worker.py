@@ -25,6 +25,13 @@ def run_cycle(app, stopping=None):
         )
     except (DomainError, UpstreamError):
         logger.warning("Jinius sync incomplete; previous cursor retained")
+    try:
+        # GET only: links a payment whose answer was unreadable to the provider's record of it.
+        settled = app.state.workflow.settle_observed_payments()
+        if settled:
+            logger.info("Settled %s payment(s) from the provider's record", settled)
+    except Exception:
+        logger.warning("Settling observed payments failed; the locks are kept")
     with app.state.sessions() as db:
         queued = list(
             db.scalars(
@@ -55,6 +62,13 @@ def run_cycle(app, stopping=None):
         app.state.analysis.process(analysis_id)
     app.state.boc.reconcile_pending()  # GET only; never initiate or execute a bank payment.
     app.state.financing.recover_demo()  # Database-only synthetic advance/remainder recovery.
+    if stopping.is_set():
+        return
+    try:
+        # Read-only towards the sensor provider; at most once per city_snapshot_minutes.
+        app.state.city.refresh_if_due()
+    except Exception:
+        logger.warning("City snapshot failed; the previous one is kept")
 
 
 def main():

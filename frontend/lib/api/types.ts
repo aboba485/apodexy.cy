@@ -96,6 +96,11 @@ export interface Evidence {
   latest_value: string | null;
   /** State reported by the sensor platform (e.g. "Offline"), for the evidence line and tooltips. */
   platform_state: string | null;
+  /**
+   * False when no verification rule exists for this kind of device: the observations are
+   * shown for information and the line cannot be confirmed or refuted by them.
+   */
+  verifiable: boolean;
 }
 
 /** A line as the contractor invoiced it. */
@@ -211,6 +216,11 @@ export interface InvoiceCore {
   decided_at: string | null;
   financing: FinancingOffer | null;
   payment: Payment | null;
+  /**
+   * A payment on this invoice was sent and its outcome is not confirmed yet (in flight, or
+   * unknown after a provider error). Nothing more may be paid until it is reconciled.
+   */
+  payment_pending: boolean;
 }
 
 /** The result of the sensor check, in summary. */
@@ -319,6 +329,8 @@ export interface PublicSummary {
   months: string[];
   /** One entry per service, in display order. Empty when the source has no count per service. */
   city_status: CityServiceStatus[];
+  /** When the device counts were last read from the city platform, ISO 8601. Null when unknown. */
+  city_checked_at: string | null;
   invoiced_amount: Cents;
   verified_amount: Cents;
   paid_amount: Cents;

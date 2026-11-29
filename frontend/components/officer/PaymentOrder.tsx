@@ -152,7 +152,7 @@ export function PaymentOrder({ invoice, onChange }: Props) {
           <Heading ref={statusHeading}>{offer ? t("financedTitle", { bank: payee }) : t("approvedTitle")}</Heading>
           <p className="mt-1 text-3xl font-extrabold tracking-tight text-ink">{f.eur(approved)}</p>
         </div>
-        {confirmingPay ? (
+        {confirmingPay && !invoice.payment_pending ? (
           <div className="mt-2 rounded-md bg-limestone p-3">
             <ConfirmStep
               title={t("confirmPayTitle", { amount: f.eurShort(approved), payee })}
@@ -162,7 +162,9 @@ export function PaymentOrder({ invoice, onChange }: Props) {
               confirming={t("paying")}
               cancel={t("cancel")}
               busy={busy}
-              onConfirm={() => run(() => api.payInvoice(invoice.id, keyFor(`pay:${invoice.id}`)))}
+              // Once the payment has been sent the step is over, whatever the outcome: an
+              // unconfirmed payment must show its warning, never a second "Confirm payment".
+              onConfirm={() => run(() => api.payInvoice(invoice.id, keyFor(`pay:${invoice.id}`)), () => setConfirmingPay(false))}
               onCancel={() => setConfirmingPay(false)}
             />
           </div>
@@ -189,10 +191,20 @@ export function PaymentOrder({ invoice, onChange }: Props) {
             {invoice.note && (
               <p className="mt-2 rounded-md bg-limestone p-3 text-sm text-ink">{t("noteText", { note: invoice.note })}</p>
             )}
-            <button type="button" onClick={() => setConfirmingPay(true)} className={`mt-4 ${primaryButton}`}>
-              {t("pay", { amount: f.eurShort(approved), payee })}
-            </button>
-            {offering && <p className="mt-3 text-xs text-muted">{t("advanceHint", { bank: offering })}</p>}
+            {invoice.payment_pending ? (
+              // A payment was already sent and nobody knows yet whether it arrived: paying again could pay twice.
+              <div role="status" className="mt-4 rounded-md border border-lamp bg-lamp/15 p-3 text-sm text-ink">
+                <p className="font-semibold">{t("pendingTitle")}</p>
+                <p className="mt-1">{t("pendingText", { amount: f.eur(approved) })}</p>
+              </div>
+            ) : (
+              <>
+                <button type="button" onClick={() => setConfirmingPay(true)} className={`mt-4 ${primaryButton}`}>
+                  {t("pay", { amount: f.eurShort(approved), payee })}
+                </button>
+                {offering && <p className="mt-3 text-xs text-muted">{t("advanceHint", { bank: offering })}</p>}
+              </>
+            )}
           </>
         )}
       </>

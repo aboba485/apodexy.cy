@@ -209,7 +209,7 @@ export function InvoiceInbox() {
                     <VerificationBadge status={inv.status} verification={inv.verification_status} counts={inv.line_counts} />
                   </td>
                   <td className="py-3 pl-3 pr-5">
-                    <StatusBadge status={inv.status} financing={inv.financing} />
+                    <StatusBadge status={inv.status} financing={inv.financing} payment_pending={inv.payment_pending} />
                   </td>
                 </tr>
               );

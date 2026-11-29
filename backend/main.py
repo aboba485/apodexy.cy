@@ -36,6 +36,7 @@ from .auth import Actor, AuthService
 from .bank_repository import payment_reconciliation_required
 from .boc_api import BocPrivateHeaders, register_boc_routes
 from .boc_service import BocService
+from .city import CitySnapshotService
 from .config import Settings
 from .dashboard import month_condition
 from .db import create_schema, make_database
@@ -88,7 +89,11 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
     engine, sessions = make_database(settings.database_url, private=True)
     create_schema(engine)
     upgrade_publication_history(sessions)
-    jinius = jinius or (DemoJinius(sessions) if settings.mode == "demo" else JiniusClient(settings))
+    jinius = jinius or (
+        DemoJinius(sessions, seed=settings.smart_city_mode == "demo")
+        if settings.mode == "demo"
+        else JiniusClient(settings)
+    )
     sensors = sensors or (DemoSensors() if settings.smart_city_mode == "demo" else smart_nicosia)
     boc_client = boc or (BocClient(settings) if settings.boc_mode == "sandbox" else None)
     bank = BocService(sessions, settings, boc_client, jinius)
@@ -139,6 +144,7 @@ def create_app(settings: Settings | None = None, *, jinius=None, sensors=None, l
     app.add_middleware(LocaleMiddleware)
     app.state.settings, app.state.sessions, app.state.engine = settings, sessions, engine
     app.state.jinius, app.state.sensors = jinius, sensors
+    app.state.city = CitySnapshotService(sessions, sensors, settings)
     app.state.workflow, app.state.evidence, app.state.sync = workflow, evidence, sync
     app.state.analysis, app.state.llm = analysis, llm
     app.state.boc = bank

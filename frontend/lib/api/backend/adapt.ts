@@ -32,6 +32,7 @@ import type {
 } from "../types";
 import { moneyFromWire } from "../wire";
 import type {
+  CityServiceDto,
   EvidencePanelDto,
   FinancingDto,
   InvoiceDetailDto,
@@ -158,6 +159,18 @@ function toOffer(dto: FinancingDto | null | undefined): FinancingOffer | null {
   };
 }
 
+/** Payment states that mean "sent, outcome not known yet". */
+const IN_FLIGHT = new Set(["sending", "submitted", "pending", "unknown"]);
+
+/**
+ * True while a payment is in flight. The backend reserves the amount of such a payment and
+ * keeps the operation open; the card's own payments say the same more directly.
+ */
+function paymentPending(dto: InvoiceSummaryDto, detail?: InvoiceDetailDto): boolean {
+  if (detail && detail.payments.some((p) => IN_FLIGHT.has(p.status))) return true;
+  return dto.pending_operation_id !== null && money(dto.reserved_amount) > 0;
+}
+
 /** The completed payments of an invoice as one: their sum, and the route and time of the last. */
 function toPayment(detail: InvoiceDetailDto): Payment | null {
   const completed = detail.payments.filter((p) => p.status === "completed");
@@ -191,7 +204,13 @@ function paymentFromSummary(dto: InvoiceSummaryDto, offer: FinancingOffer | null
 
 // ------------------------------------------------------------------ invoices
 
-function toCore(dto: InvoiceSummaryDto, parties: Parties, payment: Payment | null, offer: FinancingOffer | null): InvoiceCore {
+function toCore(
+  dto: InvoiceSummaryDto,
+  parties: Parties,
+  payment: Payment | null,
+  offer: FinancingOffer | null,
+  detail?: InvoiceDetailDto,
+): InvoiceCore {
   const status = statusOf(dto);
   const day = dto.created_at.slice(0, 10);
   return {
@@ -214,6 +233,7 @@ function toCore(dto: InvoiceSummaryDto, parties: Parties, payment: Payment | nul
     decided_at: null,
     financing: offer,
     payment: status === "paid" ? payment : null,
+    payment_pending: paymentPending(dto, detail),
   };
 }
 
@@ -233,7 +253,7 @@ export function toListItem(dto: InvoiceSummaryDto, parties: Parties): InvoiceLis
 
 function toEvidence(panel: EvidencePanelDto | null | undefined, service: ServiceType): Evidence {
   if (!panel) {
-    return { kind: EVIDENCE_KIND[service], cutoff: 0, nights: [], days: [], readings: [], pickups: [], last_data_ts: null, latest_value: null, platform_state: null };
+    return { kind: EVIDENCE_KIND[service], cutoff: 0, nights: [], days: [], readings: [], pickups: [], last_data_ts: null, latest_value: null, platform_state: null, verifiable: true };
   }
   const nights = panel.nights ?? [];
   const days = panel.days ?? [];
@@ -249,6 +269,7 @@ function toEvidence(panel: EvidencePanelDto | null | undefined, service: Service
     last_data_ts: observed.length > 0 ? Math.max(...observed) : null,
     latest_value: null,
     platform_state: panel.platform_state === "unknown" ? null : panel.platform_state,
+    verifiable: panel.rule_supported,
   };
 }
 
@@ -321,7 +342,7 @@ function decision(events: InvoiceEvent[]): Pick<InvoiceCore, "decided_by" | "dec
 
 export function toInvoice(dto: InvoiceDetailDto, parties: Parties): Invoice {
   const offer = toOffer(dto.financing);
-  const core = toCore(dto, parties, toPayment(dto), offer);
+  const core = toCore(dto, parties, toPayment(dto), offer, dto);
   const events = toEvents(dto, parties);
   return {
     ...core,
@@ -348,7 +369,7 @@ export function toMyInvoice(dto: InvoiceDetailDto, parties: Parties): MyInvoice 
   const offer = toOffer(dto.financing);
   const events = toEvents(dto, parties);
   return {
-    ...toCore(dto, parties, toPayment(dto), offer),
+    ...toCore(dto, parties, toPayment(dto), offer, dto),
     ...decision(events),
     result: "withheld",
     lines: dto.lines.map(toLineItem),
@@ -373,19 +394,33 @@ export function toSession(dto: SessionDto, parties: Parties): Session | null {
 }
 
 /**
- * GAP: the backend reports the platform as one figure over the devices it has observed
- * (ten in the demo), not the devices of each service across the city. There is nothing
- * honest to draw per service, so the list is empty and the screens say less.
+ * Devices per service, from the backend's saved snapshot of the provider's whole catalogue
+ * (city_services). Empty until the backend's worker has taken its first snapshot: then the
+ * screens show no count. A service with no devices in the catalogue is left out.
  */
-const NO_SERVICE_BREAKDOWN: CityServiceStatus[] = [];
+function toCityStatus(services: CityServiceDto[]): CityServiceStatus[] {
+  return services.flatMap((service) => {
+    const type = SERVICES[service.service_type];
+    if (!type || service.total <= 0) return [];
+    return [{ service_type: type, total: service.total, active: service.active, faulty: service.faulty, silent: service.silent }];
+  });
+}
+
+/** When the device counts were last read from the platform, if they ever were. */
+function snapshotTime(services: CityServiceDto[]): string | null {
+  return services.reduce<string | null>((latest, s) => (latest === null || s.checked_at > latest ? s.checked_at : latest), null);
+}
 
 export function toWorkspace(dto: WorkspaceDto): Workspace {
-  return { city_status: NO_SERVICE_BREAKDOWN, synced_at: dto.synced_at ?? dto.city_status.checked_at ?? null };
+  return {
+    city_status: toCityStatus(dto.city_services),
+    synced_at: snapshotTime(dto.city_services) ?? dto.synced_at ?? dto.city_status.checked_at ?? null,
+  };
 }
 
 /** The header of a visitor without a session: the platform status that the public summary carries. */
 export function toPublicWorkspace(dto: PublicSummaryDto): Workspace {
-  return { city_status: NO_SERVICE_BREAKDOWN, synced_at: dto.city_status.checked_at ?? null };
+  return { city_status: toCityStatus(dto.city_services), synced_at: snapshotTime(dto.city_services) ?? dto.city_status.checked_at ?? null };
 }
 
 const SERVICE_ORDER: ServiceType[] = ["lighting", "waste", "camera", "info_screen"];
@@ -411,7 +446,8 @@ export function toPublicSummary(dto: PublicSummaryDto, invoices: PublicInvoiceDt
   return {
     month: dto.month,
     months: dto.months ?? [],
-    city_status: NO_SERVICE_BREAKDOWN,
+    city_status: toCityStatus(dto.city_services),
+    city_checked_at: snapshotTime(dto.city_services),
     invoiced_amount: add(money(dto.confirmed), unverified),
     verified_amount: money(dto.confirmed),
     paid_amount: money(dto.paid),

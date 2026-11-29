@@ -185,7 +185,7 @@ export function ContractorInvoiceView() {
           </h1>
         </div>
         <div className="pt-1">
-          <StatusBadge status={invoice.status} financing={invoice.financing} />
+          <StatusBadge status={invoice.status} financing={invoice.financing} payment_pending={invoice.payment_pending} />
         </div>
       </div>
 
@@ -194,6 +194,8 @@ export function ContractorInvoiceView() {
         {invoice.status === "approved" && offer && offer.status === "offered" && (
           <AdvanceOffer offer={offer} onAccepted={setData} />
         )}
+
+        {invoice.payment_pending && invoice.status !== "paid" && <Notice title={t("paymentPendingTitle")}>{t("paymentPendingText")}</Notice>}
 
         {/* Awaiting decision: no verdicts, no advance */}
         {!published && <Notice title={t("awaitingTitle")}>{t("awaitingText")}</Notice>}

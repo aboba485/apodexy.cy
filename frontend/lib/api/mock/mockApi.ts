@@ -510,6 +510,7 @@ export const mockApi: Api = {
       month,
       months,
       city_status: CITY_STATUS,
+      city_checked_at: new Date(Date.now() - SYNC_AGE_MS).toISOString(),
       invoiced_amount: invoiced,
       verified_amount: verified,
       paid_amount: paidTotal,

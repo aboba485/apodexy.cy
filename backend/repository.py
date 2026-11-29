@@ -82,6 +82,10 @@ def sync_payments(db, invoice, raw):
                 status=payment.status,
             )
             invoice.revision += 1
+        elif payment.reference is None and data["reference"] is not None:
+            # The provider's reference can arrive after the payment itself.
+            payment.reference = data["reference"]
+            invoice.revision += 1
     check_payment_limits(db, invoice)
     record_completed_payments(db, invoice.id)
 

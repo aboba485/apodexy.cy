@@ -367,3 +367,60 @@ With both, the backend's `make check` steps pass locally on Python 3.13: ruff, 2
 OpenAPI export check and the smoke script. This replaces the "not run" note above for the
 backend test suite. A remaining edge in the demo source itself: its "fresh" reading is five
 minutes old, so in the first five minutes after midnight (Nicosia) it predates the repair cutoff.
+
+## After the report: testing on real data (29 November)
+
+With the backend agent's handoff (provider credentials and profiles, kept in git-ignored
+local files), every feature area was run on real data and the findings fixed on branch
+`feature/real-data`. Backend code changed here, at the owner's request.
+
+What was run: real Smart Nicosia sensors for all four services (invoices on real street
+lights, bins, cameras and info screens), a sync with the real Jinius integration API and its
+one invoice, one AI summary through OpenAI, BoC sandbox account reads, and the synthetic
+advance flow. No payment was sent to Jinius or BoC, no invoice was created in Jinius, and the
+unresolved €85 Jinius payment was not touched.
+
+What changed:
+
+- **Sensor counts per service** (gap 1, closed). The backend saves a snapshot of the
+  provider's catalogue (`backend/city.py`, `city_services` in the workspace and the public
+  summary); the header and the public hero show it: 425 devices on the real platform.
+- **No Pay button on an unresolved payment.** An invoice whose payment is in flight or
+  unknown shows a warning instead (frontend `payment_pending`).
+- **Platform status without a session** (gap 3): the public summary now carries what the
+  header needs, including when the counts were read.
+- **Organisation names** on a Jinius profile no longer fall back to "Municipality" and
+  "Contractor": the workspace reads the buyer and seller the way invoices are normalised.
+- **No synthetic invoice on real sensors:** the demo invoice source no longer seeds its
+  invoice when the sensors are real.
+- **No-rule notice** for cameras and info screens, above their real observations.
+- **Phone:** the officer inbox no longer scrolls sideways (a pass 5 regression).
+
+Still open: the advance exists only in the fully synthetic profile (the backend refuses a
+synthetic advance next to real providers, and no real BoC advance API was supplied);
+cameras and info screens have no agreed rule; gaps 4 to 8 above; lamp wattage is not passed
+through; the backend is configured for one municipality and one contractor.
+
+## First payment through Jinius from the app (29 November)
+
+Three invoices now exist on the Jinius integration platform. APOD-TEST-002 and APOD-TEST-003
+were created by the owner in the Jinius portal and were read, checked against real sensors,
+approved and (003) paid from this app.
+
+- **Fetching works.** A new portal invoice appears within one worker cycle (15 seconds). The
+  line item code is the device ID; the invoice period is the checked night.
+- **Checking is not automatic in the handed-over profiles** (`APODEIXI_AGENT_AUTO_ANALYZE` is
+  false there, because a check can call OpenAI). With it off, a fetched invoice stays pending
+  and the app has no button to start the check. The local profile used for the run has it on.
+- **Paying works, and exposed two faults, both fixed.** Jinius took and completed the €170
+  payment of APOD-TEST-003, but answered the request with something the backend does not
+  recognise as a receipt, so the operation stayed "unknown"; and the officer's screen kept
+  the confirm step open. The backend now settles such a payment from Jinius's own record of
+  it (one unambiguous match, read only, never a resend), and the screen closes the confirm
+  step once a payment has been sent. The invoice reads Paid, with the Jinius reference.
+- **The €85 payment of APOD-TEST-001 is unchanged:** Jinius shows no payment for it, so it
+  stays unconfirmed and locked.
+
+Not verified: the shape of Jinius's answer to a payment request (it was not kept; the next
+one will be saved), and the closed confirm step on screen for an unconfirmed outcome (covered
+by typecheck and build only).

@@ -190,6 +190,20 @@ class SyncState(Base):
     last_error: Mapped[str | None] = mapped_column(String(300))
 
 
+class CityServiceSnapshot(Base):
+    """Latest catalogue-wide device counts of one service, saved by the worker (backend/city.py)."""
+
+    __tablename__ = "city_service_snapshots"
+
+    service_type: Mapped[str] = mapped_column(String(40), primary_key=True)
+    total: Mapped[int] = mapped_column(Integer, default=0)
+    active: Mapped[int] = mapped_column(Integer, default=0)
+    faulty: Mapped[int] = mapped_column(Integer, default=0)
+    silent: Mapped[int] = mapped_column(Integer, default=0)
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    origin: Mapped[str] = mapped_column(String(40), default="synthetic_demo")
+
+
 class InvoicePublication(Base):
     """Immutable public-safe metadata frozen at human approval, not at later sync."""
 
