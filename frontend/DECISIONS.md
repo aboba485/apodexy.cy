@@ -136,6 +136,7 @@ Superseded prompts (do not re-apply): frontend.md, frontend-redesign.md.
 - Hero covers all four services; counts from data.
 - Counts come from city_status in the public summary: one entry per service with total, active, faulty and silent. The headline number is their sum. Column widths follow the device counts so the dots are equally dense.
 - The hero and its h1 sit inside main.
+- Under the explanation the hero says where the figures come from and how fresh they are: "Live data from the Smart Nicosia platform · updated 8 min ago". The time is when the device counts were last read from the platform (city_checked_at in the public summary; on the backend, the newest checked_at of city_services, refreshed every 15 minutes by default). "Live", not "real time": the counts are a periodic reading and the street lights are judged on last night. Without counts or without a time the line is left out.
 - Empty month: one line; switcher only moves between months with data.
 - The month is part of the address: /public?month=2026-11. The arrows are links, so a month can be shared, reloaded and reached with the back button. No month in the address means the current month; an unreadable one is ignored.
 - The page does not depend on the API to say what it is: the h1, the explanation and "How it works" are in the first HTML (the static shell). While the figures load the headline has no count; when the server does not answer the page says "Figures are temporarily unavailable" and keeps asking.

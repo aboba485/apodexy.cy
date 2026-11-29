@@ -356,6 +356,7 @@
   "public": {
     "headline": "{count} city sensors check the work Nicosia pays for.",
     "subline": "Nicosia pays contractors only for work these sensors confirm.",
+    "live": "Live data from the Smart Nicosia platform · updated {ago}",
     "gridLabel": "{devices}: {total}. {caption}",
     "status": {
       "lighting": {

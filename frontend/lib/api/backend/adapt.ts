@@ -447,6 +447,7 @@ export function toPublicSummary(dto: PublicSummaryDto, invoices: PublicInvoiceDt
     month: dto.month,
     months: dto.months ?? [],
     city_status: toCityStatus(dto.city_services),
+    city_checked_at: snapshotTime(dto.city_services),
     invoiced_amount: add(money(dto.confirmed), unverified),
     verified_amount: money(dto.confirmed),
     paid_amount: money(dto.paid),

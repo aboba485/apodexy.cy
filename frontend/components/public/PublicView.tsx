@@ -85,12 +85,21 @@ function CityLegend({ services }: { services: CityServiceStatus[] }) {
   );
 }
 
+/** The device counts of the city platform, and how long ago they were read from it. */
+interface CityReading {
+  services: CityServiceStatus[];
+  /** "8 min ago", already worded. Null when the platform does not say when it was read. */
+  ago: string | null;
+}
+
 /**
  * Hero, on the night colour. The heading and the explanation are always there; with the
- * figures come the sensor count and every connected device of the four services as a glyph.
+ * figures come the sensor count, where the figures come from and how fresh they are, and
+ * every connected device of the four services as a glyph.
  */
-function CityStatus({ services }: { services: CityServiceStatus[] | null }) {
+function CityStatus({ reading }: { reading: CityReading | null }) {
   const t = useTranslations("public");
+  const services = reading?.services;
   return (
     <section className="bg-night text-paper">
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 lg:py-10">
@@ -98,6 +107,12 @@ function CityStatus({ services }: { services: CityServiceStatus[] | null }) {
           {services ? t("headline", { count: sensorsInUse(services) }) : t("headlineNoCount")}
         </h1>
         <p className="mt-3 text-base text-paper/80">{t("subline")}</p>
+        {reading?.ago && (
+          <p className="mt-2 flex items-center gap-2 text-sm text-paper/80">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-confirmed ring-2 ring-confirmed/40" aria-hidden />
+            {t("live", { ago: reading.ago })}
+          </p>
+        )}
         {services && (
           <>
             {/* Column widths follow the device counts, so the glyphs are equally dense in every grid. */}
@@ -204,6 +219,8 @@ function MonthArrow({ month, label, children }: { month: string | undefined; lab
 export interface PublicData {
   month: string;
   summary: PublicSummary;
+  /** When the figures arrived (ms UTC), so "updated 8 min ago" needs no clock in render. */
+  fetchedAt: number;
 }
 
 /**
@@ -225,7 +242,16 @@ export function PublicContent({ data, error }: { data: PublicData | null; error:
   return (
     <main className="flex-1">
       {/* Without a count per service there is no grid to draw: the heading stands alone. */}
-      <CityStatus services={summary && summary.city_status.length > 0 ? summary.city_status : null} />
+      <CityStatus
+        reading={
+          data && data.summary.city_status.length > 0
+            ? {
+                services: data.summary.city_status,
+                ago: data.summary.city_checked_at === null ? null : f.ago(data.summary.city_checked_at, data.fetchedAt),
+              }
+            : null
+        }
+      />
 
       <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-7 px-4 py-7 sm:px-8">
         <section>
@@ -342,7 +368,8 @@ export function PublicLive() {
   // The clock is read with each fetch, not during render, so the page shell stays static and loads fast.
   const { data, error } = usePolling(`public-${picked ?? "now"}`, async () => {
     const month = picked ?? currentMonth();
-    return { month, summary: await api.getPublicSummary(month) };
+    const summary = await api.getPublicSummary(month);
+    return { month, summary, fetchedAt: Date.now() };
   });
   return <PublicContent data={data} error={error} />;
 }

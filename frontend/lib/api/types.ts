@@ -329,6 +329,8 @@ export interface PublicSummary {
   months: string[];
   /** One entry per service, in display order. Empty when the source has no count per service. */
   city_status: CityServiceStatus[];
+  /** When the device counts were last read from the city platform, ISO 8601. Null when unknown. */
+  city_checked_at: string | null;
   invoiced_amount: Cents;
   verified_amount: Cents;
   paid_amount: Cents;
