@@ -119,6 +119,7 @@ the localized explanation are visible. Historical offer data keeps its invoice_v
 | Contractor | `/api/me/invoices`, `/{id}`, `/{id}/financing`; another organisation is 404 |
 | Advance | `GET /api/financing/{offer_id}`, `POST /api/financing/{offer_id}/accept {version}` with contractor session and Idempotency-Key |
 | Header | `GET /api/workspace`: municipality/contractor names with name_el, city_status, synced_at, language, financing_execution |
+| Map | `GET /api/city/devices`: every device for an officer, a contractor's own faulty or silent devices for a contractor |
 | Public | `GET /api/public/summary?month=YYYY-MM`, `/api/public/months`, `/api/public/invoices` |
 
 **Month semantics matter.** Inbox work month is period.end_date, or received
@@ -153,6 +154,19 @@ waste_collection, camera and info_screen. It is a snapshot saved by the worker
 For lighting, active means lit at the last reading of the night and faulty means dark;
 for the other services active means a fresh healthy reading, faulty a fresh reading
 that reports a fault, silent no fresh reading. It is not a verification verdict.
+
+`GET /api/city/devices` (29 November 2026; it replaced the short-lived public
+`/api/public/devices`) is the same snapshot per device, for a map: `{scope, origin,
+checked_at, unlocated, items: [{name, service_type, lat, lon, state}]}`. It needs a
+session. For an officer `scope` is `provider_catalogue_snapshot` and the items are every
+device. For a contractor `scope` is `contractor_invoiced_not_working` and the items are
+only the devices the current version of their own invoices names whose state is faulty
+or silent: their worklist, never another contractor's. `state` is active/faulty/silent
+with the meanings above. Only devices with coordinates are listed; `unlocated` says how
+many of the same scope the provider lists without them.
+`origin` and `checked_at` are null and `items` is empty until the first snapshot. The
+response changes only when the worker takes a new snapshot (every 15 minutes by
+default), so poll it slowly.
 
 ## Evidence panels
 

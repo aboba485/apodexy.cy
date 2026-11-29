@@ -4,6 +4,8 @@
  */
 
 import type {
+  CityDevice,
+  CityDeviceState,
   CityServiceStatus,
   SessionRole,
   SessionUser,
@@ -50,6 +52,51 @@ export const CITY_STATUS: CityServiceStatus[] = [
   { service_type: "camera", total: 31, active: 31, faulty: 0, silent: 0 },
   { service_type: "info_screen", total: 15, active: 15, faulty: 0, silent: 0 },
 ];
+/** How far from the centre of Nicosia the mock scatters each service's devices, in degrees. */
+const MOCK_SPREAD: Record<ServiceType, number> = { lighting: 0.006, waste: 0.03, camera: 0.011, info_screen: 0.009 };
+const MOCK_PREFIX: Record<ServiceType, string> = { lighting: "YL", waste: "YW", camera: "CAM", info_screen: "INFO" };
+
+/**
+ * The lamps the seed invoices call dark or without data are the ones the map shows so: each
+ * trades its name with a generated lamp of that state, and the counts stay those of CITY_STATUS.
+ */
+const MOCK_RENAMED = new Map([
+  ["YL1215", "YL1094"],
+  ["YL1216", "YL1095"],
+  ["YL1217", "YL1099"],
+  ["YL1218", "YL1141"],
+]);
+for (const [generated, invoiced] of [...MOCK_RENAMED]) MOCK_RENAMED.set(invoiced, generated);
+
+/**
+ * A mock device for every count in CITY_STATUS, scattered around the old town of Nicosia.
+ * The positions are illustrative and the same on every load; the real ones come from the platform.
+ */
+export function mockCityDevices(): CityDevice[] {
+  let seed = 20261129;
+  const random = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  return CITY_STATUS.flatMap((status) => {
+    const states: CityDeviceState[] = [
+      ...Array<CityDeviceState>(status.active).fill("active"),
+      ...Array<CityDeviceState>(status.faulty).fill("faulty"),
+      ...Array<CityDeviceState>(status.silent).fill("silent"),
+    ];
+    const spread = MOCK_SPREAD[status.service_type];
+    const name = (i: number) => `${MOCK_PREFIX[status.service_type]}${1001 + i}`;
+    return states.map((state, i) => ({
+      id: MOCK_RENAMED.get(name(i)) ?? name(i),
+      service_type: status.service_type,
+      // The sum of two draws clusters the devices towards the centre, as in a city.
+      lat: 35.1676 + (random() + random() - 1) * spread * 0.7,
+      lon: 33.3636 + (random() + random() - 1) * spread,
+      state,
+    }));
+  });
+}
+
 /** The bank that finances approved invoices. */
 export const BANK: Party = { id: "boc", name: "Bank of Cyprus", names: { el: "Τράπεζα Κύπρου" } };
 

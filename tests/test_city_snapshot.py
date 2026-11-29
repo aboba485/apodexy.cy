@@ -6,9 +6,9 @@ from sqlalchemy import select
 from backend.city import lamp_state, last_night, reporting_state
 from backend.config import Settings
 from backend.main import create_app
-from backend.models import CityServiceSnapshot
+from backend.models import CityDeviceSnapshot, CityServiceSnapshot, Invoice
 
-from .conftest import OFFICER
+from .conftest import CONTRACTOR, OFFICER
 
 ZONE = ZoneInfo("Asia/Nicosia")
 HOUR = 3_600_000
@@ -170,3 +170,89 @@ def test_snapshot_can_be_switched_off_and_real_sensors_get_no_synthetic_invoice(
         ).state.jinius.list_payable()[0]["invoiceNumber"]
         == "DEMO-2026-0042"
     )
+
+
+def test_the_officer_map_reads_the_devices_of_the_saved_snapshot(client, app):
+    empty = client.get("/api/city/devices", headers=OFFICER).json()
+    assert empty == {
+        "scope": "provider_catalogue_snapshot",
+        "origin": None,
+        "checked_at": None,
+        "unlocated": 0,
+        "items": [],
+    }
+    counts = app.state.city.refresh()
+
+    def no_provider(*_, **__):
+        raise AssertionError("a GET must not call the sensor provider")
+
+    for name in ("list_devices", "get_latest"):
+        setattr(app.state.sensors, name, no_provider)
+    # The device list is not public: it needs a session.
+    assert client.get("/api/city/devices").status_code == 401
+    seen = client.get("/api/city/devices", headers=OFFICER).json()
+    assert seen["origin"] == "synthetic_demo" and seen["unlocated"] == 0
+    assert (
+        seen["checked_at"]
+        == client.get("/api/public/summary").json()["city_services"][0]["checked_at"]
+    )
+    assert len(seen["items"]) == 11
+    assert seen["items"][0] == {
+        "name": "DEMO-L01",
+        "service_type": "lighting",
+        "lat": 35.17,
+        "lon": 33.3601,
+        "state": seen["items"][0]["state"],
+    }
+    # The map and the counts are one snapshot: per service and state they agree.
+    for service, values in counts.items():
+        for state in ("active", "faulty", "silent"):
+            drawn = [
+                d for d in seen["items"] if d["service_type"] == service and d["state"] == state
+            ]
+            assert len(drawn) == values[state]
+
+
+def test_a_device_without_a_position_is_counted_not_drawn_and_a_delisted_one_leaves(app, client):
+    listed = app.state.sensors.list_devices()
+    listed[0] = listed[0] | {"lat": None, "lon": None}
+    listed[1] = listed[1] | {"lat": 135.0}  # not a latitude
+    app.state.sensors.list_devices = lambda device_type=None: listed
+    app.state.city.refresh()
+    seen = client.get("/api/city/devices", headers=OFFICER).json()
+    assert seen["unlocated"] == 2 and len(seen["items"]) == 9
+    assert {"DEMO-L01", "DEMO-L02"}.isdisjoint(d["name"] for d in seen["items"])
+    # The counts still include them: they are devices, only without a place on the map.
+    assert client.get("/api/public/summary").json()["city_services"][0]["total"] == 10
+    del listed[-1]  # the provider no longer lists the bin
+    app.state.city.refresh()
+    seen = client.get("/api/city/devices", headers=OFFICER).json()
+    assert [d for d in seen["items"] if d["service_type"] == "waste_collection"] == []
+
+
+def test_a_contractor_sees_only_the_devices_of_their_invoices_that_do_not_work(
+    client, app, invoice
+):
+    app.state.city.refresh()
+    states = {"DEMO-L09": "faulty", "DEMO-L10": "silent", "DEMO-B01": "faulty"}
+    with app.state.sessions() as db:
+        for row in db.scalars(select(CityDeviceSnapshot)):
+            row.state = states.get(row.name, "active")
+        db.commit()
+    everything = client.get("/api/city/devices", headers=OFFICER).json()
+    assert everything["scope"] == "provider_catalogue_snapshot"
+    assert len(everything["items"]) == 11
+    own = client.get("/api/city/devices", headers=CONTRACTOR).json()
+    assert own["scope"] == "contractor_invoiced_not_working"
+    assert own["checked_at"] == everything["checked_at"] and own["unlocated"] == 0
+    # The bin is faulty too, but no invoice of this contractor names it; their working
+    # lamps are left out.
+    assert [(d["name"], d["state"]) for d in own["items"]] == [
+        ("DEMO-L09", "faulty"),
+        ("DEMO-L10", "silent"),
+    ]
+    # The invoice belongs to someone else: so do its devices.
+    with app.state.sessions() as db:
+        db.scalars(select(Invoice)).one().contractor_key = "another-contractor"
+        db.commit()
+    assert client.get("/api/city/devices", headers=CONTRACTOR).json()["items"] == []

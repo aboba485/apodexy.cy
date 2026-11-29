@@ -832,6 +832,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/city/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get City Devices
+         * @description The map of a workspace, from the saved snapshot only: no call to the sensor provider.
+         *
+         *     An officer gets every device. A contractor gets only the devices their own invoices
+         *     name that are faulty or silent; the session decides whose, no id is sent.
+         */
+        get: operations["get_city_devices_api_city_devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/officer/summary": {
         parameters: {
             query?: never;
@@ -1123,6 +1146,50 @@ export interface components {
              * @default 10000.00
              */
             payment_amount: string;
+        };
+        /**
+         * CityDevice
+         * @description One catalogue device with the provider's coordinates and its state in the snapshot.
+         */
+        CityDevice: {
+            /** Name */
+            name: string;
+            /**
+             * Service Type
+             * @enum {string}
+             */
+            service_type: "lighting" | "waste_collection" | "camera" | "info_screen";
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "faulty" | "silent";
+        };
+        /**
+         * CityDevices
+         * @description The devices of the saved snapshot that have a position. Empty until the first one.
+         *
+         *     ``scope`` says which devices: the whole catalogue (an officer), or the devices a
+         *     contractor's invoices name that are faulty or silent (that contractor).
+         */
+        CityDevices: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "provider_catalogue_snapshot" | "contractor_invoiced_not_working";
+            /** Origin */
+            origin: ("smart_nicosia" | "synthetic_demo") | null;
+            /** Checked At */
+            checked_at: string | null;
+            /** Unlocated */
+            unlocated: number;
+            /** Items */
+            items: components["schemas"]["CityDevice"][];
         };
         /**
          * CityService
@@ -7779,6 +7846,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_city_devices_api_city_devices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityDevices"];
                 };
             };
             /** @description Bad Request */

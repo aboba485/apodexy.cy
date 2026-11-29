@@ -9,6 +9,7 @@
 
 import { add, sub, ZERO, type Cents } from "../../money";
 import type {
+  CityDevices,
   CityServiceStatus,
   Evidence,
   EvidenceKind,
@@ -32,6 +33,7 @@ import type {
 } from "../types";
 import { moneyFromWire } from "../wire";
 import type {
+  CityDevicesDto,
   CityServiceDto,
   EvidencePanelDto,
   FinancingDto,
@@ -409,6 +411,17 @@ function toCityStatus(services: CityServiceDto[]): CityServiceStatus[] {
 /** When the device counts were last read from the platform, if they ever were. */
 function snapshotTime(services: CityServiceDto[]): string | null {
   return services.reduce<string | null>((latest, s) => (latest === null || s.checked_at > latest ? s.checked_at : latest), null);
+}
+
+/** The devices the backend gives this session, with their positions. A service the screens do not know is left out. */
+export function toCityDevices(dto: CityDevicesDto): CityDevices {
+  return {
+    devices: dto.items.flatMap((device) => {
+      const type = SERVICES[device.service_type];
+      return type ? [{ id: device.name, service_type: type, lat: device.lat, lon: device.lon, state: device.state }] : [];
+    }),
+    unlocated: dto.unlocated,
+  };
 }
 
 export function toWorkspace(dto: WorkspaceDto): Workspace {

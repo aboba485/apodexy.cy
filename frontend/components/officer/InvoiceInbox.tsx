@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { AmountChange } from "@/components/AmountChange";
 import { ApiProblem, LoadingState } from "@/components/states";
 import { StatusBadge, VerificationBadge } from "@/components/badges";
+import { CityMap } from "@/components/CityMap";
 import { LineGlyphs } from "@/components/Dots";
 import { ServiceIcon } from "@/components/services";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -144,6 +145,10 @@ export function InvoiceInbox() {
       </div>
 
       <MonthStrip invoices={data} month={result.month} />
+
+      <div className="mt-4">
+        <CityMap view="city" />
+      </div>
 
       {error && (
         <div className="mt-4">

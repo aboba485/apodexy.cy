@@ -38,6 +38,7 @@ import {
   OFFICER_NAME,
   advanceReference,
   buildSeed,
+  mockCityDevices,
   paymentReference,
   remainderReference,
   type MockAccount,
@@ -520,6 +521,20 @@ export const mockApi: Api = {
       payments,
     };
     return delay(summary);
+  },
+
+  async getCityDevices() {
+    const account = MOCK_ACCOUNTS.find((a) => a.id === readSessionAccount());
+    if (!account) throw new ApiError("unauthenticated", 401, "No session");
+    const devices = mockCityDevices();
+    if (account.role !== "contractor") return delay({ devices, unlocated: 0 });
+    // A contractor's worklist: the devices their own invoices name that are not working.
+    const named = new Set(
+      allInvoices()
+        .filter((inv) => inv.contractor.id === account.organisation.id)
+        .flatMap((inv) => inv.lines.map((line) => line.device_id)),
+    );
+    return delay({ devices: devices.filter((device) => named.has(device.id) && device.state !== "active"), unlocated: 0 });
   },
 
   async resetDemo() {

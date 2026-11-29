@@ -288,6 +288,27 @@ export interface CityServiceStatus {
   silent: number;
 }
 
+/** What a device's own latest readings say: the three counts of CityServiceStatus, per device. */
+export type CityDeviceState = "active" | "faulty" | "silent";
+
+/** One device of the city platform, where the platform says it is. */
+export interface CityDevice {
+  /** The platform's name for the device, as invoices name it. */
+  id: string;
+  service_type: ServiceType;
+  lat: number;
+  lon: number;
+  state: CityDeviceState;
+}
+
+/** The devices the signed-in user may see on the map of their workspace. */
+export interface CityDevices {
+  /** Devices that have a position. Empty when the source has none. */
+  devices: CityDevice[];
+  /** Devices the platform lists without a position: counted, not drawn. */
+  unlocated: number;
+}
+
 /** The state of the city platform, shown in the header chip. */
 export interface Workspace {
   /**
@@ -380,6 +401,12 @@ export interface Api {
   payInvoice(id: string, idempotencyKey: string): Promise<Invoice>;
   acceptFinancing(offerId: string, idempotencyKey: string): Promise<MyInvoice>;
   getPublicSummary(month: string): Promise<PublicSummary>;
+  /**
+   * The devices for the map of a workspace. The session decides which: an officer gets every
+   * device of the verified services, a contractor only the devices their own invoices name
+   * that are not working (faulty or silent).
+   */
+  getCityDevices(): Promise<CityDevices>;
   /** Demo helper: restore the initial state. */
   resetDemo(): Promise<void>;
 }

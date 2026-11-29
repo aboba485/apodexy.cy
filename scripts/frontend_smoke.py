@@ -120,6 +120,8 @@ def run_smoke():
         fixtures["public_spending"] = request("GET", "/api/public/invoices", headers={})
         fixtures["public_summary"] = request("GET", "/api/public/summary", headers={})
         fixtures["public_months"] = request("GET", "/api/public/months", headers={})
+        fixtures["city_devices"] = request("GET", "/api/city/devices")
+        fixtures["own_city_devices"] = request("GET", "/api/city/devices", headers=contractor)
         assert fixtures["public_spending"]["items"][0]["paid_amount"] == "680.00"
         # A second independent synthetic scenario supplies the factoring panels.
         request("POST", "/api/demo/reset")

@@ -11,6 +11,11 @@ const SHAPE: Record<ServiceType, { shape: "circle" | "square" | "diamond" | "rec
   info_screen: { shape: "rect", color: "var(--color-signal)" },
 };
 
+/** The colour of a service's devices, as a CSS expression: the map draws its marks in it. */
+export function serviceColor(service: ServiceType): string {
+  return SHAPE[service].color;
+}
+
 const FILL: Record<DeviceStatus, "solid" | "outline" | "dashed"> = {
   working: "solid",
   not_working: "outline",

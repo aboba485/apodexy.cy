@@ -406,6 +406,32 @@
     "monthSwitcher": "Month",
     "paymentLineNoJobs": "{date} · {service}"
   },
+  "map": {
+    "hide": "Hide the map",
+    "unavailable": "The map is not available right now.",
+    "locate": "Show where I am",
+    "locationUnknown": "Your browser did not share your location, so it is not on the map.",
+    "filterServices": "Services shown on the map",
+    "filterStates": "States shown on the map",
+    "state": {
+      "active": "working",
+      "faulty": "not working",
+      "silent": "no data"
+    },
+    "device": "{id} · {service} · {state}",
+    "unlocated": "{count, plural, one {# device has no position on the platform and is} other {# devices have no position on the platform and are}} not on the map.",
+    "city": {
+      "show": "Show the sensors on a map",
+      "label": "Map of Nicosia with the city's sensors",
+      "empty": "The platform has not given the sensors' positions yet."
+    },
+    "own": {
+      "show": "Show my devices that are not working",
+      "label": "Map of Nicosia with the devices on your invoices that are not working",
+      "note": "The devices your invoices name whose sensors report a fault or send no data.",
+      "empty": "None of the devices on your invoices is reported as not working."
+    }
+  },
   "login": {
     "title": "Sign in",
     "intro": "Apodeixi checks every invoice against city sensors, so Nicosia pays only for confirmed work.",

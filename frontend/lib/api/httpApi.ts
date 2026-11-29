@@ -8,8 +8,9 @@
  * and an Idempotency-Key; they answer with an operation, after which the invoice is read again.
  */
 
-import { toInvoice, toListItem, toMyInvoice, toMyListItem, toParties, toPublicSummary, toPublicWorkspace, toSession, toWorkspace, type Parties } from "./backend/adapt";
+import { toCityDevices, toInvoice, toListItem, toMyInvoice, toMyListItem, toParties, toPublicSummary, toPublicWorkspace, toSession, toWorkspace, type Parties } from "./backend/adapt";
 import type {
+  CityDevicesDto,
   FinancingDto,
   InvoiceDetailDto,
   InvoicePageDto,
@@ -273,6 +274,10 @@ export const httpApi: Api = {
       request<PublicPageDto>(`/api/public/invoices?limit=${PAGE}`, { anonymous: true }),
     ]);
     return toPublicSummary(summary, invoices.items);
+  },
+
+  async getCityDevices() {
+    return toCityDevices(await request<CityDevicesDto>("/api/city/devices"));
   },
 
   resetDemo: mockOnly,

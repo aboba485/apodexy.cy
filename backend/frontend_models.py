@@ -114,6 +114,30 @@ class CityService(BaseModel):
     checked_at: datetime
 
 
+class CityDevice(BaseModel):
+    """One catalogue device with the provider's coordinates and its state in the snapshot."""
+
+    name: str
+    service_type: Literal["lighting", "waste_collection", "camera", "info_screen"]
+    lat: float
+    lon: float
+    state: Literal["active", "faulty", "silent"]
+
+
+class CityDevices(BaseModel):
+    """The devices of the saved snapshot that have a position. Empty until the first one.
+
+    ``scope`` says which devices: the whole catalogue (an officer), or the devices a
+    contractor's invoices name that are faulty or silent (that contractor).
+    """
+
+    scope: Literal["provider_catalogue_snapshot", "contractor_invoiced_not_working"]
+    origin: Literal["smart_nicosia", "synthetic_demo"] | None
+    checked_at: datetime | None
+    unlocated: int
+    items: list[CityDevice]
+
+
 class WorkspaceParty(BaseModel):
     name: str
     name_el: str | None
