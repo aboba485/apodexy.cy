@@ -1,8 +1,8 @@
 "use client";
 
 import "leaflet/dist/leaflet.css";
-import type { CircleMarkerOptions, LayerGroup, Map as LeafletMap } from "leaflet";
-import { ChevronDown, Map as MapIcon } from "lucide-react";
+import type { CircleMarkerOptions, LatLngBounds, LayerGroup, Map as LeafletMap } from "leaflet";
+import { ChevronDown, LocateFixed, Map as MapIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DeviceGlyph, serviceColor, type DeviceStatus } from "@/components/DeviceGlyph";
@@ -26,6 +26,14 @@ interface MapView {
   layer: LayerGroup;
 }
 
+/** Where the browser says the user is. It is drawn on the map and never leaves the browser. */
+interface Position {
+  lat: number;
+  lon: number;
+  /** How far off the position may be, in metres. */
+  accuracy: number;
+}
+
 const SERVICES: ServiceType[] = ["lighting", "waste", "camera", "info_screen"];
 /** Also the drawing order: a device that is not working is never hidden under one that is. */
 const STATES: CityDeviceState[] = ["active", "silent", "faulty"];
@@ -45,6 +53,10 @@ const FIT = { padding: [24, 24] as [number, number], maxZoom: 16 };
 const PINCH_ZOOM_PER_PIXEL = 0.02;
 /** A wheel that reports lines, not pixels (a mouse wheel in Firefox): about this many pixels a line. */
 const LINE_PX = 33;
+/** The closest the map goes when it moves to the user: a few streets around them. */
+const YOU_ZOOM = 16;
+/** A user within this many metres of the devices is brought into the first view. */
+const NEARBY_M = 3000;
 
 /** A CSS colour expression (a token, a color-mix) as the plain colour a canvas can draw. */
 function resolveColor(host: HTMLElement, expression: string): string {
@@ -61,6 +73,11 @@ function markerStyle(state: CityDeviceState, color: string, silent: string): Cir
   if (state === "active") return { radius: 4, stroke: false, fillColor: color, fillOpacity: 0.95 };
   if (state === "faulty") return { radius: 5, color, weight: 2, fill: false };
   return { radius: 5, color: silent, weight: 2, dashArray: "3 3", fill: false };
+}
+
+/** The area the devices cover. */
+function areaOf(L: Leaflet, devices: CityDevice[]): LatLngBounds {
+  return L.latLngBounds(devices.map((device) => [device.lat, device.lon] as [number, number]));
 }
 
 function all<K extends string>(keys: K[]): Record<K, boolean> {
@@ -85,7 +102,8 @@ function Chip({ pressed, onToggle, count, children }: { pressed: boolean; onTogg
 }
 
 /**
- * The opened map, inside a night panel: one mark per device, where the platform says it is.
+ * The opened map, inside a night panel: one mark per device, where the platform says it is,
+ * and the user's own position when their browser gives it (a white dot, without a label).
  * Colour = service, fill = state, as in the glyphs of the invoice lines. A device without
  * a position is counted under the map, never placed by guess.
  */
@@ -97,9 +115,16 @@ function CityMapPanel({ scope }: { scope: CityMapView }) {
   const box = useRef<HTMLDivElement>(null);
   /** The first view has been fitted to the devices. */
   const fitted = useRef(false);
+  /** The first view has been checked against the user's position. */
+  const placed = useRef(false);
+  /** The user asked to be shown where they are before the browser had answered. */
+  const wanted = useRef(false);
   const [view, setView] = useState<MapView | null>(null);
   const [services, setServices] = useState(() => all(SERVICES));
   const [states, setStates] = useState(() => all(STATES));
+  const [you, setYou] = useState<Position | null>(null);
+  /** The user asked where they are and the browser cannot or may not say. */
+  const [unknown, setUnknown] = useState(false);
   const devices = data?.devices;
   const hasDevices = devices !== undefined && devices.length > 0;
 
@@ -132,6 +157,7 @@ function CityMapPanel({ scope }: { scope: CityMapView }) {
       cancelled = true;
       host.removeEventListener("wheel", onWheel);
       fitted.current = false;
+      placed.current = false;
       map?.remove();
       setView(null);
     };
@@ -164,10 +190,68 @@ function CityMapPanel({ scope }: { scope: CityMapView }) {
       marker.addTo(layer);
     }
     if (!fitted.current && devices.length > 0) {
-      map.fitBounds(L.latLngBounds(devices.map((device) => [device.lat, device.lon] as [number, number])), FIT);
+      map.fitBounds(areaOf(L, devices), FIT);
       fitted.current = true;
     }
   }, [view, devices, services, states, t, ts]);
+
+  // The user's position, followed while the map is open. The browser asks them first.
+  useEffect(() => {
+    if (!view || !("geolocation" in navigator)) return;
+    const watch = navigator.geolocation.watchPosition(
+      ({ coords }) => {
+        setYou({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy });
+        setUnknown(false);
+      },
+      () => {
+        // Said only to a user who asked: one who merely opened the map is not told what they did not ask.
+        if (wanted.current) setUnknown(true);
+      },
+      { enableHighAccuracy: true, maximumAge: 30_000 },
+    );
+    return () => navigator.geolocation.clearWatch(watch);
+  }, [view]);
+
+  // The mark of the user: a white dot above the devices, with the circle the position may be
+  // off by. No label and nothing to press: the dot is not a device.
+  useEffect(() => {
+    if (!view || !you || !box.current) return;
+    const { L, map } = view;
+    const at: [number, number] = [you.lat, you.lon];
+    const mark = L.marker(at, { icon: L.divIcon({ className: "city-map-you", iconSize: [14, 14] }), interactive: false, keyboard: false, zIndexOffset: 1000 });
+    const circle = L.circle(at, {
+      radius: you.accuracy,
+      interactive: false,
+      stroke: false,
+      fillColor: resolveColor(box.current, "var(--color-paper)"),
+      fillOpacity: 0.1,
+    });
+    const group = L.layerGroup([circle, mark]).addTo(map);
+    return () => {
+      group.remove();
+    };
+  }, [view, you]);
+
+  // Where the view goes when the position arrives: to the user if they asked for it;
+  // otherwise, once, wide enough to include a user who is next to the devices. A user far
+  // from them keeps the view of the devices and can move to themselves with the button.
+  useEffect(() => {
+    if (!view || !you || !devices || devices.length === 0) return;
+    const { L, map } = view;
+    const at = L.latLng(you.lat, you.lon);
+    if (wanted.current) {
+      wanted.current = false;
+      placed.current = true;
+      map.flyTo(at, Math.max(map.getZoom(), YOU_ZOOM));
+      return;
+    }
+    if (placed.current) return;
+    placed.current = true;
+    const area = areaOf(L, devices);
+    // Measured from the edge of the area, roughly: its centre, less half its diagonal.
+    const reach = area.getNorthEast().distanceTo(area.getSouthWest()) / 2 + NEARBY_M;
+    if (!area.contains(at) && at.distanceTo(area.getCenter()) <= reach) map.fitBounds(area.extend(at), FIT);
+  }, [view, you, devices]);
 
   if (!data) return <p role="status">{error ? t("unavailable") : tc("loading")}</p>;
   if (!devices || !hasDevices) {
@@ -183,6 +267,22 @@ function CityMapPanel({ scope }: { scope: CityMapView }) {
   // Only the services and the states that have devices on this map get a chip.
   const presentServices = SERVICES.filter((service) => devices.some((device) => device.service_type === service));
   const presentStates = STATE_CHIPS.filter((state) => devices.some((device) => device.state === state));
+
+  const showYou = () => {
+    if (!view) return;
+    if (you) {
+      view.map.flyTo([you.lat, you.lon], Math.max(view.map.getZoom(), YOU_ZOOM));
+      return;
+    }
+    // The position has not arrived: move there when it does, or say that it did not.
+    wanted.current = true;
+    if (!("geolocation" in navigator)) return setUnknown(true);
+    navigator.geolocation.getCurrentPosition(
+      () => undefined, // The watch above receives the same position and moves the map.
+      () => setUnknown(true),
+      { enableHighAccuracy: true, timeout: 15_000 },
+    );
+  };
 
   return (
     <>
@@ -215,7 +315,22 @@ function CityMapPanel({ scope }: { scope: CityMapView }) {
           ))}
         </div>
       </div>
-      <div ref={box} role="region" aria-label={t(`${scope}.label`)} className="city-map isolate z-0 mt-3 h-[26rem] w-full overflow-hidden rounded-lg sm:h-[30rem]" />
+      <div className="relative mt-3">
+        <div ref={box} role="region" aria-label={t(`${scope}.label`)} className="city-map isolate z-0 h-[26rem] w-full overflow-hidden rounded-lg sm:h-[30rem]" />
+        <button
+          type="button"
+          onClick={showYou}
+          aria-label={t("locate")}
+          className="absolute right-2.5 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-md border border-paper/20 bg-night text-paper hover:border-paper/50"
+        >
+          <LocateFixed className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
+      {unknown && (
+        <p role="status" className="mt-2 text-xs">
+          {t("locationUnknown")}
+        </p>
+      )}
       {data.unlocated > 0 && <p className="mt-2 text-xs">{t("unlocated", { count: data.unlocated })}</p>}
     </>
   );

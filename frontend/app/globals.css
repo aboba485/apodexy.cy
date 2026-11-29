@@ -198,6 +198,16 @@ body {
   border-color: color-mix(in srgb, var(--color-paper) 20%, transparent);
 }
 
+/* The user's own position: a white dot with a halo, a mark no device uses. */
+.city-map .city-map-you {
+  border-radius: 9999px;
+  background: var(--color-paper);
+  border: 3px solid var(--color-night);
+  box-shadow:
+    0 0 0 2px var(--color-paper),
+    0 0 0 9px color-mix(in srgb, var(--color-paper) 25%, transparent);
+}
+
 /* Two classes on the container: Leaflet styles the attribution with its own container class. */
 .city-map.leaflet-container .leaflet-control-attribution {
   background: color-mix(in srgb, var(--color-night) 85%, transparent);

@@ -409,6 +409,8 @@
   "map": {
     "hide": "Hide the map",
     "unavailable": "The map is not available right now.",
+    "locate": "Show where I am",
+    "locationUnknown": "Your browser did not share your location, so it is not on the map.",
     "filterServices": "Services shown on the map",
     "filterStates": "States shown on the map",
     "state": {
