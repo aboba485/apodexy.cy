@@ -76,7 +76,8 @@
     "paid": "Paid",
     "rejected": "Rejected",
     "financedBy": "Advance paid by {bank}",
-    "blocked": "On hold"
+    "blocked": "On hold",
+    "paymentPending": "Payment unconfirmed"
   },
   "badges": {
     "fullyVerified": "Fully verified",
@@ -212,7 +213,9 @@
       "legendLevel": "Fill level",
       "legendCollection": "Collection, with the level before and after",
       "legendPeriodEnd": "End of work period"
-    }
+    },
+    "noRuleTitle": "No verification rule is agreed for {service} yet.",
+    "noRuleText": "The sensor observations below are shown for information. Nothing on this invoice can be confirmed by sensors until a rule exists."
   },
   "card": {
     "inbox": "Inbox",
@@ -269,7 +272,9 @@
     "bankKeeps": "{bank} keeps",
     "contractorGets": "Passed on to the contractor",
     "blockedTitle": "Cannot be decided here",
-    "blockedText": "This invoice was voided or changed at its source after the sensor check. Open it in the source system."
+    "blockedText": "This invoice was voided or changed at its source after the sensor check. Open it in the source system.",
+    "pendingTitle": "A payment was sent and is not confirmed yet",
+    "pendingText": "A payment of {amount} was sent for this invoice and its outcome is unknown. Nothing more can be paid until it is reconciled with the payment provider."
   },
   "seal": {
     "ring": "Apodeixi · Proof verified",
@@ -306,7 +311,9 @@
     "municipalityApproved": "The municipality approved <strong>{amount}</strong>.",
     "officerNote": "Note from the officer: {note}",
     "remainderTitle": "Remainder {amount} paid by {bank}",
-    "totalReceived": "You received {total} in all: the invoice less the fee {fee}."
+    "totalReceived": "You received {total} in all: the invoice less the fee {fee}.",
+    "paymentPendingTitle": "Payment sent, not confirmed yet",
+    "paymentPendingText": "The municipality has sent a payment for this invoice. It will show here as paid once the payment provider confirms it."
   },
   "inbox": {
     "title": "Invoices",

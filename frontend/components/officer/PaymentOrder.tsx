@@ -189,10 +189,20 @@ export function PaymentOrder({ invoice, onChange }: Props) {
             {invoice.note && (
               <p className="mt-2 rounded-md bg-limestone p-3 text-sm text-ink">{t("noteText", { note: invoice.note })}</p>
             )}
-            <button type="button" onClick={() => setConfirmingPay(true)} className={`mt-4 ${primaryButton}`}>
-              {t("pay", { amount: f.eurShort(approved), payee })}
-            </button>
-            {offering && <p className="mt-3 text-xs text-muted">{t("advanceHint", { bank: offering })}</p>}
+            {invoice.payment_pending ? (
+              // A payment was already sent and nobody knows yet whether it arrived: paying again could pay twice.
+              <div role="status" className="mt-4 rounded-md border border-lamp bg-lamp/15 p-3 text-sm text-ink">
+                <p className="font-semibold">{t("pendingTitle")}</p>
+                <p className="mt-1">{t("pendingText", { amount: f.eur(approved) })}</p>
+              </div>
+            ) : (
+              <>
+                <button type="button" onClick={() => setConfirmingPay(true)} className={`mt-4 ${primaryButton}`}>
+                  {t("pay", { amount: f.eurShort(approved), payee })}
+                </button>
+                {offering && <p className="mt-3 text-xs text-muted">{t("advanceHint", { bank: offering })}</p>}
+              </>
+            )}
           </>
         )}
       </>

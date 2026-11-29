@@ -154,7 +154,7 @@ export function ContractorInvoiceList() {
                   </td>
                   <td className="py-3.5 pl-3 pr-5">
                     <span className="flex flex-wrap items-center gap-1.5">
-                      <StatusBadge status={inv.status} financing={inv.financing} />
+                      <StatusBadge status={inv.status} financing={inv.financing} payment_pending={inv.payment_pending} />
                       {advanceOpen(inv) && inv.financing && (
                         <AdvanceAvailableBadge amount={f.eur(inv.financing.net_amount)} />
                       )}

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ComponentType } from "react";
 import type { InvoiceLine, ServiceType } from "@/lib/api/types";
 import { sortLines } from "@/lib/evidence";
@@ -41,10 +42,27 @@ const VIEWS: Record<ServiceType, ServiceEvidence> = {
   info_screen: { Panel: ScreenUptime },
 };
 
-/** The evidence panel of an invoice. Renders nothing for a service whose evidence lives in the lines table. */
+/**
+ * The evidence panel of an invoice. Renders nothing for a service whose evidence lives in
+ * the lines table. When no verification rule exists for the service, it says so above the
+ * observations: they are information, and nothing on the invoice can be confirmed by them.
+ */
 export function EvidenceView({ service, lines, animate = false }: { service: ServiceType; lines: InvoiceLine[]; animate?: boolean }) {
+  const t = useTranslations("evidence");
+  const ts = useTranslations("services");
   const Panel = VIEWS[service].Panel;
-  return Panel ? <Panel lines={sortLines(lines)} animate={animate} /> : null;
+  const noRule = lines.length > 0 && lines.every((line) => !line.evidence.verifiable);
+  if (!Panel && !noRule) return null;
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      {noRule && (
+        <p role="note" className="rounded-xl border border-ink/15 bg-paper px-5 py-3 text-sm text-ink">
+          <span className="font-semibold">{t("noRuleTitle", { service: ts(`${service}.label`) })}</span> {t("noRuleText")}
+        </p>
+      )}
+      {Panel && <Panel lines={sortLines(lines)} animate={animate} />}
+    </div>
+  );
 }
 
 /** The per-line chart of a service, for the lines table. Null for a service that uses a panel. */

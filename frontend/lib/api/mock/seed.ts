@@ -172,6 +172,7 @@ function lightEvidence(spec: LightSpec, periodEnd: string, verifiedDay: string):
       nights: dates.map((night): NightReading => ({ night, state: "no_data" })),
       last_data_ts: 1771476557889,
       latest_value: "last_lamp_status = False",
+      verifiable: true,
       platform_state: null,
     };
   }
@@ -201,6 +202,7 @@ function lightEvidence(spec: LightSpec, periodEnd: string, verifiedDay: string):
     last_data_ts: lastTs,
     // A dead lamp keeps claiming it is lit: the low power draw and the platform state give it away.
     latest_value: `last_lamp_status = True, ${last.watts} W`,
+    verifiable: true,
     platform_state: dead ? "Offline" : "Dimmed",
   };
 }
@@ -253,6 +255,7 @@ function binEvidence(
       : [],
     last_data_ts: last.ts,
     latest_value: `level = ${last.value}`,
+    verifiable: true,
     platform_state: null,
   };
 }
@@ -286,6 +289,7 @@ function uptimeEvidence(kind: UptimeKind, spec: UptimeSpec, periodStart: string,
     pickups: [],
     last_data_ts: nic(ey, em, ed, 8, 5),
     latest_value: `state = ${down ? lost : up}`,
+    verifiable: true,
     platform_state: down ? "Offline" : kind === "camera" ? "Connected" : "Healthy",
   };
 }
@@ -355,6 +359,7 @@ function makeInvoice(spec: InvoiceSpec): Invoice {
     decided_by: null,
     decided_at: null,
     financing: null,
+    payment_pending: false,
     payment: null,
     summary: spec.summary,
     summary_source: "ai",

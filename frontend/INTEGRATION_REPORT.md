@@ -367,3 +367,36 @@ With both, the backend's `make check` steps pass locally on Python 3.13: ruff, 2
 OpenAPI export check and the smoke script. This replaces the "not run" note above for the
 backend test suite. A remaining edge in the demo source itself: its "fresh" reading is five
 minutes old, so in the first five minutes after midnight (Nicosia) it predates the repair cutoff.
+
+## After the report: testing on real data (29 November)
+
+With the backend agent's handoff (provider credentials and profiles, kept in git-ignored
+local files), every feature area was run on real data and the findings fixed on branch
+`feature/real-data`. Backend code changed here, at the owner's request.
+
+What was run: real Smart Nicosia sensors for all four services (invoices on real street
+lights, bins, cameras and info screens), a sync with the real Jinius integration API and its
+one invoice, one AI summary through OpenAI, BoC sandbox account reads, and the synthetic
+advance flow. No payment was sent to Jinius or BoC, no invoice was created in Jinius, and the
+unresolved €85 Jinius payment was not touched.
+
+What changed:
+
+- **Sensor counts per service** (gap 1, closed). The backend saves a snapshot of the
+  provider's catalogue (`backend/city.py`, `city_services` in the workspace and the public
+  summary); the header and the public hero show it: 425 devices on the real platform.
+- **No Pay button on an unresolved payment.** An invoice whose payment is in flight or
+  unknown shows a warning instead (frontend `payment_pending`).
+- **Platform status without a session** (gap 3): the public summary now carries what the
+  header needs, including when the counts were read.
+- **Organisation names** on a Jinius profile no longer fall back to "Municipality" and
+  "Contractor": the workspace reads the buyer and seller the way invoices are normalised.
+- **No synthetic invoice on real sensors:** the demo invoice source no longer seeds its
+  invoice when the sensors are real.
+- **No-rule notice** for cameras and info screens, above their real observations.
+- **Phone:** the officer inbox no longer scrolls sideways (a pass 5 regression).
+
+Still open: the advance exists only in the fully synthetic profile (the backend refuses a
+synthetic advance next to real providers, and no real BoC advance API was supplied);
+cameras and info screens have no agreed rule; gaps 4 to 8 above; lamp wattage is not passed
+through; the backend is configured for one municipality and one contractor.
